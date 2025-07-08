@@ -1,6 +1,6 @@
 import React from 'react'
 import { motion } from 'framer-motion'
-import { MapPin, Calendar, Plane, Clock, DollarSign, Users } from 'lucide-react'
+import { MapPin, Calendar, Plane, Clock, DollarSign, Users, Eye, Plus } from 'lucide-react'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { ProgressRing } from '../ui/ProgressRing'
 import { Database } from '../../lib/supabase'
@@ -12,6 +12,8 @@ interface TripCardProps {
   trip: Trip
   onClick?: () => void
   currency?: string
+  isPublic?: boolean
+  onJoin?: () => void
 }
 
 const destinationImages = {
@@ -85,7 +87,7 @@ const destinationImages = {
   'default': 'https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=400'
 }
 
-export const TripCard: React.FC<TripCardProps> = ({ trip, onClick, currency = 'NGN' }) => {
+export const TripCard: React.FC<TripCardProps> = ({ trip, onClick, currency = 'NGN', isPublic = false, onJoin }) => {
   const progress = (trip.current_amount / trip.target_amount) * 100
   const isCompleted = progress >= 100
   const remaining = trip.target_amount - trip.current_amount
@@ -139,6 +141,21 @@ export const TripCard: React.FC<TripCardProps> = ({ trip, onClick, currency = 'N
 
   const daysUntilTrip = getDaysUntilTrip()
 
+  const handleCardClick = (e: React.MouseEvent) => {
+    if (isPublic) return // Don't allow clicking on public cards
+    onClick?.()
+  }
+
+  const handleJoinClick = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    onJoin?.()
+  }
+
+  const handleViewClick = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    onClick?.()
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -147,7 +164,7 @@ export const TripCard: React.FC<TripCardProps> = ({ trip, onClick, currency = 'N
       transition={{ duration: 0.2 }}
       className="h-full"
     >
-      <Card hover onClick={onClick} className="relative overflow-hidden h-full">
+      <Card hover={!isPublic} onClick={handleCardClick} className="relative overflow-hidden h-full">
         {/* Background Image */}
         <div 
           className="absolute inset-0 bg-cover bg-center"
@@ -165,9 +182,27 @@ export const TripCard: React.FC<TripCardProps> = ({ trip, onClick, currency = 'N
 
         {/* Group Badge */}
         {trip.goal_type !== 'solo' && (
-          <div className="absolute top-2 sm:top-4 right-12 sm:right-16 bg-gradient-to-r from-blue-500 to-blue-400 text-white px-2 py-1 text-xs font-medium rounded-full z-10 backdrop-blur-sm flex items-center gap-1">
+          <div className="absolute top-2 sm:top-4 right-2 sm:right-4 bg-gradient-to-r from-blue-500 to-blue-400 text-white px-2 py-1 text-xs font-medium rounded-full z-10 backdrop-blur-sm flex items-center gap-1">
             <Users className="h-3 w-3" />
             {trip.goal_type}
+          </div>
+        )}
+
+        {/* Public Trip Actions */}
+        {isPublic && (
+          <div className="absolute top-2 sm:top-4 right-2 sm:right-4 flex gap-2 z-10">
+            <button
+              onClick={handleViewClick}
+              className="bg-white/20 backdrop-blur-sm text-white p-2 rounded-full hover:bg-white/30 transition-colors"
+            >
+              <Eye className="h-4 w-4" />
+            </button>
+            <button
+              onClick={handleJoinClick}
+              className="bg-purple-500/80 backdrop-blur-sm text-white p-2 rounded-full hover:bg-purple-600/80 transition-colors"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
           </div>
         )}
 
@@ -192,8 +227,8 @@ export const TripCard: React.FC<TripCardProps> = ({ trip, onClick, currency = 'N
             <div className="flex items-center justify-between mb-3 sm:mb-4">
               <ProgressRing 
                 progress={Math.min(progress, 100)} 
-                size={60} 
-                strokeWidth={4}
+                size={80} 
+                strokeWidth={6}
                 color={isCompleted ? '#9333ea' : '#a855f7'}
               >
                 <div className="text-center">
@@ -206,13 +241,13 @@ export const TripCard: React.FC<TripCardProps> = ({ trip, onClick, currency = 'N
               <div className="text-right flex-1 ml-3 space-y-1">
                 <div className="bg-black/30 backdrop-blur-sm rounded-lg px-2 py-1">
                   <div className="text-xs text-white/70 uppercase tracking-wide">Saved</div>
-                  <div className="text-sm sm:text-xl font-bold text-white">
+                  <div className="text-sm sm:text-lg font-bold text-white">
                     {formatAmount(trip.current_amount)}
                   </div>
                 </div>
                 <div className="bg-black/30 backdrop-blur-sm rounded-lg px-2 py-1">
                   <div className="text-xs text-white/70 uppercase tracking-wide">Target</div>
-                  <div className="text-sm sm:text-lg font-semibold text-white">
+                  <div className="text-sm sm:text-base font-semibold text-white">
                     {formatAmount(trip.target_amount)}
                   </div>
                 </div>

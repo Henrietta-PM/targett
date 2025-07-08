@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Plus, Plane, MapPin, Calendar, DollarSign, Target, TrendingUp, Settings, LogOut, Trash2 } from 'lucide-react'
+import { Plus, Plane, MapPin, Calendar, DollarSign, Target, TrendingUp, Settings, Trash2 } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { TripCard } from '../trips/TripCard'
@@ -60,15 +60,6 @@ export const Dashboard: React.FC = () => {
       toast.error('Failed to delete trip: ' + error.message)
     } finally {
       setDeletingTripId(null)
-    }
-  }
-
-  const handleSignOut = async () => {
-    try {
-      await signOut()
-      toast.success('Signed out successfully')
-    } catch (error) {
-      toast.error('Failed to sign out')
     }
   }
 
@@ -152,16 +143,6 @@ export const Dashboard: React.FC = () => {
                 size="sm"
               >
                 <Settings className="h-3 w-3 sm:h-4 sm:w-4" />
-                <span className="hidden sm:inline">Settings</span>
-              </Button>
-              <Button 
-                variant="ghost" 
-                onClick={handleSignOut}
-                className="flex items-center gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3 text-red-600 hover:text-red-700 hover:bg-red-50"
-                size="sm"
-              >
-                <LogOut className="h-3 w-3 sm:h-4 sm:w-4" />
-                <span className="hidden sm:inline">Logout</span>
               </Button>
             </div>
           </div>
@@ -182,11 +163,11 @@ export const Dashboard: React.FC = () => {
               >
                 <Card className="h-full">
                   <CardContent className="p-4 sm:p-6">
-                    <div className="flex flex-col items-center text-center space-y-3">
+                    <div className="flex items-center space-x-4">
                       <div className={`p-2 sm:p-3 rounded-lg ${stat.bgColor}`}>
                         <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${stat.textColor}`} />
                       </div>
-                      <div className="space-y-1">
+                      <div className="flex-1 space-y-1">
                         <p className="text-xs sm:text-sm font-medium text-gray-600">{stat.title}</p>
                         <p className="text-lg sm:text-2xl font-bold text-gray-900">{stat.value}</p>
                         <p className="text-xs text-gray-500 leading-tight">{stat.change}</p>
@@ -275,9 +256,16 @@ export const Dashboard: React.FC = () => {
               </Card>
             </motion.div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            <div className="relative">
+              {/* Journey Line */}
+              <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-gradient-to-b from-purple-500 via-violet-500 to-purple-500 opacity-30 hidden lg:block"></div>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {trips.map((trip) => (
                 <div key={trip.id} className="relative group">
+                  {/* Journey Node */}
+                  <div className="absolute -left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 bg-purple-500 rounded-full border-4 border-white shadow-lg z-10 hidden lg:block"></div>
+                  
                   <TripCard
                     trip={trip}
                     onClick={() => setSelectedTrip(trip)}
@@ -297,6 +285,7 @@ export const Dashboard: React.FC = () => {
                   </Button>
                 </div>
               ))}
+              </div>
             </div>
           )}
         </div>

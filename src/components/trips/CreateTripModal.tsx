@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, MapPin, Plane, Users, Building, Calendar, DollarSign, Camera, CreditCard, Banknote } from 'lucide-react'
+import { X, MapPin, Plane, Users, Building, Calendar, DollarSign, Camera, CreditCard, Banknote, Search } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { DestinationResearch } from './DestinationResearch'
@@ -26,6 +26,9 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
   const [autoSaveAmount, setAutoSaveAmount] = useState('')
   const [autoSaveFrequency, setAutoSaveFrequency] = useState<'daily' | 'weekly' | 'monthly'>('monthly')
   const [currentCountry, setCurrentCountry] = useState('Nigeria')
+  const [customCurrentCountry, setCustomCurrentCountry] = useState('')
+  const [customDestination, setCustomDestination] = useState('')
+  const [miscellaneousAmount, setMiscellaneousAmount] = useState('')
   const [destinationData, setDestinationData] = useState<any>(null)
   const [loading, setLoading] = useState(false)
   
@@ -172,7 +175,11 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
   const savingsPlan = calculateSavingsPlan()
 
   const handleSubmit = async () => {
-    if (!title || !targetAmount || !destination) {
+    const finalDestination = destination === 'Other Destination' ? customDestination : destination
+    const finalCurrentCountry = currentCountry === 'Other' ? customCurrentCountry : currentCountry
+    const finalTargetAmount = parseFloat(targetAmount) + (miscellaneousAmount ? parseFloat(miscellaneousAmount) : 0)
+    
+    if (!title || !targetAmount || !finalDestination) {
       toast.error('Please fill in all required fields')
       return
     }
@@ -182,8 +189,8 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
       const { error } = await createTrip({
         title,
         description,
-        category: destination,
-        target_amount: parseFloat(targetAmount),
+        category: finalDestination,
+        target_amount: finalTargetAmount,
         goal_type: tripType,
         target_date: targetDate || null,
         auto_save_amount: autoSaveAmount ? parseFloat(autoSaveAmount) : null,
@@ -210,6 +217,9 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
     setTitle('')
     setDescription('')
     setDestination('')
+    setCustomDestination('')
+    setCustomCurrentCountry('')
+    setMiscellaneousAmount('')
     setTargetAmount('')
     setTargetDate('')
     setDuration(7)
@@ -307,15 +317,34 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                           <label className="block text-sm font-medium text-gray-700 mb-1">
                             Current Country *
                           </label>
-                          <select
-                            value={currentCountry}
-                            onChange={(e) => setCurrentCountry(e.target.value)}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
-                          >
-                            {countries.map((country) => (
-                              <option key={country} value={country}>{country}</option>
-                            ))}
-                          </select>
+                          {currentCountry === 'Other' ? (
+                            <div className="relative">
+                              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                              <input
+                                type="text"
+                                value={customCurrentCountry}
+                                onChange={(e) => setCustomCurrentCountry(e.target.value)}
+                                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
+                                placeholder="Type your country..."
+                              />
+                              <button
+                                onClick={() => setCurrentCountry('Nigeria')}
+                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-purple-600 hover:text-purple-700"
+                              >
+                                Back to list
+                              </button>
+                            </div>
+                          ) : (
+                            <select
+                              value={currentCountry}
+                              onChange={(e) => setCurrentCountry(e.target.value)}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
+                            >
+                              {countries.map((country) => (
+                                <option key={country} value={country}>{country}</option>
+                              ))}
+                            </select>
+                          )}
                           <p className="text-xs text-gray-500 mt-1">This helps us calculate accurate flight costs</p>
                         </div>
 
@@ -336,16 +365,35 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                           <label className="block text-sm font-medium text-gray-700 mb-1">
                             Destination *
                           </label>
-                          <select
-                            value={destination}
-                            onChange={(e) => setDestination(e.target.value)}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
-                          >
-                            <option value="">Select destination</option>
-                            {destinations.map((dest) => (
-                              <option key={dest} value={dest}>{dest}</option>
-                            ))}
-                          </select>
+                          {destination === 'Other Destination' ? (
+                            <div className="relative">
+                              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                              <input
+                                type="text"
+                                value={customDestination}
+                                onChange={(e) => setCustomDestination(e.target.value)}
+                                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
+                                placeholder="Type your destination..."
+                              />
+                              <button
+                                onClick={() => setDestination('')}
+                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-purple-600 hover:text-purple-700"
+                              >
+                                Back to list
+                              </button>
+                            </div>
+                          ) : (
+                            <select
+                              value={destination}
+                              onChange={(e) => setDestination(e.target.value)}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
+                            >
+                              <option value="">Select destination</option>
+                              {destinations.map((dest) => (
+                                <option key={dest} value={dest}>{dest}</option>
+                              ))}
+                            </select>
+                          )}
                         </div>
 
                         <div>
@@ -480,12 +528,14 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                               Amount per deposit
                             </label>
                             <div className="relative">
-                              <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm">
+                                {getCurrencySymbol(currency)}
+                              </span>
                               <input
                                 type="number"
                                 value={autoSaveAmount}
                                 onChange={(e) => setAutoSaveAmount(e.target.value)}
-                                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
+                                className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
                                 placeholder="200"
                               />
                             </div>
@@ -505,6 +555,25 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                               <option value="monthly">Monthly</option>
                             </select>
                           </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Miscellaneous Budget (Optional)
+                          </label>
+                          <div className="relative">
+                            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm">
+                              {getCurrencySymbol(currency)}
+                            </span>
+                            <input
+                              type="number"
+                              value={miscellaneousAmount}
+                              onChange={(e) => setMiscellaneousAmount(e.target.value)}
+                              className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
+                              placeholder="50000"
+                            />
+                          </div>
+                          <p className="text-xs text-gray-500 mt-1">Extra budget for shopping, emergencies, etc.</p>
                         </div>
 
                         {savingsPlan && (

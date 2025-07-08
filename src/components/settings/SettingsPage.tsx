@@ -31,7 +31,10 @@ interface SettingsPageProps {
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, currency, onCurrencyChange }) => {
   const [activeTab, setActiveTab] = useState<'profile' | 'currency' | 'notifications' | 'security' | 'support'>('profile')
-  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('light')
+  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(() => {
+    const saved = localStorage.getItem('theme')
+    return (saved as 'light' | 'dark' | 'system') || 'light'
+  })
   const [notifications, setNotifications] = useState({
     email: true,
     push: false,
@@ -42,6 +45,27 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
   const [bugReport, setBugReport] = useState('')
   const [feedback, setFeedback] = useState('')
   const { user, signOut } = useAuth()
+
+  // Apply theme changes
+  React.useEffect(() => {
+    const root = window.document.documentElement
+    
+    if (theme === 'dark') {
+      root.classList.add('dark')
+    } else if (theme === 'light') {
+      root.classList.remove('dark')
+    } else {
+      // System theme
+      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      if (systemTheme === 'dark') {
+        root.classList.add('dark')
+      } else {
+        root.classList.remove('dark')
+      }
+    }
+    
+    localStorage.setItem('theme', theme)
+  }, [theme])
 
   const currencies = [
     { code: 'NGN', name: 'Nigerian Naira', symbol: '₦' },

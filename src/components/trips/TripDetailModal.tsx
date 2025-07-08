@@ -27,7 +27,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
   const [loading, setLoading] = useState(false)
-  const [activeTab, setActiveTab] = useState<'overview' | 'checklist' | 'banking' | 'group'>('overview')
+  const [activeTab, setActiveTab] = useState<'overview' | 'checklist' | 'banking' | 'group' | 'activities'>('overview')
   const [emailSent, setEmailSent] = useState(false)
   const { addTransaction, updateTrip, deleteTrip } = useTrips()
   const { user } = useAuth()
@@ -57,10 +57,10 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
 
   useEffect(() => {
     // Send completion email when trip is fully funded
-    if (isCompleted && !emailSent && user) {
+    if (isCompleted && !emailSent && user && isOpen) {
       sendCompletionEmail()
     }
-  }, [isCompleted, emailSent, user])
+  }, [isCompleted, emailSent, user, isOpen])
 
   const sendCompletionEmail = async () => {
     if (!user?.email) return
@@ -194,6 +194,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
     { id: 'overview', label: 'Overview', icon: Plane },
     { id: 'checklist', label: 'Checklist', icon: CheckCircle },
     { id: 'banking', label: 'Banking', icon: CreditCard },
+    { id: 'activities', label: 'Activities', icon: Camera },
     ...(trip.goal_type !== 'solo' ? [{ id: 'group', label: 'Group', icon: Users }] : [])
   ]
 
@@ -375,7 +376,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                           <p className="text-sm sm:text-base">Your {trip.category} adventure is ready to book. Time to make it happen!</p>
                         </div>
                         
-                        <div className="grid grid-cols-3 gap-3 sm:gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                           <a
                             href={bookingLinks.flights}
                             target="_blank"
@@ -530,10 +531,78 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                   />
                 )}
               </CardContent>
+                {activeTab === 'activities' && (
+                  <div className="space-y-6">
+                    <Card>
+                      <CardHeader>
+                        <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                          <Camera className="h-5 w-5 text-purple-600" />
+                          Popular Activities in {trip.category}
+                        </h3>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {getPopularActivities(trip.category).map((activity, index) => (
+                            <div key={index} className="p-4 border border-gray-200 rounded-lg hover:border-purple-300 transition-colors">
+                              <h4 className="font-medium text-gray-900 mb-2">{activity.name}</h4>
+                              <p className="text-sm text-gray-600 mb-3">{activity.description}</p>
+                              <div className="flex justify-between items-center">
+                                <span className="text-sm font-semibold text-purple-600">{formatAmount(activity.price)}</span>
+                                <a
+                                  href={activity.bookingUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                                >
+                                  Book Now <ExternalLink className="h-3 w-3" />
+                                </a>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                )}
             </Card>
           </motion.div>
         </div>
       )}
     </AnimatePresence>
   )
+
+  function getPopularActivities(destination: string) {
+    const activities: { [key: string]: Array<{name: string, description: string, price: number, bookingUrl: string}> } = {
+      'London': [
+        { name: 'London Eye', description: 'Iconic observation wheel with city views', price: 35000, bookingUrl: 'https://www.londoneye.com/' },
+        { name: 'Tower of London', description: 'Historic castle and Crown Jewels', price: 40000, bookingUrl: 'https://www.hrp.org.uk/tower-of-london/' },
+        { name: 'West End Show', description: 'World-class theater productions', price: 60000, bookingUrl: 'https://www.officiallondontheatre.com/' },
+        { name: 'Thames River Cruise', description: 'Scenic boat tour along the Thames', price: 25000, bookingUrl: 'https://www.thamesclippers.com/' }
+      ],
+      'Paris': [
+        { name: 'Eiffel Tower', description: 'Iconic iron tower with panoramic views', price: 30000, bookingUrl: 'https://www.toureiffel.paris/' },
+        { name: 'Louvre Museum', description: 'World\'s largest art museum', price: 20000, bookingUrl: 'https://www.louvre.fr/' },
+        { name: 'Seine River Cruise', description: 'Romantic boat tour through Paris', price: 18000, bookingUrl: 'https://www.bateaux-parisiens.com/' },
+        { name: 'Versailles Palace', description: 'Opulent royal palace and gardens', price: 35000, bookingUrl: 'https://www.chateauversailles.fr/' }
+      ],
+      'Dubai': [
+        { name: 'Burj Khalifa', description: 'World\'s tallest building observation deck', price: 45000, bookingUrl: 'https://www.burjkhalifa.ae/' },
+        { name: 'Desert Safari', description: 'Thrilling dune bashing and camel rides', price: 55000, bookingUrl: 'https://www.viator.com/' },
+        { name: 'Dubai Mall Aquarium', description: 'Massive underwater tunnel aquarium', price: 25000, bookingUrl: 'https://www.thedubaiaquarium.com/' },
+        { name: 'Dhow Cruise', description: 'Traditional boat dinner cruise', price: 40000, bookingUrl: 'https://www.viator.com/' }
+      ],
+      'default': [
+        { name: 'City Walking Tour', description: 'Guided exploration of local highlights', price: 15000, bookingUrl: 'https://www.viator.com/' },
+        { name: 'Local Food Tour', description: 'Taste authentic regional cuisine', price: 25000, bookingUrl: 'https://www.viator.com/' },
+        { name: 'Cultural Museum Visit', description: 'Learn about local history and culture', price: 12000, bookingUrl: 'https://www.viator.com/' },
+        { name: 'Scenic Viewpoint', description: 'Best panoramic views of the city', price: 8000, bookingUrl: 'https://www.viator.com/' }
+      ]
+    }
+
+    const destKey = Object.keys(activities).find(key => 
+      destination.toLowerCase().includes(key.toLowerCase())
+    )
+    
+    return activities[destKey || 'default']
+  }
 }
