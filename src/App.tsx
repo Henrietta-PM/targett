@@ -62,7 +62,7 @@ function App() {
                     </button>
                   </div>
                 </div>
-            </div>
+              </div>
           </div>
           </nav>
 
@@ -114,6 +114,3 @@ function App() {
 }
 
 export default App
-    )
-  }
-}
