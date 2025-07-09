@@ -63,6 +63,7 @@ function App() {
                   </div>
                 </div>
             </div>
+          </div>
           </nav>
 
           {/* Page Content */}
