@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Plus, Plane, MapPin, Calendar, DollarSign, Target, TrendingUp, Settings, Trash2 } from 'lucide-react'
+import { Plus, Plane, MapPin, Calendar, DollarSign, Target, TrendingUp, Settings, Trash2, Menu, X } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { TripCard } from '../trips/TripCard'
@@ -20,6 +20,7 @@ export const Dashboard: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [currency, setCurrency] = useState('NGN')
   const [deletingTripId, setDeletingTripId] = useState<string | null>(null)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const { trips, loading, deleteTrip } = useTrips()
   const { user, signOut } = useAuth()
 
@@ -115,43 +116,80 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 to-violet-100">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 flex items-center gap-2">
-                <Plane className="h-5 w-5 sm:h-6 sm:w-6 text-purple-600" />
-                Targett
-              </h1>
-              <p className="text-gray-600 text-sm sm:text-base">Welcome back, {user?.user_metadata?.full_name || 'Traveler'}!</p>
-            </div>
-            <div className="flex items-center gap-2 sm:gap-4">
-              <Button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="flex items-center gap-2 text-xs sm:text-sm px-3 py-2 sm:px-4 sm:py-2"
-                size="sm"
-              >
-                <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
-                <span className="hidden sm:inline">Plan New Trip</span>
-                <span className="sm:hidden">New</span>
-              </Button>
-              <Button 
-                variant="ghost" 
-                onClick={() => setIsSettingsOpen(true)}
-                className="flex items-center gap-2 text-xs sm:text-sm px-2 py-2 sm:px-3"
-                size="sm"
-              >
-                <Settings className="h-3 w-3 sm:h-4 sm:w-4" />
-              </Button>
-            </div>
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        {/* Mobile Header */}
+        <div className="flex items-center justify-between mb-6 lg:hidden">
+          <div>
+            <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+              <Plane className="h-5 w-5 text-purple-600" />
+              Targett
+            </h1>
+            <p className="text-gray-600 text-sm">Welcome back, {user?.user_metadata?.full_name || 'Traveler'}!</p>
+          </div>
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="p-2 rounded-lg hover:bg-gray-100"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+
+        {/* Mobile Menu */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden mb-6 bg-white rounded-lg shadow-lg p-4 space-y-3">
+            <Button
+              onClick={() => {
+                setIsCreateModalOpen(true)
+                setMobileMenuOpen(false)
+              }}
+              className="w-full flex items-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Plan New Trip
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setIsSettingsOpen(true)
+                setMobileMenuOpen(false)
+              }}
+              className="w-full flex items-center gap-2"
+            >
+              <Settings className="h-4 w-4" />
+              Settings
+            </Button>
+          </div>
+        )}
+
+        {/* Desktop Header */}
+        <div className="hidden lg:flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+              <Plane className="h-6 w-6 text-purple-600" />
+              Targett
+            </h1>
+            <p className="text-gray-600">Welcome back, {user?.user_metadata?.full_name || 'Traveler'}!</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <Button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="flex items-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Plan New Trip
+            </Button>
+            <Button 
+              variant="ghost" 
+              onClick={() => setIsSettingsOpen(true)}
+              className="flex items-center gap-2"
+            >
+              <Settings className="h-4 w-4" />
+            </Button>
           </div>
         </div>
-      </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
           {stats.map((stat, index) => {
             const Icon = stat.icon
             return (
@@ -256,35 +294,52 @@ export const Dashboard: React.FC = () => {
               </Card>
             </motion.div>
           ) : (
-            <div className="relative">
-              {/* Journey Line */}
-              <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-gradient-to-b from-purple-500 via-violet-500 to-purple-500 opacity-30 hidden lg:block"></div>
+            <div className="relative lg:pl-8">
+              {/* Journey Line - Desktop Only */}
+              <div className="absolute left-6 top-0 bottom-0 w-1 bg-gradient-to-b from-purple-500 via-violet-500 to-purple-500 opacity-30 hidden lg:block rounded-full"></div>
               
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-              {trips.map((trip) => (
-                <div key={trip.id} className="relative group">
-                  {/* Journey Node */}
-                  <div className="absolute -left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 bg-purple-500 rounded-full border-4 border-white shadow-lg z-10 hidden lg:block"></div>
-                  
-                  <TripCard
-                    trip={trip}
-                    onClick={() => setSelectedTrip(trip)}
-                    currency={currency}
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleDeleteTrip(trip.id)
-                    }}
-                    disabled={deletingTripId === trip.id}
-                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full"
+              {/* Trip Cards */}
+              <div className="space-y-6 lg:space-y-8">
+                {trips.map((trip, index) => (
+                  <motion.div 
+                    key={trip.id} 
+                    className="relative group"
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.5, delay: index * 0.1 }}
                   >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
-              ))}
+                    {/* Journey Pin - Desktop Only */}
+                    <div className="absolute -left-8 top-1/2 transform -translate-y-1/2 w-6 h-6 bg-gradient-to-r from-purple-500 to-violet-600 rounded-full border-4 border-white shadow-lg z-10 hidden lg:flex items-center justify-center">
+                      <MapPin className="h-3 w-3 text-white" />
+                    </div>
+                    
+                    {/* Trip Number Badge - Mobile */}
+                    <div className="absolute top-4 left-4 w-8 h-8 bg-gradient-to-r from-purple-500 to-violet-600 rounded-full flex items-center justify-center text-white font-bold text-sm z-10 lg:hidden">
+                      {index + 1}
+                    </div>
+                    
+                    <div className="lg:ml-8">
+                      <TripCard
+                        trip={trip}
+                        onClick={() => setSelectedTrip(trip)}
+                        currency={currency}
+                      />
+                    </div>
+                    
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleDeleteTrip(trip.id)
+                      }}
+                      disabled={deletingTripId === trip.id}
+                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </motion.div>
+                ))}
               </div>
             </div>
           )}

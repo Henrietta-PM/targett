@@ -209,7 +209,11 @@ export const GroupTripManager: React.FC<GroupTripManagerProps> = ({
 
   const amountPerPerson = Math.ceil(targetAmount / Math.max(members.length, maxMembers))
   const savedPerPerson = Math.ceil(currentAmount / Math.max(members.length, 1))
-  const myContribution = savedPerPerson // In a real app, this would be calculated per user
+  const myContribution = savedPerPerson
+  
+  // For group trips, multiply budget by number of members instead of dividing
+  const totalGroupBudget = targetAmount * Math.max(members.length, maxMembers)
+  const budgetPerPerson = targetAmount // This is the budget per person, not divided
 
   if (loading) {
     return (
@@ -247,7 +251,7 @@ export const GroupTripManager: React.FC<GroupTripManagerProps> = ({
             <div className="text-center p-3 sm:p-4 bg-purple-50 rounded-lg">
               <DollarSign className="h-4 w-4 sm:h-6 sm:w-6 text-purple-600 mx-auto mb-2" />
               <div className="text-xs sm:text-sm text-purple-800">Per Person Target</div>
-              <div className="text-lg sm:text-xl font-bold text-purple-900">{formatAmount(amountPerPerson)}</div>
+              <div className="text-lg sm:text-xl font-bold text-purple-900">{formatAmount(budgetPerPerson)}</div>
             </div>
             <div className="text-center p-3 sm:p-4 bg-green-50 rounded-lg">
               <UserCheck className="h-4 w-4 sm:h-6 sm:w-6 text-green-600 mx-auto mb-2" />
@@ -258,7 +262,7 @@ export const GroupTripManager: React.FC<GroupTripManagerProps> = ({
               <Users className="h-4 w-4 sm:h-6 sm:w-6 text-blue-600 mx-auto mb-2" />
               <div className="text-xs sm:text-sm text-blue-800">Group Progress</div>
               <div className="text-lg sm:text-xl font-bold text-blue-900">
-                {Math.round((currentAmount / targetAmount) * 100)}%
+                {Math.round((currentAmount / totalGroupBudget) * 100)}%
               </div>
             </div>
           </div>
@@ -279,7 +283,7 @@ export const GroupTripManager: React.FC<GroupTripManagerProps> = ({
                 ))}
               </select>
               <p className="text-xs text-gray-500 mt-1">
-                Target per person: {formatAmount(Math.ceil(targetAmount / maxMembers))}
+                Total group budget: {formatAmount(targetAmount * maxMembers)}
               </p>
             </div>
           )}

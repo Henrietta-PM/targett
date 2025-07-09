@@ -1,9 +1,10 @@
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, MapPin, Plane, Users, Building, Calendar, DollarSign, Camera, CreditCard, Banknote, Search } from 'lucide-react'
+import { X, MapPin, Plane, Users, Building, Calendar, DollarSign, Camera, CreditCard, Banknote, Search, Filter } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { DestinationResearch } from './DestinationResearch'
+import { GuidedTourSearch } from './GuidedTourSearch'
 import { useTrips } from '../../hooks/useTrips'
 import toast from 'react-hot-toast'
 
@@ -31,6 +32,8 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
   const [miscellaneousAmount, setMiscellaneousAmount] = useState('')
   const [destinationData, setDestinationData] = useState<any>(null)
   const [loading, setLoading] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedTour, setSelectedTour] = useState<any>(null)
   
   const { createTrip } = useTrips()
 
@@ -365,7 +368,32 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                           <label className="block text-sm font-medium text-gray-700 mb-1">
                             Destination *
                           </label>
-                          {destination === 'Other Destination' ? (
+                          {tripType === 'agency' ? (
+                            <div className="space-y-4">
+                              <div className="relative">
+                                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                <input
+                                  type="text"
+                                  value={searchQuery}
+                                  onChange={(e) => setSearchQuery(e.target.value)}
+                                  className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
+                                  placeholder="Search guided tours by destination, activity, or country..."
+                                />
+                              </div>
+                              <GuidedTourSearch 
+                                searchQuery={searchQuery}
+                                onTourSelect={(tour) => {
+                                  setSelectedTour(tour)
+                                  setDestination(tour.destination)
+                                  setTitle(tour.title)
+                                  setDescription(tour.description)
+                                  setTargetAmount(tour.price.toString())
+                                  setDuration(tour.duration)
+                                }}
+                                selectedTour={selectedTour}
+                              />
+                            </div>
+                          ) : destination === 'Other Destination' ? (
                             <div className="relative">
                               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                               <input
@@ -470,7 +498,7 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                       </div>
                     </div>
 
-                    {destination && (
+                    {destination && tripType !== 'agency' && (
                       <DestinationResearch
                         destination={destination}
                         currentCountry={currentCountry}

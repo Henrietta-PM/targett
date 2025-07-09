@@ -227,28 +227,41 @@ export const TripCard: React.FC<TripCardProps> = ({ trip, onClick, currency = 'N
             <div className="flex items-center justify-between mb-3 sm:mb-4">
               <ProgressRing 
                 progress={Math.min(progress, 100)} 
-                size={80} 
-                strokeWidth={6}
+                size={100} 
+                strokeWidth={8}
                 color={isCompleted ? '#9333ea' : '#a855f7'}
               >
                 <div className="text-center">
-                  <div className="text-sm sm:text-lg font-bold text-white drop-shadow">
+                  <div className="text-lg sm:text-xl font-bold text-white drop-shadow">
                     {Math.round(progress)}%
                   </div>
+                  <div className="text-xs text-white/80">funded</div>
                 </div>
               </ProgressRing>
 
-              <div className="text-right flex-1 ml-3 space-y-1">
-                <div className="bg-black/30 backdrop-blur-sm rounded-lg px-2 py-1">
-                  <div className="text-xs text-white/70 uppercase tracking-wide">Saved</div>
-                  <div className="text-sm sm:text-lg font-bold text-white">
-                    {formatAmount(trip.current_amount)}
+              <div className="text-right flex-1 ml-4 space-y-2">
+                <div className="bg-black/40 backdrop-blur-sm rounded-lg px-3 py-2">
+                  <div className="text-xs text-white/70 uppercase tracking-wide mb-1">Target</div>
+                  <div className="text-lg sm:text-xl font-bold text-white">
+                    {formatAmount(trip.target_amount)}
                   </div>
                 </div>
-                <div className="bg-black/30 backdrop-blur-sm rounded-lg px-2 py-1">
-                  <div className="text-xs text-white/70 uppercase tracking-wide">Target</div>
+                <div className="bg-black/40 backdrop-blur-sm rounded-lg px-3 py-2">
+                  <div className="text-xs text-white/70 uppercase tracking-wide mb-1">Remaining</div>
                   <div className="text-sm sm:text-base font-semibold text-white">
-                    {formatAmount(trip.target_amount)}
+                    {formatAmount(Math.max(0, trip.target_amount - trip.current_amount))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Current Amount - Prominent Display */}
+            <div className="mb-4">
+              <div className="bg-gradient-to-r from-purple-500/20 to-violet-500/20 backdrop-blur-sm rounded-lg px-4 py-3 border border-white/20">
+                <div className="text-center">
+                  <div className="text-xs text-white/70 uppercase tracking-wide mb-1">Saved So Far</div>
+                  <div className="text-xl sm:text-2xl font-bold text-white drop-shadow">
+                    {formatAmount(trip.current_amount)}
                   </div>
                 </div>
               </div>
