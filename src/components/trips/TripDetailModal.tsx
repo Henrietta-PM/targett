@@ -252,35 +252,8 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                             activeTab === tab.id
                               ? 'border-purple-500 text-purple-600'
                               : 'border-transparent text-gray-500 hover:text-gray-700'
-                          className="relative overflow-hidden bg-gradient-to-r from-purple-500 to-violet-600 text-white p-6 sm:p-8 rounded-xl"
+                          }`}
                         >
-                          {/* Confetti Animation */}
-                          <div className="absolute inset-0 pointer-events-none">
-                            {Array.from({ length: 20 }).map((_, i) => (
-                              <motion.div
-                                key={i}
-                                className="absolute w-2 h-2 bg-yellow-300 rounded-full"
-                                initial={{ 
-                                  x: Math.random() * 100 + '%',
-                                  y: -10,
-                                  rotate: 0,
-                                  scale: 0
-                                }}
-                                animate={{ 
-                                  y: '100vh',
-                                  rotate: 360,
-                                  scale: [0, 1, 0]
-                                }}
-                                transition={{ 
-                                  duration: 3,
-                                  delay: i * 0.1,
-                                  repeat: Infinity,
-                                  repeatDelay: 2
-                                }}
-                              />
-                            ))}
-                          </div>
-                          
                           <Icon className="h-3 w-3 sm:h-4 sm:w-4" />
                           {tab.label}
                         </button>
@@ -557,7 +530,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                     }}
                   />
                 )}
-              </CardContent>
+
                 {activeTab === 'activities' && (
                   <div className="space-y-6">
                     <Card>
@@ -591,6 +564,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                     </Card>
                   </div>
                 )}
+              </CardContent>
             </Card>
           </motion.div>
         </div>
