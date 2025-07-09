@@ -8,9 +8,13 @@ import toast from 'react-hot-toast'
 
 export const AuthForm: React.FC = () => {
   const [isSignUp, setIsSignUp] = useState(false)
+  const [userType, setUserType] = useState<'traveler' | 'agency'>('traveler')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
+  const [agencyName, setAgencyName] = useState('')
+  const [agencyLicense, setAgencyLicense] = useState('')
+  const [agencyDescription, setAgencyDescription] = useState('')
   const [loading, setLoading] = useState(false)
   const { signIn, signUp } = useAuth()
 
@@ -20,9 +24,26 @@ export const AuthForm: React.FC = () => {
 
     try {
       if (isSignUp) {
-        const { error } = await signUp(email, password, fullName)
+        const userData = userType === 'agency' ? {
+          full_name: fullName,
+          user_type: 'agency',
+          agency_name: agencyName,
+          agency_license: agencyLicense,
+          agency_description: agencyDescription,
+          verification_status: 'pending'
+        } : {
+          full_name: fullName,
+          user_type: 'traveler'
+        }
+        
+        const { error } = await signUp(email, password, userData)
         if (error) throw error
-        toast.success('Account created successfully!')
+        
+        if (userType === 'agency') {
+          toast.success('Agency account created! Verification pending.')
+        } else {
+          toast.success('Account created successfully!')
+        }
       } else {
         const { error } = await signIn(email, password)
         if (error) throw error
@@ -122,18 +143,98 @@ export const AuthForm: React.FC = () => {
               <form onSubmit={handleSubmit} className="space-y-4">
                 {isSignUp && (
                   <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Account Type
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setUserType('traveler')}
+                        className={`p-3 rounded-lg border-2 transition-all text-left ${
+                          userType === 'traveler'
+                            ? 'border-purple-500 bg-purple-50'
+                            : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                      >
+                        <div className="font-medium text-gray-900">Traveler</div>
+                        <div className="text-xs text-gray-600">Plan and save for trips</div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setUserType('agency')}
+                        className={`p-3 rounded-lg border-2 transition-all text-left ${
+                          userType === 'agency'
+                            ? 'border-purple-500 bg-purple-50'
+                            : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                      >
+                        <div className="font-medium text-gray-900">Travel Agency</div>
+                        <div className="text-xs text-gray-600">Create guided tours</div>
+                      </button>
+                    </div>
+                  </div>
+                )}
+                
+                {isSignUp && (
+                  <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Full Name
+                      {userType === 'agency' ? 'Contact Person Name' : 'Full Name'}
                     </label>
                     <input
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                      placeholder="Enter your full name"
+                      placeholder={userType === 'agency' ? 'Enter contact person name' : 'Enter your full name'}
                       required
                     />
                   </div>
+                )}
+                
+                {isSignUp && userType === 'agency' && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Agency Name
+                      </label>
+                      <input
+                        type="text"
+                        value={agencyName}
+                        onChange={(e) => setAgencyName(e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        placeholder="Enter your agency name"
+                        required
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        License Number
+                      </label>
+                      <input
+                        type="text"
+                        value={agencyLicense}
+                        onChange={(e) => setAgencyLicense(e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        placeholder="Enter your travel license number"
+                        required
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Agency Description
+                      </label>
+                      <textarea
+                        value={agencyDescription}
+                        onChange={(e) => setAgencyDescription(e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        rows={3}
+                        placeholder="Describe your agency and services"
+                        required
+                      />
+                    </div>
+                  </>
                 )}
                 
                 <div>
@@ -170,7 +271,10 @@ export const AuthForm: React.FC = () => {
                   size="lg"
                   isLoading={loading}
                 >
-                  {isSignUp ? 'Start Saving for Trips' : 'Continue My Journey'}
+                  {isSignUp 
+                    ? (userType === 'agency' ? 'Create Agency Account' : 'Start Saving for Trips')
+                    : 'Continue My Journey'
+                  }
                 </Button>
               </form>
 
@@ -182,6 +286,15 @@ export const AuthForm: React.FC = () => {
                   {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
                 </button>
               </div>
+              
+              {isSignUp && userType === 'agency' && (
+                <div className="mt-4 p-3 bg-amber-50 rounded-lg border border-amber-200">
+                  <p className="text-xs text-amber-800">
+                    <strong>Agency Verification:</strong> Your account will be reviewed for verification. 
+                    You'll be able to create guided tours once approved.
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </motion.div>

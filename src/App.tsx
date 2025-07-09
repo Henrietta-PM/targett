@@ -27,43 +27,36 @@ function App() {
           {/* Navigation */}
           <nav className="bg-white shadow-sm border-b border-gray-200">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex justify-between items-center h-16">
-                <div className="flex items-center gap-8">
+              <div className="flex justify-between items-center h-16 lg:h-20">
+                <div className="flex items-center gap-4 lg:gap-8">
                   <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
                     <span className="text-2xl">✈️</span>
                     Targett
                   </h1>
-                </div>
-              </div>
-              
-              {/* Tab Navigation - Below Header */}
-              <div className="border-t border-gray-100">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                  <div className="flex space-x-8 overflow-x-auto">
-                    <button
-                      onClick={() => setCurrentPage('dashboard')}
-                      className={`px-3 py-4 text-sm font-medium whitespace-nowrap border-b-2 ${
-                        currentPage === 'dashboard'
-                          ? 'text-purple-600 border-b-2 border-purple-600'
-                          : 'text-gray-500 hover:text-gray-700'
-                      }`}
-                    >
-                      My Trips
-                    </button>
-                    <button
-                      onClick={() => setCurrentPage('explore')}
-                      className={`px-3 py-4 text-sm font-medium whitespace-nowrap border-b-2 ${
-                        currentPage === 'explore'
-                          ? 'text-purple-600 border-b-2 border-purple-600'
-                          : 'text-gray-500 hover:text-gray-700'
-                      }`}
-                    >
-                      Explore
-                    </button>
+                  <div className="hidden lg:block">
+                    <p className="text-gray-600">Welcome back, {user?.user_metadata?.full_name || 'Traveler'}!</p>
                   </div>
                 </div>
+                <div className="flex items-center gap-2 sm:gap-4">
+                  <Button
+                    onClick={() => setCurrentPage('dashboard')}
+                    variant={currentPage === 'dashboard' ? 'primary' : 'ghost'}
+                    size="sm"
+                    className="text-xs sm:text-sm"
+                  >
+                    My Trips
+                  </Button>
+                  <Button
+                    onClick={() => setCurrentPage('explore')}
+                    variant={currentPage === 'explore' ? 'primary' : 'ghost'}
+                    size="sm"
+                    className="text-xs sm:text-sm"
+                  >
+                    Explore
+                  </Button>
+                </div>
               </div>
-          </div>
+            </div>
           </nav>
 
           {/* Page Content */}

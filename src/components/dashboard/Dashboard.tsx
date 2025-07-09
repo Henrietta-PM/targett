@@ -20,7 +20,6 @@ export const Dashboard: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [currency, setCurrency] = useState('NGN')
   const [deletingTripId, setDeletingTripId] = useState<string | null>(null)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const { trips, loading, deleteTrip } = useTrips()
   const { user, signOut } = useAuth()
 
@@ -69,45 +68,58 @@ export const Dashboard: React.FC = () => {
       title: 'Total Saved',
       value: formatAmount(totalSaved),
       icon: DollarSign,
-      color: 'from-purple-500 to-purple-600',
-      bgColor: 'bg-purple-50',
-      textColor: 'text-purple-600',
+      gradient: 'from-emerald-500 to-teal-600',
+      bgColor: 'bg-emerald-50',
+      textColor: 'text-emerald-600',
       change: 'Ready for adventures'
     },
     {
       title: 'Active Trips',
       value: activeTrips.toString(),
       icon: Plane,
-      color: 'from-violet-500 to-violet-600',
-      bgColor: 'bg-violet-50',
-      textColor: 'text-violet-600',
+      gradient: 'from-blue-500 to-indigo-600',
+      bgColor: 'bg-blue-50',
+      textColor: 'text-blue-600',
       change: `${trips.length} total planned`
     },
     {
       title: 'Trips Funded',
       value: completedTrips.toString(),
       icon: Target,
-      color: 'from-indigo-500 to-indigo-600',
-      bgColor: 'bg-indigo-50',
-      textColor: 'text-indigo-600',
+      gradient: 'from-purple-500 to-violet-600',
+      bgColor: 'bg-purple-50',
+      textColor: 'text-purple-600',
       change: 'Dreams achieved!'
     },
     {
       title: 'Progress',
       value: `${totalTarget > 0 ? Math.round((totalSaved / totalTarget) * 100) : 0}%`,
       icon: TrendingUp,
-      color: 'from-fuchsia-500 to-fuchsia-600',
-      bgColor: 'bg-fuchsia-50',
-      textColor: 'text-fuchsia-600',
+      gradient: 'from-orange-500 to-red-600',
+      bgColor: 'bg-orange-50',
+      textColor: 'text-orange-600',
       change: `${formatAmount(totalTarget - totalSaved)} to go`
     }
   ]
 
+  // Snake flow layout helper
+  const getSnakePosition = (index: number) => {
+    const row = Math.floor(index / 3)
+    const col = index % 3
+    const isEvenRow = row % 2 === 0
+    
+    return {
+      row,
+      col: isEvenRow ? col : 2 - col, // Reverse column order for odd rows
+      isEvenRow
+    }
+  }
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 to-violet-100 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
           <p className="text-gray-600">Loading your trips...</p>
         </div>
       </div>
@@ -115,81 +127,39 @@ export const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-violet-100">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        {/* Mobile Header */}
-        <div className="flex items-center justify-between mb-6 lg:hidden">
+        {/* Header with Actions */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
           <div>
-            <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-              <Plane className="h-5 w-5 text-purple-600" />
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 flex items-center gap-3">
+              <div className="p-2 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl">
+                <Plane className="h-6 w-6 sm:h-7 sm:w-7 text-white" />
+              </div>
               Targett
             </h1>
-            <p className="text-gray-600 text-sm">Welcome back, {user?.user_metadata?.full_name || 'Traveler'}!</p>
+            <p className="text-gray-600 mt-1">Welcome back, {user?.user_metadata?.full_name || 'Traveler'}!</p>
           </div>
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-lg hover:bg-gray-100"
-          >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
-
-        {/* Mobile Menu */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden mb-6 bg-white rounded-lg shadow-lg p-4 space-y-3">
+          <div className="flex items-center gap-3">
             <Button
-              onClick={() => {
-                setIsCreateModalOpen(true)
-                setMobileMenuOpen(false)
-              }}
-              className="w-full flex items-center gap-2"
+              onClick={() => setIsCreateModalOpen(true)}
+              className="flex items-center gap-2 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700"
             >
               <Plus className="h-4 w-4" />
               Plan New Trip
             </Button>
             <Button 
               variant="outline" 
-              onClick={() => {
-                setIsSettingsOpen(true)
-                setMobileMenuOpen(false)
-              }}
-              className="w-full flex items-center gap-2"
-            >
-              <Settings className="h-4 w-4" />
-              Settings
-            </Button>
-          </div>
-        )}
-
-        {/* Desktop Header */}
-        <div className="hidden lg:flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <Plane className="h-6 w-6 text-purple-600" />
-              Targett
-            </h1>
-            <p className="text-gray-600">Welcome back, {user?.user_metadata?.full_name || 'Traveler'}!</p>
-          </div>
-          <div className="flex items-center gap-4">
-            <Button
-              onClick={() => setIsCreateModalOpen(true)}
-              className="flex items-center gap-2"
-            >
-              <Plus className="h-4 w-4" />
-              Plan New Trip
-            </Button>
-            <Button 
-              variant="ghost" 
               onClick={() => setIsSettingsOpen(true)}
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 border-gray-300 hover:border-gray-400"
             >
               <Settings className="h-4 w-4" />
             </Button>
           </div>
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
+        {/* Modern Stats Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
           {stats.map((stat, index) => {
             const Icon = stat.icon
             return (
@@ -199,17 +169,20 @@ export const Dashboard: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: index * 0.1 }}
               >
-                <Card className="h-full">
-                  <CardContent className="p-4 sm:p-6">
-                    <div className="flex items-center space-x-4">
-                      <div className={`p-2 sm:p-3 rounded-lg ${stat.bgColor}`}>
-                        <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${stat.textColor}`} />
+                <Card className="relative overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300">
+                  <div className={`absolute inset-0 bg-gradient-to-br ${stat.gradient} opacity-5`} />
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className={`p-3 rounded-xl bg-gradient-to-br ${stat.gradient}`}>
+                        <Icon className="h-6 w-6 text-white" />
                       </div>
-                      <div className="flex-1 space-y-1">
-                        <p className="text-xs sm:text-sm font-medium text-gray-600">{stat.title}</p>
-                        <p className="text-lg sm:text-2xl font-bold text-gray-900">{stat.value}</p>
-                        <p className="text-xs text-gray-500 leading-tight">{stat.change}</p>
+                      <div className="text-right">
+                        <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
                       </div>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-600 mb-1">{stat.title}</p>
+                      <p className="text-xs text-gray-500">{stat.change}</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -220,21 +193,21 @@ export const Dashboard: React.FC = () => {
 
         {/* Trips Section */}
         <div className="mb-8">
-          <div className="flex items-center justify-between mb-4 sm:mb-6">
-            <h2 className="text-lg sm:text-xl font-bold text-gray-900 flex items-center gap-2">
-              <MapPin className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600" />
-              Your Trip Plans
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-xl sm:text-2xl font-bold text-gray-900 flex items-center gap-3">
+              <div className="p-2 bg-gradient-to-r from-purple-500 to-violet-600 rounded-lg">
+                <MapPin className="h-5 w-5 text-white" />
+              </div>
+              Your Journey Map
             </h2>
             {trips.length > 0 && (
               <Button
                 variant="outline"
                 onClick={() => setIsCreateModalOpen(true)}
-                className="flex items-center gap-2 text-xs sm:text-sm px-3 py-2"
-                size="sm"
+                className="flex items-center gap-2 border-gray-300 hover:border-gray-400"
               >
-                <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
-                <span className="hidden sm:inline">Add Trip</span>
-                <span className="sm:hidden">Add</span>
+                <Plus className="h-4 w-4" />
+                Add Destination
               </Button>
             )}
           </div>
@@ -245,86 +218,170 @@ export const Dashboard: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
             >
-              <Card className="text-center py-12 sm:py-16">
+              <Card className="text-center py-16 border-0 shadow-lg bg-gradient-to-br from-white to-blue-50">
                 <CardContent>
-                  <div className="w-16 h-16 sm:w-24 sm:h-24 bg-gradient-to-r from-purple-500 to-violet-600 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6">
-                    <Plane className="h-8 w-8 sm:h-12 sm:w-12 text-white" />
+                  <div className="w-20 h-20 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <Plane className="h-10 w-10 text-white" />
                   </div>
-                  <h3 className="text-xl sm:text-2xl font-semibold text-gray-900 mb-2 sm:mb-3">
+                  <h3 className="text-2xl font-bold text-gray-900 mb-3">
                     Ready for Your Next Adventure?
                   </h3>
-                  <p className="text-gray-600 mb-6 sm:mb-8 max-w-md mx-auto text-sm sm:text-base">
+                  <p className="text-gray-600 mb-8 max-w-md mx-auto">
                     Start planning your dream trip! Whether it's a weekend getaway, 
                     European adventure, or tropical paradise - we'll help you save for it systematically.
                   </p>
                   
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8 max-w-2xl mx-auto">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8 max-w-2xl mx-auto">
                     <div className="text-center">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-2 sm:mb-3">
-                        <MapPin className="h-5 w-5 sm:h-6 sm:w-6 text-purple-600" />
+                      <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-violet-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+                        <MapPin className="h-6 w-6 text-white" />
                       </div>
-                      <h4 className="font-medium text-gray-900 text-sm sm:text-base">Choose Destination</h4>
-                      <p className="text-xs sm:text-sm text-gray-600">Pick where you want to go</p>
+                      <h4 className="font-semibold text-gray-900">Choose Destination</h4>
+                      <p className="text-sm text-gray-600">Pick where you want to go</p>
                     </div>
                     <div className="text-center">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-violet-100 rounded-lg flex items-center justify-center mx-auto mb-2 sm:mb-3">
-                        <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 text-violet-600" />
+                      <div className="w-12 h-12 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+                        <DollarSign className="h-6 w-6 text-white" />
                       </div>
-                      <h4 className="font-medium text-gray-900 text-sm sm:text-base">Set Budget</h4>
-                      <p className="text-xs sm:text-sm text-gray-600">Plan your trip costs</p>
+                      <h4 className="font-semibold text-gray-900">Set Budget</h4>
+                      <p className="text-sm text-gray-600">Plan your trip costs</p>
                     </div>
                     <div className="text-center">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-indigo-100 rounded-lg flex items-center justify-center mx-auto mb-2 sm:mb-3">
-                        <Calendar className="h-5 w-5 sm:h-6 sm:w-6 text-indigo-600" />
+                      <div className="w-12 h-12 bg-gradient-to-r from-orange-500 to-red-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+                        <Calendar className="h-6 w-6 text-white" />
                       </div>
-                      <h4 className="font-medium text-gray-900 text-sm sm:text-base">Save & Go</h4>
-                      <p className="text-xs sm:text-sm text-gray-600">Reach your goal and travel</p>
+                      <h4 className="font-semibold text-gray-900">Save & Go</h4>
+                      <p className="text-sm text-gray-600">Reach your goal and travel</p>
                     </div>
                   </div>
 
                   <Button
                     onClick={() => setIsCreateModalOpen(true)}
                     size="lg"
-                    className="flex items-center gap-2"
+                    className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700"
                   >
-                    <Plus className="h-4 w-4 sm:h-5 sm:w-5" />
+                    <Plus className="h-5 w-5 mr-2" />
                     Plan Your First Trip
                   </Button>
                 </CardContent>
               </Card>
             </motion.div>
           ) : (
-            <div className="relative lg:pl-8">
-              {/* Journey Line - Desktop Only */}
-              <div className="absolute left-6 top-0 bottom-0 w-1 bg-gradient-to-b from-purple-500 via-violet-500 to-purple-500 opacity-30 hidden lg:block rounded-full"></div>
-              
-              {/* Trip Cards */}
-              <div className="space-y-6 lg:space-y-8">
+            <div className="relative">
+              {/* Desktop Snake Flow Layout */}
+              <div className="hidden lg:block">
+                <div className="relative">
+                  {/* Snake Path SVG */}
+                  <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }}>
+                    {trips.map((_, index) => {
+                      if (index === trips.length - 1) return null
+                      
+                      const current = getSnakePosition(index)
+                      const next = getSnakePosition(index + 1)
+                      
+                      const cardWidth = 320
+                      const cardHeight = 400
+                      const gap = 24
+                      
+                      const startX = (current.col * (cardWidth + gap)) + cardWidth / 2
+                      const startY = (current.row * (cardHeight + gap)) + cardHeight
+                      const endX = (next.col * (cardWidth + gap)) + cardWidth / 2
+                      const endY = (next.row * (cardHeight + gap))
+                      
+                      return (
+                        <g key={index}>
+                          <defs>
+                            <linearGradient id={`gradient-${index}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                              <stop offset="0%" stopColor="#8b5cf6" />
+                              <stop offset="100%" stopColor="#3b82f6" />
+                            </linearGradient>
+                          </defs>
+                          <path
+                            d={`M ${startX} ${startY} Q ${startX} ${startY + 30} ${(startX + endX) / 2} ${(startY + endY) / 2} Q ${endX} ${endY - 30} ${endX} ${endY}`}
+                            stroke={`url(#gradient-${index})`}
+                            strokeWidth="3"
+                            fill="none"
+                            strokeDasharray="8,4"
+                            className="animate-pulse"
+                          />
+                          <circle
+                            cx={endX}
+                            cy={endY}
+                            r="6"
+                            fill="#8b5cf6"
+                            className="animate-pulse"
+                          />
+                        </g>
+                      )
+                    })}
+                  </svg>
+                  
+                  {/* Trip Cards in Snake Pattern */}
+                  <div className="grid grid-cols-3 gap-6" style={{ zIndex: 2, position: 'relative' }}>
+                    {trips.map((trip, index) => {
+                      const position = getSnakePosition(index)
+                      return (
+                        <motion.div
+                          key={trip.id}
+                          className="relative group"
+                          initial={{ opacity: 0, scale: 0.9 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ duration: 0.5, delay: index * 0.1 }}
+                          style={{
+                            gridColumn: position.col + 1,
+                            gridRow: position.row + 1
+                          }}
+                        >
+                          {/* Journey Number */}
+                          <div className="absolute -top-3 -left-3 w-8 h-8 bg-gradient-to-r from-purple-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold text-sm z-20 shadow-lg">
+                            {index + 1}
+                          </div>
+                          
+                          <TripCard
+                            trip={trip}
+                            onClick={() => setSelectedTrip(trip)}
+                            currency={currency}
+                          />
+                          
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleDeleteTrip(trip.id)
+                            }}
+                            disabled={deletingTripId === trip.id}
+                            className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full shadow-lg"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </motion.div>
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Mobile Stacked Layout */}
+              <div className="lg:hidden space-y-6">
                 {trips.map((trip, index) => (
-                  <motion.div 
-                    key={trip.id} 
+                  <motion.div
+                    key={trip.id}
                     className="relative group"
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, delay: index * 0.1 }}
                   >
-                    {/* Journey Pin - Desktop Only */}
-                    <div className="absolute -left-8 top-1/2 transform -translate-y-1/2 w-6 h-6 bg-gradient-to-r from-purple-500 to-violet-600 rounded-full border-4 border-white shadow-lg z-10 hidden lg:flex items-center justify-center">
-                      <MapPin className="h-3 w-3 text-white" />
-                    </div>
-                    
-                    {/* Trip Number Badge - Mobile */}
-                    <div className="absolute top-4 left-4 w-8 h-8 bg-gradient-to-r from-purple-500 to-violet-600 rounded-full flex items-center justify-center text-white font-bold text-sm z-10 lg:hidden">
+                    {/* Journey Number */}
+                    <div className="absolute top-4 left-4 w-8 h-8 bg-gradient-to-r from-purple-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold text-sm z-10 shadow-lg">
                       {index + 1}
                     </div>
                     
-                    <div className="lg:ml-8">
-                      <TripCard
-                        trip={trip}
-                        onClick={() => setSelectedTrip(trip)}
-                        currency={currency}
-                      />
-                    </div>
+                    <TripCard
+                      trip={trip}
+                      onClick={() => setSelectedTrip(trip)}
+                      currency={currency}
+                    />
                     
                     <Button
                       variant="ghost"
@@ -334,7 +391,7 @@ export const Dashboard: React.FC = () => {
                         handleDeleteTrip(trip.id)
                       }}
                       disabled={deletingTripId === trip.id}
-                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full"
+                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full shadow-lg"
                     >
                       <Trash2 className="h-3 w-3" />
                     </Button>

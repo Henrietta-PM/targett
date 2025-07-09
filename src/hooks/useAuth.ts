@@ -32,14 +32,12 @@ export const useAuth = () => {
     return { data, error }
   }
 
-  const signUp = async (email: string, password: string, fullName: string) => {
+  const signUp = async (email: string, password: string, userData: any) => {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: {
-          full_name: fullName,
-        },
+        data: userData,
       },
     })
     return { data, error }

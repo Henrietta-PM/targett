@@ -320,18 +320,56 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                           <label className="block text-sm font-medium text-gray-700 mb-1">
                             Current Country *
                           </label>
-                          {currentCountry === 'Other' ? (
+                          <div className="relative">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                            {currentCountry === 'Other' ? (
+                              <div className="relative">
+                                <input
+                                  type="text"
+                                  value={customCurrentCountry}
+                                  onChange={(e) => setCustomCurrentCountry(e.target.value)}
+                                  className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
+                                  placeholder="Type your country..."
+                                />
+                                <button
+                                  onClick={() => setCurrentCountry('Nigeria')}
+                                  className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-purple-600 hover:text-purple-700"
+                                >
+                                  Back to list
+                                </button>
+                              </div>
+                            ) : (
+                              <select
+                                value={currentCountry}
+                                onChange={(e) => setCurrentCountry(e.target.value)}
+                                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base appearance-none"
+                              >
+                                {countries.map((country) => (
+                                  <option key={country} value={country}>{country}</option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                          <p className="text-xs text-gray-500 mt-1">This helps us calculate accurate flight costs</p>
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Destination *
+                          </label>
+                          <div className="relative">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                            {destination === 'Other Destination' ? (
                             <div className="relative">
-                              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                               <input
                                 type="text"
-                                value={customCurrentCountry}
-                                onChange={(e) => setCustomCurrentCountry(e.target.value)}
+                                value={customDestination}
+                                onChange={(e) => setCustomDestination(e.target.value)}
                                 className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
-                                placeholder="Type your country..."
+                                placeholder="Type your destination..."
                               />
                               <button
-                                onClick={() => setCurrentCountry('Nigeria')}
+                                onClick={() => setDestination('')}
                                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-purple-600 hover:text-purple-700"
                               >
                                 Back to list
@@ -339,16 +377,17 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                             </div>
                           ) : (
                             <select
-                              value={currentCountry}
-                              onChange={(e) => setCurrentCountry(e.target.value)}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
+                              value={destination}
+                              onChange={(e) => setDestination(e.target.value)}
+                              className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base appearance-none"
                             >
-                              {countries.map((country) => (
-                                <option key={country} value={country}>{country}</option>
+                              <option value="">Select destination</option>
+                              {destinations.map((dest) => (
+                                <option key={dest} value={dest}>{dest}</option>
                               ))}
                             </select>
                           )}
-                          <p className="text-xs text-gray-500 mt-1">This helps us calculate accurate flight costs</p>
+                          </div>
                         </div>
 
                         <div>
