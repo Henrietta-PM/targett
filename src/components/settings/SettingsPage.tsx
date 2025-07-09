@@ -527,18 +527,3 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
     </div>
   )
 }
-              <Button
-                onClick={handleSignOut}
-                variant="outline"
-                className="w-full flex items-center justify-center gap-2 text-red-600 border-red-300 hover:bg-red-50 text-sm"
-              >
-                <LogOut className="h-3 w-3 sm:h-4 sm:w-4" />
-                Sign Out
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </motion.div>
-    </div>
-  )
-}
