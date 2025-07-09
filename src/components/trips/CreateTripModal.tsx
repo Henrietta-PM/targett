@@ -318,7 +318,7 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                       <div className="space-y-4">
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Current Country *
+                            Current Country
                           </label>
                           {currentCountry === 'Other' ? (
                             <div className="relative">
@@ -356,7 +356,7 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
 
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Destination *
+                            Destination
                           </label>
                           {destination === 'Other Destination' ? (
                             <div className="relative">
@@ -394,7 +394,7 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
 
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Trip Name *
+                            Trip Name
                           </label>
                           <input
                             type="text"

@@ -1,6 +1,7 @@
 import React from 'react'
 import { motion } from 'framer-motion'
 import { MapPin, Calendar, Plane, Clock, DollarSign, Users, Eye, Plus } from 'lucide-react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { ProgressRing } from '../ui/ProgressRing'
 import { Database } from '../../lib/supabase'
@@ -88,6 +89,7 @@ const destinationImages = {
 }
 
 export const TripCard: React.FC<TripCardProps> = ({ trip, onClick, currency = 'NGN', isPublic = false, onJoin }) => {
+  const [isExpanded, setIsExpanded] = useState(false)
   const progress = (trip.current_amount / trip.target_amount) * 100
   const isCompleted = progress >= 100
   const remaining = trip.target_amount - trip.current_amount
@@ -153,7 +155,7 @@ export const TripCard: React.FC<TripCardProps> = ({ trip, onClick, currency = 'N
 
   const handleViewClick = (e: React.MouseEvent) => {
     e.stopPropagation()
-    onClick?.()
+    setIsExpanded(!isExpanded)
   }
 
   return (
@@ -164,141 +166,166 @@ export const TripCard: React.FC<TripCardProps> = ({ trip, onClick, currency = 'N
       transition={{ duration: 0.2 }}
       className="h-full"
     >
-      <Card hover={!isPublic} onClick={handleCardClick} className="relative overflow-hidden h-full">
+      <Card hover={false} className="relative overflow-hidden">
         {/* Background Image */}
-        <div 
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${getDestinationImage(trip.title, trip.category)})` }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+        <div className="relative h-32 sm:h-40">
+          <div 
+            className="absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: `url(${getDestinationImage(trip.title, trip.category)})` }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+          </div>
+
+          {/* Completion Badge */}
+          {isCompleted && (
+            <div className="absolute top-2 left-2 bg-gradient-to-r from-purple-500 to-purple-400 text-white px-2 py-1 text-xs font-medium rounded-full z-10 backdrop-blur-sm">
+              🎉 Ready!
+            </div>
+          )}
+
+          {/* Group Badge */}
+          {trip.goal_type !== 'solo' && (
+            <div className="absolute top-2 right-2 bg-gradient-to-r from-blue-500 to-blue-400 text-white px-2 py-1 text-xs font-medium rounded-full z-10 backdrop-blur-sm flex items-center gap-1">
+              <Users className="h-3 w-3" />
+              {trip.goal_type}
+            </div>
+          )}
+
+          {/* Location and Title */}
+          <div className="absolute bottom-2 left-2 right-2 text-white">
+            <h3 className="font-bold text-sm sm:text-base mb-1 drop-shadow-lg">
+              {trip.category}
+            </h3>
+            <p className="text-xs sm:text-sm opacity-90 drop-shadow line-clamp-1">
+              {trip.title}
+            </p>
+          </div>
         </div>
 
-        {/* Completion Badge */}
-        {isCompleted && (
-          <div className="absolute top-2 sm:top-4 left-2 sm:left-4 bg-gradient-to-r from-purple-500 to-purple-400 text-white px-2 py-1 text-xs font-medium rounded-full z-10 backdrop-blur-sm">
-            🎉 Ready!
-          </div>
-        )}
-
-        {/* Group Badge */}
-        {trip.goal_type !== 'solo' && (
-          <div className="absolute top-2 sm:top-4 right-2 sm:right-4 bg-gradient-to-r from-blue-500 to-blue-400 text-white px-2 py-1 text-xs font-medium rounded-full z-10 backdrop-blur-sm flex items-center gap-1">
-            <Users className="h-3 w-3" />
-            {trip.goal_type}
-          </div>
-        )}
-
-        {/* Public Trip Actions */}
-        {isPublic && (
-          <div className="absolute top-2 sm:top-4 right-2 sm:right-4 flex gap-2 z-10">
-            <button
-              onClick={handleViewClick}
-              className="bg-white/20 backdrop-blur-sm text-white p-2 rounded-full hover:bg-white/30 transition-colors"
-            >
-              <Eye className="h-4 w-4" />
-            </button>
-            <button
-              onClick={handleJoinClick}
-              className="bg-purple-500/80 backdrop-blur-sm text-white p-2 rounded-full hover:bg-purple-600/80 transition-colors"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
         {/* Content */}
-        <div className="relative z-10 h-full flex flex-col">
-          <CardHeader className="flex-shrink-0">
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <h3 className="font-bold text-base sm:text-xl text-white mb-1 sm:mb-2 drop-shadow-lg bg-black/20 backdrop-blur-sm rounded-lg px-2 sm:px-3 py-1 inline-block">
-                  {trip.title}
-                </h3>
+        <CardContent className="p-3 sm:p-4">
+          {/* Progress and Amount */}
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-3">
+              <div className="relative w-12 h-12 sm:w-16 sm:h-16">
+                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                  <path
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                    fill="none"
+                    stroke="#e5e7eb"
+                    strokeWidth="2"
+                  />
+                  <path
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                    fill="none"
+                    stroke="url(#gradient)"
+                    strokeWidth="2"
+                    strokeDasharray={`${Math.min(progress, 100)}, 100`}
+                    strokeLinecap="round"
+                  />
+                  <defs>
+                    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#9333ea" />
+                      <stop offset="100%" stopColor="#a855f7" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className="text-xs sm:text-sm font-bold text-purple-600">
+                    {Math.round(progress)}%
+                  </span>
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-gray-500 mb-1">Saved</div>
+                <div className="text-sm sm:text-base font-bold text-gray-900">
+                  {formatAmount(trip.current_amount)}
+                </div>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-xs text-gray-500 mb-1">Target</div>
+              <div className="text-sm sm:text-base font-bold text-gray-900">
+                {formatAmount(trip.target_amount)}
+              </div>
+            </div>
+          </div>
+
+          {/* Trip Info */}
+          <div className="flex items-center justify-between mb-3 text-xs sm:text-sm text-gray-600">
+            <div className="flex items-center gap-1">
+              <Plane className="h-3 w-3 sm:h-4 sm:w-4" />
+              <span className="capitalize">{trip.goal_type}</span>
+            </div>
+            {trip.target_date && (
+              <div className="flex items-center gap-1">
+                <Calendar className="h-3 w-3 sm:h-4 sm:w-4" />
+                <span>{daysUntilTrip === 0 ? 'Today!' : `${daysUntilTrip} days`}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Expand/Collapse Button */}
+          <button
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="w-full flex items-center justify-center gap-2 py-2 text-sm text-purple-600 hover:text-purple-700 font-medium border-t border-gray-100"
+          >
+            {isExpanded ? 'Show Less' : 'Show More'}
+            {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </button>
+
+          {/* Expanded Content */}
+          <motion.div
+            initial={false}
+            animate={{ height: isExpanded ? 'auto' : 0, opacity: isExpanded ? 1 : 0 }}
+            transition={{ duration: 0.3 }}
+            className="overflow-hidden"
+          >
+            {isExpanded && (
+              <div className="pt-4 space-y-3">
                 {trip.description && (
-                  <p className="text-white/90 text-xs sm:text-sm line-clamp-2 drop-shadow bg-black/20 backdrop-blur-sm rounded-lg px-2 sm:px-3 py-1 mt-1 sm:mt-2">
-                    {trip.description}
-                  </p>
+                  <div>
+                    <h4 className="font-medium text-gray-900 mb-2 text-sm">Description</h4>
+                    <p className="text-xs sm:text-sm text-gray-600">{trip.description}</p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-4 text-xs sm:text-sm">
+                  <div>
+                    <span className="text-gray-500">Remaining:</span>
+                    <div className="font-semibold text-gray-900">
+                      {formatAmount(Math.max(0, trip.target_amount - trip.current_amount))}
+                    </div>
+                  </div>
+                  {trip.target_date && (
+                    <div>
+                      <span className="text-gray-500">Travel Date:</span>
+                      <div className="font-semibold text-gray-900">
+                        {format(new Date(trip.target_date), 'MMM d, yyyy')}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {!isPublic && (
+                  <div className="pt-2">
+                    <Button
+                      onClick={handleCardClick}
+                      size="sm"
+                      className="w-full bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700"
+                    >
+                      View Details
+                    </Button>
+                  </div>
                 )}
               </div>
-            </div>
-          </CardHeader>
-
-          <CardContent className="flex-1 flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-3 sm:mb-4">
-              <ProgressRing 
-                progress={Math.min(progress, 100)} 
-                size={100} 
-                strokeWidth={8}
-                color={isCompleted ? '#9333ea' : '#a855f7'}
-              >
-                <div className="text-center">
-                  <div className="text-lg sm:text-xl font-bold text-white drop-shadow">
-                    {Math.round(progress)}%
-                  </div>
-                  <div className="text-xs text-white/80">funded</div>
-                </div>
-              </ProgressRing>
-
-              <div className="text-right flex-1 ml-4 space-y-2">
-                <div className="bg-black/40 backdrop-blur-sm rounded-lg px-3 py-2">
-                  <div className="text-xs text-white/70 uppercase tracking-wide mb-1">Target</div>
-                  <div className="text-lg sm:text-xl font-bold text-white">
-                    {formatAmount(trip.target_amount)}
-                  </div>
-                </div>
-                <div className="bg-black/40 backdrop-blur-sm rounded-lg px-3 py-2">
-                  <div className="text-xs text-white/70 uppercase tracking-wide mb-1">Remaining</div>
-                  <div className="text-sm sm:text-base font-semibold text-white">
-                    {formatAmount(Math.max(0, trip.target_amount - trip.current_amount))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Current Amount - Prominent Display */}
-            <div className="mb-4">
-              <div className="bg-gradient-to-r from-purple-500/20 to-violet-500/20 backdrop-blur-sm rounded-lg px-4 py-3 border border-white/20">
-                <div className="text-center">
-                  <div className="text-xs text-white/70 uppercase tracking-wide mb-1">Saved So Far</div>
-                  <div className="text-xl sm:text-2xl font-bold text-white drop-shadow">
-                    {formatAmount(trip.current_amount)}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
-              <div className="flex items-center justify-between text-white/90 bg-black/30 backdrop-blur-sm rounded-lg px-2 py-1">
-                <span className="flex items-center gap-1 sm:gap-2">
-                  <MapPin className="h-3 w-3 sm:h-4 sm:w-4" />
-                  <span className="text-xs sm:text-sm">Destination</span>
-                </span>
-                <span className="font-medium text-xs sm:text-sm truncate ml-2">{trip.category}</span>
-              </div>
-              
-              {trip.target_date && (
-                <div className="flex items-center justify-between text-white/90 bg-black/30 backdrop-blur-sm rounded-lg px-2 py-1">
-                  <span className="flex items-center gap-1 sm:gap-2">
-                    <Calendar className="h-3 w-3 sm:h-4 sm:w-4" />
-                    <span className="text-xs sm:text-sm">Date</span>
-                  </span>
-                  <span className="font-medium text-xs sm:text-sm">
-                    {format(new Date(trip.target_date), 'MMM d, yyyy')}
-                  </span>
-                </div>
-              )}
-
-              {daysUntilTrip !== null && (
-                <div className="flex items-center justify-between text-white/90 bg-black/30 backdrop-blur-sm rounded-lg px-2 py-1">
-                  <span className="flex items-center gap-1 sm:gap-2">
-                    <Clock className="h-3 w-3 sm:h-4 sm:w-4" />
-                    <span className="text-xs sm:text-sm">Days Left</span>
-                  </span>
-                  <span className="font-medium text-xs sm:text-sm">
-                    {daysUntilTrip === 0 ? 'Today!' : `${daysUntilTrip} days`}
-                  </span>
-                </div>
-              )}
+            )}
+          </motion.div>
+        </CardContent>
+      </Card>
+    </motion.div>
+  )
+}
             </div>
 
             {/* Trip Type Badge */}

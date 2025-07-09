@@ -121,15 +121,28 @@ export const Dashboard: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16 lg:h-20">
             <div className="flex items-center gap-4 lg:gap-8">
-              <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <span className="text-2xl">✈️</span>
+              <h1 className="text-xl font-bold flex items-center gap-2">
+                <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-violet-600 rounded-lg flex items-center justify-center">
+                  <span className="text-white font-bold text-sm">T</span>
+                </div>
+                <span className="bg-gradient-to-r from-purple-600 to-violet-600 bg-clip-text text-transparent">
                 Targett
+                </span>
               </h1>
               <div className="hidden lg:block">
                 <p className="text-gray-600">Welcome back, {user?.user_metadata?.full_name || 'Traveler'}!</p>
               </div>
             </div>
             <div className="flex items-center gap-2 sm:gap-4">
+              <Button
+                onClick={() => setIsCreateModalOpen(true)}
+                className="flex items-center gap-2 bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700"
+                size="sm"
+              >
+                <Plus className="h-4 w-4" />
+                <span className="hidden sm:inline">Plan a Trip</span>
+                <span className="sm:hidden">Plan</span>
+              </Button>
               <Button
                 onClick={() => setIsSettingsOpen(true)}
                 variant="ghost"
@@ -325,11 +338,7 @@ export const Dashboard: React.FC = () => {
             </div>
           </>
         ) : (
-          <div className="text-center py-16">
-            <Plane className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Explore Page</h3>
-            <p className="text-gray-600">Coming soon - discover group trips and guided tours!</p>
-          </div>
+          <ExplorePage currency={currency} />
         )}
       </main>
 
