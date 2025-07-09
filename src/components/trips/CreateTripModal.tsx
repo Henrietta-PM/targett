@@ -320,25 +320,26 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                           <label className="block text-sm font-medium text-gray-700 mb-1">
                             Current Country *
                           </label>
-                          <div className="relative">
-                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                            {currentCountry === 'Other' ? (
-                              <div className="relative">
-                                <input
-                                  type="text"
-                                  value={customCurrentCountry}
-                                  onChange={(e) => setCustomCurrentCountry(e.target.value)}
-                                  className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
-                                  placeholder="Type your country..."
-                                />
-                                <button
-                                  onClick={() => setCurrentCountry('Nigeria')}
-                                  className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-purple-600 hover:text-purple-700"
-                                >
-                                  Back to list
-                                </button>
-                              </div>
-                            ) : (
+                          {currentCountry === 'Other' ? (
+                            <div className="relative">
+                              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                              <input
+                                type="text"
+                                value={customCurrentCountry}
+                                onChange={(e) => setCustomCurrentCountry(e.target.value)}
+                                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
+                                placeholder="Type your country..."
+                              />
+                              <button
+                                onClick={() => setCurrentCountry('Nigeria')}
+                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-purple-600 hover:text-purple-700"
+                              >
+                                Back to list
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="relative">
+                              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                               <select
                                 value={currentCountry}
                                 onChange={(e) => setCurrentCountry(e.target.value)}
@@ -348,8 +349,8 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                                   <option key={country} value={country}>{country}</option>
                                 ))}
                               </select>
-                            )}
-                          </div>
+                            </div>
+                          )}
                           <p className="text-xs text-gray-500 mt-1">This helps us calculate accurate flight costs</p>
                         </div>
 
@@ -357,10 +358,9 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                           <label className="block text-sm font-medium text-gray-700 mb-1">
                             Destination *
                           </label>
-                          <div className="relative">
-                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                            {destination === 'Other Destination' ? (
+                          {destination === 'Other Destination' ? (
                             <div className="relative">
+                              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                               <input
                                 type="text"
                                 value={customDestination}
@@ -376,18 +376,20 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                               </button>
                             </div>
                           ) : (
-                            <select
-                              value={destination}
-                              onChange={(e) => setDestination(e.target.value)}
-                              className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base appearance-none"
-                            >
-                              <option value="">Select destination</option>
-                              {destinations.map((dest) => (
-                                <option key={dest} value={dest}>{dest}</option>
-                              ))}
-                            </select>
+                            <div className="relative">
+                              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                              <select
+                                value={destination}
+                                onChange={(e) => setDestination(e.target.value)}
+                                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base appearance-none"
+                              >
+                                <option value="">Select destination</option>
+                                {destinations.map((dest) => (
+                                  <option key={dest} value={dest}>{dest}</option>
+                                ))}
+                              </select>
+                            </div>
                           )}
-                          </div>
                         </div>
 
                         <div>
@@ -403,11 +405,11 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                           />
                         </div>
 
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Destination *
-                          </label>
-                          {tripType === 'agency' ? (
+                        {tripType === 'agency' && (
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                              Search Guided Tours
+                            </label>
                             <div className="space-y-4">
                               <div className="relative">
                                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -432,36 +434,8 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                                 selectedTour={selectedTour}
                               />
                             </div>
-                          ) : destination === 'Other Destination' ? (
-                            <div className="relative">
-                              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                              <input
-                                type="text"
-                                value={customDestination}
-                                onChange={(e) => setCustomDestination(e.target.value)}
-                                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
-                                placeholder="Type your destination..."
-                              />
-                              <button
-                                onClick={() => setDestination('')}
-                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-purple-600 hover:text-purple-700"
-                              >
-                                Back to list
-                              </button>
-                            </div>
-                          ) : (
-                            <select
-                              value={destination}
-                              onChange={(e) => setDestination(e.target.value)}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
-                            >
-                              <option value="">Select destination</option>
-                              {destinations.map((dest) => (
-                                <option key={dest} value={dest}>{dest}</option>
-                              ))}
-                            </select>
-                          )}
-                        </div>
+                          </div>
+                        )}
 
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">

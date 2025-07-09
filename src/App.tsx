@@ -8,7 +8,6 @@ import { useAuth } from './hooks/useAuth'
 
 function App() {
   const { user, loading } = useAuth()
-  const [currentPage, setCurrentPage] = React.useState<'dashboard' | 'explore'>('dashboard')
 
   if (loading) {
     return (
@@ -24,45 +23,7 @@ function App() {
   if (user) {
     return (
       <>
-        <div className="min-h-screen">
-          {/* Navigation */}
-          <nav className="bg-white shadow-sm border-b border-gray-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex justify-between items-center h-16 lg:h-20">
-                <div className="flex items-center gap-4 lg:gap-8">
-                  <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                    <span className="text-2xl">✈️</span>
-                    Targett
-                  </h1>
-                  <div className="hidden lg:block">
-                    <p className="text-gray-600">Welcome back, {user?.user_metadata?.full_name || 'Traveler'}!</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 sm:gap-4">
-                  <Button
-                    onClick={() => setCurrentPage('dashboard')}
-                    variant={currentPage === 'dashboard' ? 'primary' : 'ghost'}
-                    size="sm"
-                    className="text-xs sm:text-sm"
-                  >
-                    My Trips
-                  </Button>
-                  <Button
-                    onClick={() => setCurrentPage('explore')}
-                    variant={currentPage === 'explore' ? 'primary' : 'ghost'}
-                    size="sm"
-                    className="text-xs sm:text-sm"
-                  >
-                    Explore
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </nav>
-
-          {/* Page Content */}
-          {currentPage === 'dashboard' ? <Dashboard /> : <ExplorePage />}
-        </div>
+        <Dashboard />
         <Toaster 
           position="top-right"
           toastOptions={{
