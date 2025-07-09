@@ -1,5 +1,6 @@
 import React from 'react'
 import { Toaster } from 'react-hot-toast'
+import { Button } from './components/ui/Button'
 import { AuthForm } from './components/auth/AuthForm'
 import { Dashboard } from './components/dashboard/Dashboard'
 import { ExplorePage } from './components/dashboard/ExplorePage'
