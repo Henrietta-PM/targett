@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Check, ExternalLink, Plane, MapPin, CreditCard, FileText, Shield, Calendar } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
+import { supabase } from '../../lib/supabase'
 import { Database } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 
@@ -191,6 +192,27 @@ export const TripChecklist: React.FC<TripChecklistProps> = ({ trip, onItemComple
     )
     
     return flightCosts[destination_key || 'default']
+  }
+
+  const getVisaCost = (destination: string, origin: string): number => {
+    // Visa costs for Nigerian passport holders
+    const visaCosts: { [key: string]: number } = {
+      'UK': 95000, // £95 converted to Naira
+      'USA': 185000, // $185 converted to Naira
+      'Canada': 120000,
+      'Schengen': 85000, // €85 for Schengen visa
+      'Dubai': 0, // Visa on arrival
+      'Thailand': 0, // Visa on arrival
+      'default': 50000
+    }
+
+    if (destination.includes('UK') || destination.includes('London')) return visaCosts['UK']
+    if (destination.includes('USA') || destination.includes('New York')) return visaCosts['USA']
+    if (destination.includes('Dubai')) return visaCosts['Dubai']
+    if (destination.includes('Thailand')) return visaCosts['Thailand']
+    if (destination.includes('France') || destination.includes('Germany') || destination.includes('Spain')) return visaCosts['Schengen']
+    
+    return visaCosts['default']
   }
 
   const estimateVisaCost = async (destination: string): Promise<number> => {
