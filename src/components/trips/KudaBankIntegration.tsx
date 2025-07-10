@@ -266,16 +266,11 @@ export const KudaBankIntegration: React.FC<KudaBankIntegrationProps> = ({
           </div>
           
           <div className="grid grid-cols-2 gap-2 sm:gap-3">
-            {showAddFunds && (
-              <Button
-                onClick={() => simulateTransaction(50000, 'credit', 'Salary deposit')}
-                variant="outline"
-                className="border-black text-black hover:bg-gray-50 text-xs sm:text-sm px-2 py-2"
-                size="sm"
-              >
-                + Add {formatAmount(50000)}
-              </Button>
-            )}
+            <div className="col-span-2 text-center p-4">
+              <p className="text-sm text-gray-600">
+                Use the account details below to transfer funds to your trip savings
+              </p>
+            </div>
           </div>
           
           <div className="pt-3 sm:pt-4 border-t border-gray-200">

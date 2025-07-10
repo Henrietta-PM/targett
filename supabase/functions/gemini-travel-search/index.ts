@@ -59,6 +59,22 @@ serve(async (req) => {
         Include flights, visa, accommodation, daily expenses, insurance, and activities. Use current real data from travel websites.
         Return data in JSON format with detailed cost breakdown and sources.`
         break
+        
+      case 'itinerary':
+        prompt = `Create a detailed ${duration || 7}-day itinerary for ${destination}. Include:
+        - Top attractions and activities for each day
+        - Estimated costs in USD
+        - Duration for each activity
+        - Best time of day to visit
+        - Activity categories (sightseeing, food, adventure, culture, shopping, nightlife)
+        - Popularity ratings (1-5)
+        - Specific locations within the destination
+        - Booking websites where possible
+        
+        Return data in JSON format: { "activities": [{ "name": string, "description": string, "duration": number, "price": number, "category": string, "timeOfDay": string, "rating": number, "location": string, "bookingUrl": string }] }
+        
+        Make sure to include a good mix of free and paid activities, different categories, and activities suitable for different times of day.`
+        break
     }
 
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${GEMINI_API_KEY}`, {

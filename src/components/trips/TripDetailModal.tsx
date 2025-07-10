@@ -7,6 +7,7 @@ import { ProgressRing } from '../ui/ProgressRing'
 import { TripChecklist } from './TripChecklist'
 import { KudaBankIntegration } from './KudaBankIntegration'
 import { GroupTripManager } from './GroupTripManager'
+import { TripItinerary } from './TripItinerary'
 import { EmailNotificationService } from './EmailNotificationService'
 import { useTrips } from '../../hooks/useTrips'
 import { useAuth } from '../../hooks/useAuth'
@@ -194,6 +195,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: Plane },
     { id: 'checklist', label: 'Checklist', icon: CheckCircle },
+    { id: 'itinerary', label: 'Itinerary', icon: Calendar },
     { id: 'activities', label: 'Activities', icon: Camera },
     { id: 'banking', label: 'Banking', icon: CreditCard },
     ...(trip.goal_type !== 'solo' ? [{ id: 'group', label: 'Group', icon: Users }] : [])
@@ -208,10 +210,10 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="w-full max-w-6xl max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-6xl max-h-[90vh] flex flex-col"
           >
             <Card>
-              <CardHeader>
+              <CardHeader className="flex-shrink-0">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <h2 className="text-xl sm:text-2xl font-bold text-gray-900 flex items-center gap-2">
@@ -264,7 +266,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                 </div>
               </CardHeader>
 
-              <CardContent className="space-y-6 sm:space-y-8">
+              <CardContent className="flex-1 overflow-y-auto space-y-6 sm:space-y-8">
                 {activeTab === 'overview' && (
                   <>
                     {/* Progress Section */}
@@ -535,12 +537,23 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                   />
                 )}
 
+                {activeTab === 'itinerary' && (
+                  <TripItinerary 
+                    trip={trip} 
+                    currency={currency}
+                    onActivitySelect={(activity, cost) => {
+                      // Add selected activity cost to trip budget
+                      toast.success(`Added ${formatAmount(cost)} for ${activity} to your budget`)
+                    }}
+                  />
+                )}
+
                 {activeTab === 'banking' && (
                   <KudaBankIntegration
                     onBalanceUpdate={handleKudaBalanceUpdate}
                     onTransaction={handleKudaTransaction}
                     currency={currency}
-                    showAddFunds={true}
+                    showAddFunds={false}
                   />
                 )}
 
