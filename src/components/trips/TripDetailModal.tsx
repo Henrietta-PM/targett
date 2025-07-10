@@ -21,14 +21,14 @@ interface TripDetailModalProps {
   isOpen: boolean
   onClose: () => void
   currency?: string
-  openTab?: string
+  openTab?: 'overview' | 'checklist' | 'banking' | 'group' | 'activities'
 }
 
 export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, onClose, currency = 'NGN', openTab }) => {
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
   const [loading, setLoading] = useState(false)
-  const [activeTab, setActiveTab] = useState<'overview' | 'checklist' | 'banking' | 'group' | 'activities'>(openTab === 'banking' ? 'banking' : 'overview')
+  const [activeTab, setActiveTab] = useState<'overview' | 'checklist' | 'banking' | 'group' | 'activities'>(openTab || 'overview')
   const [emailSent, setEmailSent] = useState(false)
   const { addTransaction, updateTrip, deleteTrip } = useTrips()
   const { user } = useAuth()
@@ -420,6 +420,42 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                           Add Funds to Trip
                         </h3>
                         
+                        {/* Account Details for Transfer */}
+                        <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                          <h4 className="font-medium text-blue-900 mb-3 text-sm">Transfer to this account to add funds:</h4>
+                          <div className="text-xs text-blue-800 space-y-2">
+                            <div className="flex justify-between items-center">
+                              <span>Account Number:</span>
+                              <span 
+                                className="font-mono select-all cursor-pointer bg-white px-2 py-1 rounded border"
+                                onClick={() => {
+                                  navigator.clipboard.writeText('1234567890')
+                                  toast.success('Account number copied!')
+                                }}
+                              >
+                                1234567890
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <span>Account Name:</span>
+                              <span 
+                                className="select-all cursor-pointer bg-white px-2 py-1 rounded border"
+                                onClick={() => {
+                                  navigator.clipboard.writeText('Targett Savings')
+                                  toast.success('Account name copied!')
+                                }}
+                              >
+                                Targett Savings
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <span>Bank:</span>
+                              <span className="bg-white px-2 py-1 rounded border">Kuda Microfinance Bank</span>
+                            </div>
+                          </div>
+                          <p className="text-xs text-blue-600 mt-2">Click on account details to copy • Transfers reflect within 5 minutes</p>
+                        </div>
+
                         {/* Quick Amount Buttons */}
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
                           {quickAmounts.map((quickAmount) => (
@@ -504,7 +540,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                     onBalanceUpdate={handleKudaBalanceUpdate}
                     onTransaction={handleKudaTransaction}
                     currency={currency}
-                    showWithdraw={false}
+                    showAddFunds={true}
                   />
                 )}
 

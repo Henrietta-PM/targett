@@ -16,14 +16,14 @@ interface KudaBankIntegrationProps {
   onBalanceUpdate: (balance: number) => void
   onTransaction: (amount: number, type: 'credit' | 'debit', description: string) => void
   currency?: string
-  showWithdraw?: boolean
+  showAddFunds?: boolean
 }
 
 export const KudaBankIntegration: React.FC<KudaBankIntegrationProps> = ({ 
   onBalanceUpdate, 
   onTransaction,
   currency = 'NGN',
-  showWithdraw = true
+  showAddFunds = false
 }) => {
   const [account, setAccount] = useState<KudaBankAccount | null>(null)
   const [isConnecting, setIsConnecting] = useState(false)
@@ -266,28 +266,15 @@ export const KudaBankIntegration: React.FC<KudaBankIntegrationProps> = ({
           </div>
           
           <div className="grid grid-cols-2 gap-2 sm:gap-3">
-            <Button
-              onClick={() => simulateTransaction(50000, 'credit', 'Salary deposit')}
-              variant="outline"
-              className="border-black text-black hover:bg-gray-50 text-xs sm:text-sm px-2 py-2"
-              size="sm"
-            >
-              + Add {formatAmount(50000)}
-            </Button>
-            {showWithdraw && (
+            {showAddFunds && (
               <Button
-                onClick={() => simulateTransaction(25000, 'debit', 'Trip savings transfer')}
+                onClick={() => simulateTransaction(50000, 'credit', 'Salary deposit')}
                 variant="outline"
                 className="border-black text-black hover:bg-gray-50 text-xs sm:text-sm px-2 py-2"
                 size="sm"
               >
-                - Transfer {formatAmount(25000)}
+                + Add {formatAmount(50000)}
               </Button>
-            )}
-            {!showWithdraw && (
-              <div className="p-2 text-center">
-                <p className="text-xs text-gray-500">Withdrawals disabled</p>
-              </div>
             )}
           </div>
           
@@ -319,6 +306,7 @@ export const KudaBankIntegration: React.FC<KudaBankIntegrationProps> = ({
             {/* Account Details for Deposits */}
             <div className="mb-4 p-3 bg-blue-50 rounded-lg">
               <h4 className="font-medium text-blue-900 mb-2 text-sm">Account Details for Deposits</h4>
+              <p className="text-xs text-blue-800 mb-3">Transfer funds to this account to add money to your trip savings:</p>
               <div className="text-xs text-blue-800 space-y-1">
                 <div className="flex justify-between">
                   <span>Account Number:</span>

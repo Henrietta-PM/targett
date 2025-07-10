@@ -22,6 +22,7 @@ export const Dashboard: React.FC = () => {
   const [currency, setCurrency] = useState('NGN')
   const [deletingTripId, setDeletingTripId] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState<'dashboard' | 'explore' | 'create-trip'>('dashboard')
+  const [currentModalTab, setCurrentModalTab] = useState<'overview' | 'banking'>('overview')
   const { trips, loading, deleteTrip } = useTrips()
   const { user, signOut } = useAuth()
 
@@ -69,9 +70,14 @@ export const Dashboard: React.FC = () => {
     setSelectedTrip(trip)
   }
 
+  const handleViewDetails = (trip: Trip) => {
+    setSelectedTrip(trip)
+    setCurrentModalTab('overview')
+  }
+
   const handleAddFunds = (trip: Trip) => {
     setSelectedTrip(trip)
-    // The modal will open with banking tab active when opened via add funds
+    setCurrentModalTab('banking')
   }
 
   const stats = [
@@ -359,7 +365,7 @@ export const Dashboard: React.FC = () => {
                         <div className="ml-12">
                           <TripCard
                             trip={trip}
-                            onViewDetails={() => handleTripCardClick(trip)}
+                            onViewDetails={handleViewDetails}
                             onAddFunds={() => handleAddFunds(trip)}
                             currency={currency}
                           />
@@ -395,7 +401,7 @@ export const Dashboard: React.FC = () => {
           isOpen={!!selectedTrip}
           onClose={() => setSelectedTrip(null)}
           currency={currency}
-          openTab="banking" // Open banking tab when accessed via add funds
+          openTab={currentModalTab}
         />
       )}
 

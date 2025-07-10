@@ -33,8 +33,8 @@ interface TripCardProps {
   trip: Database['public']['Tables']['goals']['Row'];
   currency: string;
   memberCount?: number;
-  onViewDetails: (id: string) => void;
-  onAddFunds: (id: string) => void;
+  onViewDetails: (trip: Database['public']['Tables']['goals']['Row']) => void;
+  onAddFunds: (trip: Database['public']['Tables']['goals']['Row']) => void;
 }
 
 export const TripCard: React.FC<TripCardProps> = ({
@@ -233,7 +233,7 @@ export const TripCard: React.FC<TripCardProps> = ({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => onViewDetails(id)}
+            onClick={() => onViewDetails(trip)}
             className="flex-1 border-black text-black hover:bg-gray-50"
           >
             View Details
@@ -241,7 +241,7 @@ export const TripCard: React.FC<TripCardProps> = ({
           {status === 'active' && (
             <Button
               size="sm"
-              onClick={() => onAddFunds(id)}
+              onClick={() => onAddFunds(trip)}
               className="flex-1 bg-black hover:bg-gray-800 text-white"
             >
               Add Funds
