@@ -374,7 +374,7 @@ const ExploreCard: React.FC<ExploreCardProps> = ({ trip, currency, onJoin, forma
                 </div>
               </div>
             )}
-          </div>
+          </motion.div>
         </CardContent>
       </Card>
     </motion.div>
