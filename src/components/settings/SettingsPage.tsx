@@ -421,7 +421,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
                     <Button
                       variant="outline"
                       onClick={deleteAccount}
-                      className="border-red-300 text-red-700 hover:bg-red-50 text-sm"
+                      className="border-red-300 text-red-700 hover:bg-red-50 text-sm bg-red-50"
                       size="sm"
                     >
                       <Trash2 className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
