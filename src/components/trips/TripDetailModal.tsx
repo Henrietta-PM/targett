@@ -192,9 +192,9 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: Plane },
-    { id: 'checklist', label: 'Checklist', icon: CheckCircle },
-    { id: 'banking', label: 'Banking', icon: CreditCard },
     { id: 'activities', label: 'Activities', icon: Camera },
+    { id: 'banking', label: 'Banking', icon: CreditCard },
+    { id: 'checklist', label: 'Checklist', icon: CheckCircle },
     ...(trip.goal_type !== 'solo' ? [{ id: 'group', label: 'Group', icon: Users }] : [])
   ]
 
@@ -543,19 +543,28 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                       <CardContent>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           {getPopularActivities(trip.category).map((activity, index) => (
-                            <div key={index} className="p-4 border border-gray-200 rounded-lg hover:border-purple-300 transition-colors">
-                              <h4 className="font-medium text-gray-900 mb-2">{activity.name}</h4>
-                              <p className="text-sm text-gray-600 mb-3">{activity.description}</p>
-                              <div className="flex justify-between items-center">
-                                <span className="text-sm font-semibold text-purple-600">{formatAmount(activity.price)}</span>
-                                <a
-                                  href={activity.bookingUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"
-                                >
-                                  Book Now <ExternalLink className="h-3 w-3" />
-                                </a>
+                            <div key={index} className="border border-gray-200 rounded-lg hover:border-purple-300 transition-colors overflow-hidden">
+                              <div 
+                                className="h-32 bg-cover bg-center"
+                                style={{ backgroundImage: `url(${activity.image})` }}
+                              >
+                                <div className="h-full bg-black/40 flex items-end p-3">
+                                  <h4 className="font-medium text-white">{activity.name}</h4>
+                                </div>
+                              </div>
+                              <div className="p-4">
+                                <p className="text-sm text-gray-600 mb-3">{activity.description}</p>
+                                <div className="flex justify-between items-center">
+                                  <span className="text-sm font-semibold text-purple-600">{formatAmount(activity.price)}</span>
+                                  <a
+                                    href={activity.bookingUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                                  >
+                                    Book Now <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                </div>
                               </div>
                             </div>
                           ))}
@@ -572,31 +581,31 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
     </AnimatePresence>
   )
 
-  function getPopularActivities(destination: string) {
-    const activities: { [key: string]: Array<{name: string, description: string, price: number, bookingUrl: string}> } = {
+  function getPopularActivities(destination: string): Array<{name: string, description: string, price: number, bookingUrl: string, image: string}> {
+    const activities: { [key: string]: Array<{name: string, description: string, price: number, bookingUrl: string, image: string}> } = {
       'London': [
-        { name: 'London Eye', description: 'Iconic observation wheel with city views', price: 35000, bookingUrl: 'https://www.londoneye.com/' },
-        { name: 'Tower of London', description: 'Historic castle and Crown Jewels', price: 40000, bookingUrl: 'https://www.hrp.org.uk/tower-of-london/' },
-        { name: 'West End Show', description: 'World-class theater productions', price: 60000, bookingUrl: 'https://www.officiallondontheatre.com/' },
-        { name: 'Thames River Cruise', description: 'Scenic boat tour along the Thames', price: 25000, bookingUrl: 'https://www.thamesclippers.com/' }
+        { name: 'London Eye', description: 'Iconic observation wheel with city views', price: 35000, bookingUrl: 'https://www.londoneye.com/', image: 'https://images.pexels.com/photos/460672/pexels-photo-460672.jpeg?auto=compress&cs=tinysrgb&w=400' },
+        { name: 'Tower of London', description: 'Historic castle and Crown Jewels', price: 40000, bookingUrl: 'https://www.hrp.org.uk/tower-of-london/', image: 'https://images.pexels.com/photos/726484/pexels-photo-726484.jpeg?auto=compress&cs=tinysrgb&w=400' },
+        { name: 'West End Show', description: 'World-class theater productions', price: 60000, bookingUrl: 'https://www.officiallondontheatre.com/', image: 'https://images.pexels.com/photos/109669/pexels-photo-109669.jpeg?auto=compress&cs=tinysrgb&w=400' },
+        { name: 'Thames River Cruise', description: 'Scenic boat tour along the Thames', price: 25000, bookingUrl: 'https://www.thamesclippers.com/', image: 'https://images.pexels.com/photos/672532/pexels-photo-672532.jpeg?auto=compress&cs=tinysrgb&w=400' }
       ],
       'Paris': [
-        { name: 'Eiffel Tower', description: 'Iconic iron tower with panoramic views', price: 30000, bookingUrl: 'https://www.toureiffel.paris/' },
-        { name: 'Louvre Museum', description: 'World\'s largest art museum', price: 20000, bookingUrl: 'https://www.louvre.fr/' },
-        { name: 'Seine River Cruise', description: 'Romantic boat tour through Paris', price: 18000, bookingUrl: 'https://www.bateaux-parisiens.com/' },
-        { name: 'Versailles Palace', description: 'Opulent royal palace and gardens', price: 35000, bookingUrl: 'https://www.chateauversailles.fr/' }
+        { name: 'Eiffel Tower', description: 'Iconic iron tower with panoramic views', price: 30000, bookingUrl: 'https://www.toureiffel.paris/', image: 'https://images.pexels.com/photos/338515/pexels-photo-338515.jpeg?auto=compress&cs=tinysrgb&w=400' },
+        { name: 'Louvre Museum', description: 'World\'s largest art museum', price: 20000, bookingUrl: 'https://www.louvre.fr/', image: 'https://images.pexels.com/photos/2675266/pexels-photo-2675266.jpeg?auto=compress&cs=tinysrgb&w=400' },
+        { name: 'Seine River Cruise', description: 'Romantic boat tour through Paris', price: 18000, bookingUrl: 'https://www.bateaux-parisiens.com/', image: 'https://images.pexels.com/photos/1530259/pexels-photo-1530259.jpeg?auto=compress&cs=tinysrgb&w=400' },
+        { name: 'Versailles Palace', description: 'Opulent royal palace and gardens', price: 35000, bookingUrl: 'https://www.chateauversailles.fr/', image: 'https://images.pexels.com/photos/2363/france-landmark-lights-night.jpg?auto=compress&cs=tinysrgb&w=400' }
       ],
       'Dubai': [
-        { name: 'Burj Khalifa', description: 'World\'s tallest building observation deck', price: 45000, bookingUrl: 'https://www.burjkhalifa.ae/' },
-        { name: 'Desert Safari', description: 'Thrilling dune bashing and camel rides', price: 55000, bookingUrl: 'https://www.viator.com/' },
-        { name: 'Dubai Mall Aquarium', description: 'Massive underwater tunnel aquarium', price: 25000, bookingUrl: 'https://www.thedubaiaquarium.com/' },
-        { name: 'Dhow Cruise', description: 'Traditional boat dinner cruise', price: 40000, bookingUrl: 'https://www.viator.com/' }
+        { name: 'Burj Khalifa', description: 'World\'s tallest building observation deck', price: 45000, bookingUrl: 'https://www.burjkhalifa.ae/', image: 'https://images.pexels.com/photos/1470502/pexels-photo-1470502.jpeg?auto=compress&cs=tinysrgb&w=400' },
+        { name: 'Desert Safari', description: 'Thrilling dune bashing and camel rides', price: 55000, bookingUrl: 'https://www.viator.com/', image: 'https://images.pexels.com/photos/3889855/pexels-photo-3889855.jpeg?auto=compress&cs=tinysrgb&w=400' },
+        { name: 'Dubai Mall Aquarium', description: 'Massive underwater tunnel aquarium', price: 25000, bookingUrl: 'https://www.thedubaiaquarium.com/', image: 'https://images.pexels.com/photos/3889742/pexels-photo-3889742.jpeg?auto=compress&cs=tinysrgb&w=400' },
+        { name: 'Dhow Cruise', description: 'Traditional boat dinner cruise', price: 40000, bookingUrl: 'https://www.viator.com/', image: 'https://images.pexels.com/photos/3889855/pexels-photo-3889855.jpeg?auto=compress&cs=tinysrgb&w=400' }
       ],
       'default': [
-        { name: 'City Walking Tour', description: 'Guided exploration of local highlights', price: 15000, bookingUrl: 'https://www.viator.com/' },
-        { name: 'Local Food Tour', description: 'Taste authentic regional cuisine', price: 25000, bookingUrl: 'https://www.viator.com/' },
-        { name: 'Cultural Museum Visit', description: 'Learn about local history and culture', price: 12000, bookingUrl: 'https://www.viator.com/' },
-        { name: 'Scenic Viewpoint', description: 'Best panoramic views of the city', price: 8000, bookingUrl: 'https://www.viator.com/' }
+        { name: 'City Walking Tour', description: 'Guided exploration of local highlights', price: 15000, bookingUrl: 'https://www.viator.com/', image: 'https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=400' },
+        { name: 'Local Food Tour', description: 'Taste authentic regional cuisine', price: 25000, bookingUrl: 'https://www.viator.com/', image: 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=400' },
+        { name: 'Cultural Museum Visit', description: 'Learn about local history and culture', price: 12000, bookingUrl: 'https://www.viator.com/', image: 'https://images.pexels.com/photos/1004584/pexels-photo-1004584.jpeg?auto=compress&cs=tinysrgb&w=400' },
+        { name: 'Scenic Viewpoint', description: 'Best panoramic views of the city', price: 8000, bookingUrl: 'https://www.viator.com/', image: 'https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=400' }
       ]
     }
 

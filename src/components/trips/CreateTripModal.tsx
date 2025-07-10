@@ -1,10 +1,11 @@
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, MapPin, Plane, Users, Building, Calendar, DollarSign, Camera, CreditCard, Banknote, Search, Filter } from 'lucide-react'
+import { X, MapPin, Plane, Users, Building, Calendar, DollarSign, Camera, CreditCard, Banknote, Search, Filter, AlertCircle } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { DestinationResearch } from './DestinationResearch'
 import { GuidedTourSearch } from './GuidedTourSearch'
+import { SuggestiveDropdown } from '../ui/SuggestiveDropdown'
 import { useTrips } from '../../hooks/useTrips'
 import toast from 'react-hot-toast'
 
@@ -34,6 +35,7 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
   const [loading, setLoading] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedTour, setSelectedTour] = useState<any>(null)
+  const [errors, setErrors] = useState<{[key: string]: string}>({})
   
   const { createTrip } = useTrips()
 
@@ -177,7 +179,26 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
 
   const savingsPlan = calculateSavingsPlan()
 
+  const validateStep = (stepNumber: number) => {
+    const newErrors: {[key: string]: string} = {}
+    
+    if (stepNumber === 2) {
+      if (!title.trim()) newErrors.title = 'Trip name is required'
+      if (!destination && !customDestination) newErrors.destination = 'Destination is required'
+      if (!targetDate) newErrors.targetDate = 'Travel date is required'
+      if (!currentCountry && !customCurrentCountry) newErrors.currentCountry = 'Current country is required'
+    }
+    
+    if (stepNumber === 3) {
+      if (!targetAmount || parseFloat(targetAmount) <= 0) newErrors.targetAmount = 'Valid target amount is required'
+    }
+    
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
   const handleSubmit = async () => {
+    if (!validateStep(4)) return
+    
     const finalDestination = destination === 'Other Destination' ? customDestination : destination
     const finalCurrentCountry = currentCountry === 'Other' ? customCurrentCountry : currentCountry
     const finalTargetAmount = parseFloat(targetAmount) + (miscellaneousAmount ? parseFloat(miscellaneousAmount) : 0)
@@ -318,91 +339,50 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                       <div className="space-y-4">
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Current Country
+                            Current Country *
                           </label>
-                          {currentCountry === 'Other' ? (
-                            <div className="relative">
-                              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                              <input
-                                type="text"
-                                value={customCurrentCountry}
-                                onChange={(e) => setCustomCurrentCountry(e.target.value)}
-                                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
-                                placeholder="Type your country..."
-                              />
-                              <button
-                                onClick={() => setCurrentCountry('Nigeria')}
-                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-purple-600 hover:text-purple-700"
-                              >
-                                Back to list
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="relative">
-                              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                              <select
-                                value={currentCountry}
-                                onChange={(e) => setCurrentCountry(e.target.value)}
-                                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base appearance-none"
-                              >
-                                {countries.map((country) => (
-                                  <option key={country} value={country}>{country}</option>
-                                ))}
-                              </select>
-                            </div>
-                          )}
+                          <SuggestiveDropdown
+                            options={countries}
+                            value={currentCountry}
+                            onChange={setCurrentCountry}
+                            placeholder="Search for your country..."
+                            error={errors.currentCountry}
+                          />
                           <p className="text-xs text-gray-500 mt-1">This helps us calculate accurate flight costs</p>
                         </div>
 
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Destination
+                            Destination *
                           </label>
-                          {destination === 'Other Destination' ? (
-                            <div className="relative">
-                              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                              <input
-                                type="text"
-                                value={customDestination}
-                                onChange={(e) => setCustomDestination(e.target.value)}
-                                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
-                                placeholder="Type your destination..."
-                              />
-                              <button
-                                onClick={() => setDestination('')}
-                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-purple-600 hover:text-purple-700"
-                              >
-                                Back to list
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="relative">
-                              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                              <select
-                                value={destination}
-                                onChange={(e) => setDestination(e.target.value)}
-                                className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base appearance-none"
-                              >
-                                <option value="">Select destination</option>
-                                {destinations.map((dest) => (
-                                  <option key={dest} value={dest}>{dest}</option>
-                                ))}
-                              </select>
-                            </div>
-                          )}
+                          <SuggestiveDropdown
+                            options={destinations}
+                            value={destination}
+                            onChange={setDestination}
+                            placeholder="Search for your destination..."
+                            error={errors.destination}
+                          />
                         </div>
 
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Trip Name
+                            Trip Name *
                           </label>
                           <input
                             type="text"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
+                            className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base ${
+                              errors.title ? 'border-red-500' : 'border-gray-300'
+                            }`}
                             placeholder="e.g., Summer in Paris, Tokyo Adventure"
                           />
+                          {errors.title && (
+                            <p className="text-red-500 text-xs mt-1 flex items-center gap-1">
+                              <AlertCircle className="h-3 w-3" />
+                              {errors.title}
+                            </p>
+                          )}
                         </div>
 
                         {tripType === 'agency' && (
@@ -453,14 +433,23 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                           <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">
-                              Travel Date
+                              Travel Date *
                             </label>
                             <input
                               type="date"
                               value={targetDate}
                               onChange={(e) => setTargetDate(e.target.value)}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
+                              className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base ${
+                                errors.targetDate ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                              min={new Date().toISOString().split('T')[0]}
                             />
+                            {errors.targetDate && (
+                              <p className="text-red-500 text-xs mt-1 flex items-center gap-1">
+                                <AlertCircle className="h-3 w-3" />
+                                {errors.targetDate}
+                              </p>
+                            )}
                           </div>
 
                           <div>
@@ -530,7 +519,7 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                 {step === 3 && (
                   <div className="space-y-6">
                     <div>
-                      <h3 className="text-lg font-semibold mb-4">Savings Plan</h3>
+                      <h3 className="text-lg font-semibold mb-4">Budget & Savings Plan</h3>
                       <p className="text-gray-600 mb-6 text-sm sm:text-base">
                         {tripType === 'group' 
                           ? `Set up savings plan for ${maxMembers} people (${formatAmount(Math.ceil(parseFloat(targetAmount || '0') / maxMembers))} per person)`
@@ -539,20 +528,70 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                       </p>
                       
                       <div className="space-y-4">
-                        <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
-                          <h4 className="font-semibold text-purple-900 mb-2">💰 Budget Breakdown</h4>
-                          <div className="text-sm text-purple-800 space-y-1">
-                            <div className="flex justify-between">
-                              <span>Total Budget:</span>
-                              <span className="font-semibold">{formatAmount(parseFloat(targetAmount || '0'))}</span>
-                            </div>
-                            {tripType === 'group' && (
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                          <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                            <h4 className="font-semibold text-purple-900 mb-2">💰 Budget Breakdown</h4>
+                            <div className="text-sm text-purple-800 space-y-1">
                               <div className="flex justify-between">
-                                <span>Per Person:</span>
-                                <span className="font-semibold">{formatAmount(Math.ceil(parseFloat(targetAmount || '0') / maxMembers))}</span>
+                                <span>Total Budget:</span>
+                                <span className="font-semibold">{formatAmount(parseFloat(targetAmount || '0'))}</span>
                               </div>
-                            )}
-                            {targetDate && (
+                              {tripType === 'group' && (
+                                <div className="flex justify-between">
+                                  <span>Per Person:</span>
+                                  <span className="font-semibold">{formatAmount(Math.ceil(parseFloat(targetAmount || '0') / maxMembers))}</span>
+                                </div>
+                              )}
+                              {targetDate && (
+                                <div className="flex justify-between">
+                                  <span>Days until trip:</span>
+                                  <span className="font-semibold">
+                                    {Math.ceil((new Date(targetDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))} days
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {savingsPlan && (
+                            <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                              <h4 className="font-semibold text-purple-900 mb-3">📊 Savings Analysis</h4>
+                              <div className="space-y-2 text-sm">
+                                <div className="flex justify-between">
+                                  <span className="text-purple-700">Trip planned for:</span>
+                                  <span className="font-medium text-purple-900">
+                                    {savingsPlan.daysUntilTrip} days ({savingsPlan.monthsUntilTrip} months)
+                                  </span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-purple-700">Time needed to save:</span>
+                                  <span className="font-medium text-purple-900">
+                                    {savingsPlan.periodsNeeded} {savingsPlan.periodType}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-purple-700">Total you'll save:</span>
+                                  <span className="font-medium text-purple-900">
+                                    {formatAmount(savingsPlan.totalToSave)}
+                                  </span>
+                                </div>
+                                <div className="mt-3 p-3 rounded-lg bg-white border border-purple-200">
+                                  {savingsPlan.willMeetTarget ? (
+                                    <div className="flex items-center gap-2 text-green-700">
+                                      <span className="text-lg">✅</span>
+                                      <span className="font-medium">Perfect! You'll reach your goal before your trip date.</span>
+                                    </div>
+                                  ) : (
+                                    <div className="flex items-center gap-2 text-orange-700">
+                                      <span className="text-lg">⚠️</span>
+                                      <span className="font-medium">You might need to increase your savings amount to meet your trip date.</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
                               <div className="flex justify-between">
                                 <span>Days until trip:</span>
                                 <span className="font-semibold">
@@ -566,7 +605,7 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">
-                              Amount per deposit
+                              Amount per deposit *
                             </label>
                             <div className="relative">
                               <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm">
@@ -576,10 +615,18 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                                 type="number"
                                 value={autoSaveAmount}
                                 onChange={(e) => setAutoSaveAmount(e.target.value)}
-                                className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base"
+                                className={`w-full pl-8 pr-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base ${
+                                  errors.targetAmount ? 'border-red-500' : 'border-gray-300'
+                                }`}
                                 placeholder="200"
                               />
                             </div>
+                            {errors.targetAmount && (
+                              <p className="text-red-500 text-xs mt-1 flex items-center gap-1">
+                                <AlertCircle className="h-3 w-3" />
+                                {errors.targetAmount}
+                              </p>
+                            )}
                           </div>
 
                           <div>
@@ -617,44 +664,6 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                           <p className="text-xs text-gray-500 mt-1">Extra budget for shopping, emergencies, etc.</p>
                         </div>
 
-                        {savingsPlan && (
-                          <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
-                            <h4 className="font-semibold text-purple-900 mb-3">📊 Savings Analysis</h4>
-                            <div className="space-y-2 text-sm">
-                              <div className="flex justify-between">
-                                <span className="text-purple-700">Trip planned for:</span>
-                                <span className="font-medium text-purple-900">
-                                  {savingsPlan.daysUntilTrip} days ({savingsPlan.monthsUntilTrip} months)
-                                </span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span className="text-purple-700">Time needed to save:</span>
-                                <span className="font-medium text-purple-900">
-                                  {savingsPlan.periodsNeeded} {savingsPlan.periodType}
-                                </span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span className="text-purple-700">Total you'll save:</span>
-                                <span className="font-medium text-purple-900">
-                                  {formatAmount(savingsPlan.totalToSave)}
-                                </span>
-                              </div>
-                              <div className="mt-3 p-3 rounded-lg bg-white border border-purple-200">
-                                {savingsPlan.willMeetTarget ? (
-                                  <div className="flex items-center gap-2 text-green-700">
-                                    <span className="text-lg">✅</span>
-                                    <span className="font-medium">Perfect! You'll reach your goal before your trip date.</span>
-                                  </div>
-                                ) : (
-                                  <div className="flex items-center gap-2 text-orange-700">
-                                    <span className="text-lg">⚠️</span>
-                                    <span className="font-medium">You might need to increase your savings amount to meet your trip date.</span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        )}
 
                         <div className="bg-gray-50 p-4 rounded-lg">
                           <h4 className="font-medium text-gray-900 mb-2">💡 Smart Saving Tips</h4>
@@ -740,7 +749,11 @@ export const CreateTripModal: React.FC<CreateTripModalProps> = ({ isOpen, onClos
                   </Button>
 
                   <Button
-                    onClick={step === 4 ? handleSubmit : () => setStep(step + 1)}
+                    onClick={step === 4 ? handleSubmit : () => {
+                      if (validateStep(step)) {
+                        setStep(step + 1)
+                      }
+                    }}
                     isLoading={loading}
                     className="text-xs sm:text-sm px-3 py-2 sm:px-4"
                   >

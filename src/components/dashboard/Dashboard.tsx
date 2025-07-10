@@ -1,12 +1,13 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Plus, Plane, MapPin, Calendar, DollarSign, Target, TrendingUp, Settings, Trash2, Menu, X } from 'lucide-react'
+import { Plus, Plane, MapPin, Calendar, DollarSign, Target, TrendingUp, User, LogOut, Trash2, Menu, X, ChevronDown } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { TripCard } from '../trips/TripCard'
 import { CreateTripModal } from '../trips/CreateTripModal'
 import { TripDetailModal } from '../trips/TripDetailModal'
 import { SettingsPage } from '../settings/SettingsPage'
+import { ExplorePage } from './ExplorePage'
 import { useTrips } from '../../hooks/useTrips'
 import { useAuth } from '../../hooks/useAuth'
 import { Database } from '../../lib/supabase'
@@ -18,6 +19,7 @@ export const Dashboard: React.FC = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [showProfileMenu, setShowProfileMenu] = useState(false)
   const [currency, setCurrency] = useState('NGN')
   const [deletingTripId, setDeletingTripId] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState<'dashboard' | 'explore'>('dashboard')
@@ -115,15 +117,15 @@ export const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
+    <div className="min-h-screen bg-white">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
+      <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16 lg:h-20">
             <div className="flex items-center gap-4 lg:gap-8">
               <h1 className="text-xl font-bold flex items-center gap-2">
                 <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-violet-600 rounded-lg flex items-center justify-center">
-                  <span className="text-white font-bold text-sm">T</span>
+                  <Plane className="h-4 w-4 text-white" />
                 </div>
                 <span className="bg-gradient-to-r from-purple-600 to-violet-600 bg-clip-text text-transparent">
                 Targett
@@ -143,21 +145,50 @@ export const Dashboard: React.FC = () => {
                 <span className="hidden sm:inline">Plan a Trip</span>
                 <span className="sm:hidden">Plan</span>
               </Button>
-              <Button
-                onClick={() => setIsSettingsOpen(true)}
-                variant="ghost"
-                size="sm"
-                className="flex items-center gap-2 border-gray-300 hover:border-gray-400"
-              >
-                <Settings className="h-4 w-4" />
-              </Button>
+              <div className="relative">
+                <Button
+                  onClick={() => setShowProfileMenu(!showProfileMenu)}
+                  variant="ghost"
+                  size="sm"
+                  className="flex items-center gap-2 border-gray-300 hover:border-gray-400"
+                >
+                  <User className="h-4 w-4" />
+                  <ChevronDown className="h-3 w-3" />
+                </Button>
+                
+                {showProfileMenu && (
+                  <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
+                    <button
+                      onClick={() => {
+                        setIsSettingsOpen(true)
+                        setShowProfileMenu(false)
+                      }}
+                      className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                    >
+                      <User className="h-4 w-4" />
+                      Settings
+                    </button>
+                    <button
+                      onClick={async () => {
+                        await signOut()
+                        setShowProfileMenu(false)
+                        toast.success('Signed out successfully')
+                      }}
+                      className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </header>
 
       {/* Tab Navigation */}
-      <div className="bg-white border-b border-gray-200">
+      <div className="bg-white border-b border-gray-200 sticky top-16 lg:top-20 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2 sm:gap-4 py-4">
             <Button

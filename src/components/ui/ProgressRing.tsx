@@ -52,7 +52,9 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
       </svg>
       {children && (
         <div className="absolute inset-0 flex items-center justify-center">
-          {children}
+          <div className="text-center">
+            {children}
+          </div>
         </div>
       )}
     </div>

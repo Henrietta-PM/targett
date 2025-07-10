@@ -128,7 +128,11 @@ export const TripCard: React.FC<TripCardProps> = ({
           size={60}
           strokeWidth={4}
           className="flex-shrink-0 ml-4"
-        />
+        >
+          <div className="text-xs font-bold text-purple-600">
+            {Math.round(progress)}%
+          </div>
+        </ProgressRing>
       </div>
 
       <div className="space-y-3">

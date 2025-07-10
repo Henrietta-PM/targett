@@ -26,7 +26,6 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ currency = 'NGN' }) =>
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'group' | 'agency'>('all')
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  const { createTrip } = useTrips()
 
   // Mock data for demonstration
   const mockTrips: PublicTrip[] = [
