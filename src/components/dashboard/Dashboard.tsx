@@ -313,7 +313,8 @@ export const Dashboard: React.FC = () => {
                         <div className="ml-12">
                           <TripCard
                             trip={trip}
-                            onClick={() => setSelectedTrip(trip)}
+                            onViewDetails={() => setSelectedTrip(trip)}
+                            onAddFunds={() => setSelectedTrip(trip)}
                             currency={currency}
                           />
                           
