@@ -12,12 +12,8 @@ interface EmailNotificationData {
 export class EmailNotificationService {
   static async sendTripCompletionEmail(data: EmailNotificationData) {
     try {
-      // In a real implementation, this would call a Supabase Edge Function
-      // that sends emails via a service like SendGrid, Mailgun, or Resend
-      
       const emailContent = this.generateCompletionEmailContent(data)
       
-      // Call Supabase Edge Function for email sending
       const { error } = await supabase.functions.invoke('send-trip-completion-email', {
         body: {
           to: data.userEmail,
@@ -35,6 +31,56 @@ export class EmailNotificationService {
       return { success: true }
     } catch (error) {
       console.error('Email service error:', error)
+      return { success: false, error }
+    }
+  }
+
+  static async sendWelcomeEmail(userEmail: string, userName: string) {
+    try {
+      const emailContent = this.generateWelcomeEmailContent(userName)
+      
+      const { error } = await supabase.functions.invoke('send-trip-completion-email', {
+        body: {
+          to: userEmail,
+          subject: 'Welcome to Targett - Start Your Travel Journey! ✈️',
+          html: emailContent,
+          data: { userEmail, userName }
+        }
+      })
+
+      if (error) {
+        console.error('Email sending failed:', error)
+        return { success: false, error }
+      }
+
+      return { success: true }
+    } catch (error) {
+      console.error('Email service error:', error)
+      return { success: false, error }
+    }
+  }
+
+  static async sendGoalMilestoneEmail(userEmail: string, userName: string, tripTitle: string, percentage: number, currentAmount: number, targetAmount: number) {
+    try {
+      const emailContent = this.generateMilestoneEmailContent(userName, tripTitle, percentage, currentAmount, targetAmount)
+      
+      const { error } = await supabase.functions.invoke('send-trip-completion-email', {
+        body: {
+          to: userEmail,
+          subject: `🎯 ${percentage}% Complete - ${tripTitle} Progress Update`,
+          html: emailContent,
+          data: { userEmail, userName, tripTitle, percentage, currentAmount, targetAmount }
+        }
+      })
+
+      if (error) {
+        console.error('Milestone email sending failed:', error)
+        return { success: false, error }
+      }
+
+      return { success: true }
+    } catch (error) {
+      console.error('Milestone email service error:', error)
       return { success: false, error }
     }
   }
@@ -99,6 +145,117 @@ export class EmailNotificationService {
           <div class="footer">
             <p>Happy travels from the Targett team! ✈️</p>
             <p>Need help? Reply to this email or visit our support center.</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  }
+
+  private static generateWelcomeEmailContent(userName: string): string {
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Welcome to Targett!</title>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #000, #333); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .button { display: inline-block; background: #000; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 10px 5px; }
+          .footer { text-align: center; margin-top: 30px; color: #666; font-size: 14px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>Welcome to Targett, ${userName}! ✈️</h1>
+            <p>Your journey to amazing travel experiences starts here</p>
+          </div>
+          
+          <div class="content">
+            <h2>Ready to Turn Your Travel Dreams Into Reality?</h2>
+            <p>With Targett, you can:</p>
+            <ul>
+              <li>🎯 Set smart savings goals for your dream destinations</li>
+              <li>💰 Track your progress with automated savings plans</li>
+              <li>👥 Join group trips or create your own</li>
+              <li>🗺️ Get real-time budget estimates for any destination</li>
+              <li>✅ Follow step-by-step travel checklists</li>
+            </ul>
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="https://targett.app/dashboard" class="button">Start Planning Your First Trip</a>
+            </div>
+          </div>
+          
+          <div class="footer">
+            <p>Happy travels from the Targett team!</p>
+            <p>Need help? Reply to this email or visit our support center.</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  }
+
+  private static generateMilestoneEmailContent(userName: string, tripTitle: string, percentage: number, currentAmount: number, targetAmount: number): string {
+    const remaining = targetAmount - currentAmount
+    
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Trip Progress Update</title>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #000, #333); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .progress-bar { background: #e5e7eb; height: 20px; border-radius: 10px; overflow: hidden; margin: 20px 0; }
+          .progress-fill { background: linear-gradient(90deg, #000, #333); height: 100%; transition: width 0.3s ease; }
+          .stats { display: flex; justify-content: space-between; margin: 20px 0; }
+          .stat { text-align: center; }
+          .button { display: inline-block; background: #000; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 10px 5px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>🎯 Great Progress, ${userName}!</h1>
+            <h2>Your ${tripTitle} is ${percentage}% funded!</h2>
+          </div>
+          
+          <div class="content">
+            <div class="progress-bar">
+              <div class="progress-fill" style="width: ${percentage}%"></div>
+            </div>
+            
+            <div class="stats">
+              <div class="stat">
+                <h3>₦${currentAmount.toLocaleString()}</h3>
+                <p>Saved</p>
+              </div>
+              <div class="stat">
+                <h3>₦${remaining.toLocaleString()}</h3>
+                <p>Remaining</p>
+              </div>
+              <div class="stat">
+                <h3>₦${targetAmount.toLocaleString()}</h3>
+                <p>Target</p>
+              </div>
+            </div>
+            
+            <p>You're making excellent progress! Keep up the momentum and you'll be traveling soon.</p>
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="https://targett.app/dashboard" class="button">Add More Funds</a>
+            </div>
           </div>
         </div>
       </body>

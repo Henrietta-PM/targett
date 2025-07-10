@@ -369,19 +369,18 @@ const ExploreCard: React.FC<ExploreCardProps> = ({ trip, currency, onJoin, forma
                       e.stopPropagation()
                       onViewDetails?.()
                     }}
-                    className="flex-1 flex items-center justify-center gap-2"
+                    className="flex-1 flex items-center justify-center gap-2 border-black text-black hover:bg-gray-50"
                   >
                     <Eye className="h-4 w-4" />
                     View Details
                   </Button>
                   <Button
-                    onClick={onJoin}
                     onClick={(e) => {
                       e.stopPropagation()
                       onJoin()
                     }}
                     size="sm"
-                    className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700"
+                    className="flex-1 flex items-center justify-center gap-2 bg-black hover:bg-gray-800 text-white"
                   >
                     <Plus className="h-4 w-4" />
                     Join Trip
