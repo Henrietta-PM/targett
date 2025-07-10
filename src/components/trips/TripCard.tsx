@@ -4,37 +4,83 @@ import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { ProgressRing } from '../ui/ProgressRing';
 
+type Database = {
+  public: {
+    Tables: {
+      goals: {
+        Row: {
+          id: string;
+          user_id: string;
+          title: string;
+          description?: string;
+          target_amount: number;
+          current_amount: number;
+          goal_type: 'solo' | 'group' | 'agency';
+          category: string;
+          target_date?: string;
+          status: 'active' | 'completed' | 'paused';
+          auto_save_amount?: number;
+          auto_save_frequency?: 'daily' | 'weekly' | 'monthly';
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+    };
+  };
+};
+
 interface TripCardProps {
-  id: string;
-  title: string;
-  description?: string;
-  targetAmount: number;
-  currentAmount: number;
-  goalType: 'solo' | 'group' | 'agency';
-  category: string;
-  targetDate?: string;
-  status: 'active' | 'completed' | 'paused';
+  trip: Database['public']['Tables']['goals']['Row'];
+  currency: string;
   memberCount?: number;
   onViewDetails: (id: string) => void;
   onAddFunds: (id: string) => void;
 }
 
 export const TripCard: React.FC<TripCardProps> = ({
-  id,
-  title,
-  description,
-  targetAmount,
-  currentAmount,
-  goalType,
-  category,
-  targetDate,
-  status,
+  trip,
+  currency,
   memberCount,
   onViewDetails,
   onAddFunds,
 }) => {
-  const progress = (currentAmount / targetAmount) * 100;
-  const remainingAmount = targetAmount - currentAmount;
+  const {
+    id,
+    title,
+    description,
+    target_amount: targetAmount,
+    current_amount: currentAmount,
+    goal_type: goalType,
+    category,
+    target_date: targetDate,
+    status,
+  } = trip;
+
+  const getCurrencySymbol = (currency: string): string => {
+    const symbols: { [key: string]: string } = {
+      USD: '$',
+      EUR: '€',
+      GBP: '£',
+      NGN: '₦',
+      JPY: '¥',
+      CAD: 'C$',
+      AUD: 'A$',
+    };
+    return symbols[currency] || currency;
+  };
+
+  const formatAmount = (amount: number | undefined | null): string => {
+    if (amount === undefined || amount === null) {
+      return '0';
+    }
+    const symbol = getCurrencySymbol(currency);
+    return `${symbol}${amount.toLocaleString()}`;
+  };
+
+  const safeCurrentAmount = currentAmount || 0;
+  const safeTargetAmount = targetAmount || 0;
+  const progress = safeTargetAmount > 0 ? (safeCurrentAmount / safeTargetAmount) * 100 : 0;
+  const remainingAmount = Math.max(0, safeTargetAmount - safeCurrentAmount);
 
   const getStatusColor = () => {
     switch (status) {
@@ -97,12 +143,12 @@ export const TripCard: React.FC<TripCardProps> = ({
           <div className="flex items-center gap-1 text-sm text-gray-600">
             <DollarSign className="w-4 h-4" />
             <span>
-              ${currentAmount.toLocaleString()} / ${targetAmount.toLocaleString()}
+              {formatAmount(safeCurrentAmount)} / {formatAmount(safeTargetAmount)}
             </span>
           </div>
           {remainingAmount > 0 && (
             <span className="text-sm text-gray-500">
-              ${remainingAmount.toLocaleString()} to go
+              {formatAmount(remainingAmount)} to go
             </span>
           )}
         </div>
