@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Plane, MapPin, DollarSign, Users, Calendar, Star, TrendingUp, Info } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
+import { GeminiTravelSearch } from '../../lib/geminiTravelSearch'
 
 interface DestinationData {
   destination: string
@@ -86,13 +87,79 @@ export const DestinationResearch: React.FC<DestinationResearchProps> = ({
   const researchDestination = async () => {
     setLoading(true)
     
-    // Simulate API research - in real implementation, this would call multiple APIs
-    await new Promise(resolve => setTimeout(resolve, 2000))
+    try {
+      // Use Gemini AI to get real travel data
+      const comprehensiveData = await GeminiTravelSearch.getComprehensiveTravelData(
+        currentCountry,
+        destination,
+        travelDate,
+        duration
+      )
+      
+      // Convert AI data to our format
+      const data = await convertAIDataToDestinationData(comprehensiveData, destination, currentCountry, travelDate, duration)
+      setDestinationData(data)
+      onBudgetCalculated(data)
+    } catch (error) {
+      console.error('Failed to fetch AI travel data, using fallback:', error)
+      // Fallback to existing calculation method
+      const data = await calculateDestinationBudget(destination, currentCountry, travelDate, duration)
+      setDestinationData(data)
+      onBudgetCalculated(data)
+    }
     
-    const data = await calculateDestinationBudget(destination, currentCountry, travelDate, duration)
-    setDestinationData(data)
-    onBudgetCalculated(data)
     setLoading(false)
+  }
+
+  const convertAIDataToDestinationData = async (aiData: any, dest: string, fromCountry: string, date: string | null, days: number): Promise<DestinationData> => {
+    // Convert currency if needed (AI returns USD, we might need NGN)
+    const exchangeRate = currency === 'NGN' ? 1520 : 1 // USD to NGN rate
+    
+    const flightCosts = {
+      economy: (aiData.flights?.economy || 500) * exchangeRate,
+      business: (aiData.flights?.business || 1200) * exchangeRate,
+      firstClass: (aiData.flights?.firstClass || 2500) * exchangeRate
+    }
+    
+    const visaCost = (aiData.visa?.cost || 50) * exchangeRate
+    
+    const accommodation = {
+      budget: (aiData.accommodation?.budget || 30) * exchangeRate,
+      midRange: (aiData.accommodation?.midRange || 80) * exchangeRate,
+      luxury: (aiData.accommodation?.luxury || 200) * exchangeRate
+    }
+    
+    const dailyExpenses = {
+      budget: (aiData.dailyExpenses?.budget || 25) * exchangeRate,
+      midRange: (aiData.dailyExpenses?.midRange || 60) * exchangeRate,
+      luxury: (aiData.dailyExpenses?.luxury || 150) * exchangeRate
+    }
+    
+    const insurance = (aiData.insurance || 25) * exchangeRate
+    const vaccinations = getVaccinationCost(dest)
+    
+    const estimatedTotal = {
+      budget: flightCosts.economy + visaCost + (accommodation.budget * days) + (dailyExpenses.budget * days) + insurance + vaccinations,
+      midRange: flightCosts.economy + visaCost + (accommodation.midRange * days) + (dailyExpenses.midRange * days) + insurance + vaccinations,
+      luxury: flightCosts.business + visaCost + (accommodation.luxury * days) + (dailyExpenses.luxury * days) + insurance + vaccinations
+    }
+
+    return {
+      destination: dest,
+      country: getCountryFromDestination(dest),
+      flightCost: flightCosts,
+      visaCost,
+      accommodation,
+      dailyExpenses,
+      insurance,
+      vaccinations,
+      bestTimeToVisit: getBestTimeToVisit(dest),
+      averageStayDays: getAverageStay(dest),
+      currency: currency,
+      exchangeRate: exchangeRate,
+      popularActivities: getPopularActivities(dest),
+      estimatedTotal
+    }
   }
 
   const calculateDestinationBudget = async (dest: string, fromCountry: string, date: string | null, days: number): Promise<DestinationData> => {
@@ -283,6 +350,13 @@ export const DestinationResearch: React.FC<DestinationResearchProps> = ({
     const baseVaccinationCost = fromCountry === 'Nigeria' || fromCountry === 'Ghana' ? 30000 : 45000
     
     return isHighRisk ? baseVaccinationCost : 0
+  }
+
+  const getVaccinationCost = (destination: string): number => {
+    const highRiskDestinations = ['India', 'Thailand', 'Kenya', 'Tanzania', 'Brazil', 'Peru']
+    const isHighRisk = highRiskDestinations.some(country => destination.includes(country))
+    
+    return isHighRisk ? 30000 : 0
   }
 
   const getCurrencyInfo = (destination: string) => {
