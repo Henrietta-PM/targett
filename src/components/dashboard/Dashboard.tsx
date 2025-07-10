@@ -4,10 +4,10 @@ import { Plus, Plane, MapPin, Calendar, DollarSign, Target, TrendingUp, User, Lo
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { TripCard } from '../trips/TripCard'
-import { CreateTripModal } from '../trips/CreateTripModal'
 import { TripDetailModal } from '../trips/TripDetailModal'
 import { SettingsPage } from '../settings/SettingsPage'
 import { ExplorePage } from './ExplorePage'
+import { CreateTripPage } from '../trips/CreateTripPage'
 import { useTrips } from '../../hooks/useTrips'
 import { useAuth } from '../../hooks/useAuth'
 import { Database } from '../../lib/supabase'
@@ -16,13 +16,12 @@ import toast from 'react-hot-toast'
 type Trip = Database['public']['Tables']['goals']['Row']
 
 export const Dashboard: React.FC = () => {
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [showProfileMenu, setShowProfileMenu] = useState(false)
   const [currency, setCurrency] = useState('NGN')
   const [deletingTripId, setDeletingTripId] = useState<string | null>(null)
-  const [currentPage, setCurrentPage] = useState<'dashboard' | 'explore'>('dashboard')
+  const [currentPage, setCurrentPage] = useState<'dashboard' | 'explore' | 'create-trip'>('dashboard')
   const { trips, loading, deleteTrip } = useTrips()
   const { user, signOut } = useAuth()
 
@@ -64,6 +63,15 @@ export const Dashboard: React.FC = () => {
     } finally {
       setDeletingTripId(null)
     }
+  }
+
+  const handleTripCardClick = (trip: Trip) => {
+    setSelectedTrip(trip)
+  }
+
+  const handleAddFunds = (trip: Trip) => {
+    setSelectedTrip(trip)
+    // The modal will open with banking tab active when opened via add funds
   }
 
   const stats = [
@@ -116,6 +124,15 @@ export const Dashboard: React.FC = () => {
     )
   }
 
+  if (currentPage === 'create-trip') {
+    return (
+      <CreateTripPage 
+        onBack={() => setCurrentPage('dashboard')}
+        currency={currency}
+      />
+    )
+  }
+
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
@@ -124,12 +141,10 @@ export const Dashboard: React.FC = () => {
           <div className="flex justify-between items-center h-16 lg:h-20">
             <div className="flex items-center gap-4 lg:gap-8">
               <h1 className="text-xl font-bold flex items-center gap-2">
-                <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-violet-600 rounded-lg flex items-center justify-center">
+                <div className="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
                   <Plane className="h-4 w-4 text-white" />
                 </div>
-                <span className="bg-gradient-to-r from-purple-600 to-violet-600 bg-clip-text text-transparent">
-                Targett
-                </span>
+                <span className="text-black">Targett</span>
               </h1>
               <div className="hidden lg:block">
                 <p className="text-gray-600">Welcome back, {user?.user_metadata?.full_name || 'Traveler'}!</p>
@@ -137,8 +152,8 @@ export const Dashboard: React.FC = () => {
             </div>
             <div className="flex items-center gap-2 sm:gap-4">
               <Button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="flex items-center gap-2 bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700"
+                onClick={() => setCurrentPage('create-trip')}
+                className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white"
                 size="sm"
               >
                 <Plus className="h-4 w-4" />
@@ -195,7 +210,7 @@ export const Dashboard: React.FC = () => {
               onClick={() => setCurrentPage('dashboard')}
               variant={currentPage === 'dashboard' ? 'primary' : 'ghost'}
               size="sm"
-              className="text-xs sm:text-sm"
+              className={`text-xs sm:text-sm ${currentPage === 'dashboard' ? 'bg-black hover:bg-gray-800' : ''}`}
             >
               My Trips
             </Button>
@@ -203,7 +218,7 @@ export const Dashboard: React.FC = () => {
               onClick={() => setCurrentPage('explore')}
               variant={currentPage === 'explore' ? 'primary' : 'ghost'}
               size="sm"
-              className="text-xs sm:text-sm"
+              className={`text-xs sm:text-sm ${currentPage === 'explore' ? 'bg-black hover:bg-gray-800' : ''}`}
             >
               Explore
             </Button>
@@ -252,8 +267,8 @@ export const Dashboard: React.FC = () => {
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Your Trip Plans</h2>
                 <Button
-                  onClick={() => setIsCreateModalOpen(true)}
-                  className="flex items-center gap-2 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700"
+                  onClick={() => setCurrentPage('create-trip')}
+                  className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white"
                 >
                   <Plus className="h-4 w-4" />
                   Create New Goal
@@ -304,9 +319,9 @@ export const Dashboard: React.FC = () => {
                       </div>
 
                       <Button
-                        onClick={() => setIsCreateModalOpen(true)}
+                        onClick={() => setCurrentPage('create-trip')}
                         size="lg"
-                        className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700"
+                        className="bg-black hover:bg-gray-800 text-white"
                       >
                         <Plus className="h-5 w-5 mr-2" />
                         Plan Your First Trip
@@ -344,8 +359,8 @@ export const Dashboard: React.FC = () => {
                         <div className="ml-12">
                           <TripCard
                             trip={trip}
-                            onViewDetails={() => setSelectedTrip(trip)}
-                            onAddFunds={() => setSelectedTrip(trip)}
+                            onViewDetails={() => handleTripCardClick(trip)}
+                            onAddFunds={() => handleAddFunds(trip)}
                             currency={currency}
                           />
                           
@@ -374,18 +389,13 @@ export const Dashboard: React.FC = () => {
         )}
       </main>
 
-      <CreateTripModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        currency={currency}
-      />
-
       {selectedTrip && (
         <TripDetailModal
           trip={selectedTrip}
           isOpen={!!selectedTrip}
           onClose={() => setSelectedTrip(null)}
           currency={currency}
+          openTab="banking" // Open banking tab when accessed via add funds
         />
       )}
 

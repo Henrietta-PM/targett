@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Calendar, Users, DollarSign, Target } from 'lucide-react';
+import { MapPin, Calendar, Users, DollarSign, Target, Crown, UserCheck } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { ProgressRing } from '../ui/ProgressRing';
@@ -82,6 +82,21 @@ export const TripCard: React.FC<TripCardProps> = ({
   const progress = safeTargetAmount > 0 ? (safeCurrentAmount / safeTargetAmount) * 100 : 0;
   const remainingAmount = Math.max(0, safeTargetAmount - safeCurrentAmount);
 
+  const getDestinationImage = (category: string) => {
+    const images: { [key: string]: string } = {
+      'London': 'https://images.pexels.com/photos/460672/pexels-photo-460672.jpeg?auto=compress&cs=tinysrgb&w=400',
+      'Paris': 'https://images.pexels.com/photos/338515/pexels-photo-338515.jpeg?auto=compress&cs=tinysrgb&w=400',
+      'Dubai': 'https://images.pexels.com/photos/1470502/pexels-photo-1470502.jpeg?auto=compress&cs=tinysrgb&w=400',
+      'New York': 'https://images.pexels.com/photos/466685/pexels-photo-466685.jpeg?auto=compress&cs=tinysrgb&w=400',
+      'Tokyo': 'https://images.pexels.com/photos/2506923/pexels-photo-2506923.jpeg?auto=compress&cs=tinysrgb&w=400',
+      'Bangkok': 'https://images.pexels.com/photos/1007426/pexels-photo-1007426.jpeg?auto=compress&cs=tinysrgb&w=400',
+      'default': 'https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=400'
+    }
+    
+    const key = Object.keys(images).find(k => category.toLowerCase().includes(k.toLowerCase()))
+    return images[key || 'default']
+  }
+
   const getStatusColor = () => {
     switch (status) {
       case 'completed':
@@ -96,53 +111,77 @@ export const TripCard: React.FC<TripCardProps> = ({
   const getGoalTypeIcon = () => {
     switch (goalType) {
       case 'group':
-        return <Users className="w-4 h-4" />;
+        return <Users className="w-4 h-4 text-blue-600" />;
       case 'agency':
-        return <Target className="w-4 h-4" />;
+        return <Crown className="w-4 h-4 text-purple-600" />;
       default:
-        return <MapPin className="w-4 h-4" />;
+        return <UserCheck className="w-4 h-4 text-green-600" />;
+    }
+  };
+
+  const getGoalTypeLabel = () => {
+    switch (goalType) {
+      case 'group':
+        return 'Group Trip';
+      case 'agency':
+        return 'Guided Tour';
+      default:
+        return 'Solo Trip';
     }
   };
 
   return (
-    <Card className="p-6 hover:shadow-lg transition-shadow duration-200">
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-2">
-            {getGoalTypeIcon()}
-            <h3 className="text-lg font-semibold text-gray-900 truncate">
-              {title}
-            </h3>
-            <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor()}`}>
-              {status}
-            </span>
-          </div>
-          {description && (
-            <p className="text-sm text-gray-600 mb-3 line-clamp-2">
-              {description}
-            </p>
-          )}
-        </div>
-        <ProgressRing 
-          progress={progress} 
-          size={60}
-          strokeWidth={4}
-          className="flex-shrink-0 ml-4"
+    <Card className="overflow-hidden hover:shadow-lg transition-shadow duration-200">
+      {/* Card Header with Image */}
+      <div className="relative h-48">
+        <div
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${getDestinationImage(category)})` }}
         >
-          <div className="text-xs font-bold text-purple-600">
-            {Math.round(progress)}%
-          </div>
-        </ProgressRing>
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+        </div>
+        
+        {/* Goal Type Badge */}
+        <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1 flex items-center gap-1">
+          {getGoalTypeIcon()}
+          <span className="text-xs font-medium">{getGoalTypeLabel()}</span>
+        </div>
+        
+        {/* Status Badge */}
+        <div className={`absolute top-3 right-3 px-2 py-1 rounded-full text-xs font-medium ${getStatusColor()}`}>
+          {status}
+        </div>
+        
+        {/* Location */}
+        <div className="absolute bottom-3 left-3 text-white">
+          <h3 className="font-bold text-lg mb-1">{category}</h3>
+          <p className="text-sm opacity-90">{title}</p>
+        </div>
+        
+        {/* Progress Ring */}
+        <div className="absolute bottom-3 right-3">
+          <ProgressRing 
+            progress={progress} 
+            size={50}
+            strokeWidth={3}
+            className="flex-shrink-0"
+          >
+            <div className="text-xs font-bold text-white">
+              {Math.round(progress)}%
+            </div>
+          </ProgressRing>
+        </div>
       </div>
 
-      <div className="space-y-3">
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-gray-600">Progress</span>
-          <span className="font-medium text-gray-900">
-            {Math.round(progress)}%
-          </span>
-        </div>
+      {/* Card Content */}
+      <div className="p-6">
+        {description && (
+          <p className="text-sm text-gray-600 mb-4 line-clamp-2">
+            {description}
+          </p>
+        )}
 
+        <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1 text-sm text-gray-600">
             <DollarSign className="w-4 h-4" />
@@ -176,7 +215,7 @@ export const TripCard: React.FC<TripCardProps> = ({
             variant="outline"
             size="sm"
             onClick={() => onViewDetails(id)}
-            className="flex-1"
+            className="flex-1 border-black text-black hover:bg-gray-50"
           >
             View Details
           </Button>
@@ -184,12 +223,13 @@ export const TripCard: React.FC<TripCardProps> = ({
             <Button
               size="sm"
               onClick={() => onAddFunds(id)}
-              className="flex-1"
+              className="flex-1 bg-black hover:bg-gray-800 text-white"
             >
               Add Funds
             </Button>
           )}
         </div>
+      </div>
       </div>
     </Card>
   );

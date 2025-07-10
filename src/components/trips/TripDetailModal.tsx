@@ -21,13 +21,14 @@ interface TripDetailModalProps {
   isOpen: boolean
   onClose: () => void
   currency?: string
+  openTab?: string
 }
 
-export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, onClose, currency = 'NGN' }) => {
+export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, onClose, currency = 'NGN', openTab }) => {
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
   const [loading, setLoading] = useState(false)
-  const [activeTab, setActiveTab] = useState<'overview' | 'checklist' | 'banking' | 'group' | 'activities'>('overview')
+  const [activeTab, setActiveTab] = useState<'overview' | 'checklist' | 'banking' | 'group' | 'activities'>(openTab === 'banking' ? 'banking' : 'overview')
   const [emailSent, setEmailSent] = useState(false)
   const { addTransaction, updateTrip, deleteTrip } = useTrips()
   const { user } = useAuth()
@@ -192,9 +193,9 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: Plane },
+    { id: 'checklist', label: 'Checklist', icon: CheckCircle },
     { id: 'activities', label: 'Activities', icon: Camera },
     { id: 'banking', label: 'Banking', icon: CreditCard },
-    { id: 'checklist', label: 'Checklist', icon: CheckCircle },
     ...(trip.goal_type !== 'solo' ? [{ id: 'group', label: 'Group', icon: Users }] : [])
   ]
 

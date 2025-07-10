@@ -27,6 +27,13 @@ export const KudaBankIntegration: React.FC<KudaBankIntegrationProps> = ({
   const [isConnecting, setIsConnecting] = useState(false)
   const [showBalance, setShowBalance] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [transactions, setTransactions] = useState<Array<{
+    id: string
+    amount: number
+    type: 'credit' | 'debit'
+    description: string
+    date: string
+  }>>([])
 
   const getCurrencySymbol = (curr: string) => {
     const symbols: { [key: string]: string } = {
@@ -59,8 +66,8 @@ export const KudaBankIntegration: React.FC<KudaBankIntegrationProps> = ({
     setIsConnecting(true)
     
     try {
-      // In a real implementation, this would integrate with Kuda's API
-      // For demo purposes, we'll simulate the connection
+      // In a real implementation, this would integrate with Kuda's Open Banking API
+      // Documentation: https://kudabank.gitbook.io/kudabank/
       await new Promise(resolve => setTimeout(resolve, 2000))
       
       const mockAccount: KudaBankAccount = {
@@ -73,6 +80,14 @@ export const KudaBankIntegration: React.FC<KudaBankIntegrationProps> = ({
       setAccount(mockAccount)
       localStorage.setItem('kudaAccount', JSON.stringify(mockAccount))
       onBalanceUpdate(mockAccount.balance)
+      
+      // Load mock transaction history
+      const mockTransactions = [
+        { id: '1', amount: 50000, type: 'credit' as const, description: 'Salary deposit', date: new Date().toISOString() },
+        { id: '2', amount: 25000, type: 'debit' as const, description: 'Trip savings transfer', date: new Date(Date.now() - 86400000).toISOString() },
+        { id: '3', amount: 100000, type: 'credit' as const, description: 'Freelance payment', date: new Date(Date.now() - 172800000).toISOString() }
+      ]
+      setTransactions(mockTransactions)
       
       toast.success('Kuda account connected successfully! 🎉')
     } catch (error) {
@@ -131,6 +146,16 @@ export const KudaBankIntegration: React.FC<KudaBankIntegrationProps> = ({
     localStorage.setItem('kudaAccount', JSON.stringify(updatedAccount))
     onBalanceUpdate(newBalance)
     onTransaction(amount, type, description)
+    
+    // Add to transaction history
+    const newTransaction = {
+      id: Date.now().toString(),
+      amount,
+      type,
+      description,
+      date: new Date().toISOString()
+    }
+    setTransactions(prev => [newTransaction, ...prev])
     
     toast.success(
       type === 'credit' 
@@ -258,6 +283,49 @@ export const KudaBankIntegration: React.FC<KudaBankIntegrationProps> = ({
           </div>
           
           <div className="pt-3 sm:pt-4 border-t border-gray-200">
+            {/* Transaction History */}
+            <div className="mb-4">
+              <h4 className="font-medium text-gray-900 mb-3 text-sm">Recent Transactions</h4>
+              <div className="space-y-2 max-h-40 overflow-y-auto">
+                {transactions.length === 0 ? (
+                  <p className="text-gray-500 text-xs">No transactions yet</p>
+                ) : (
+                  transactions.slice(0, 5).map((transaction) => (
+                    <div key={transaction.id} className="flex items-center justify-between p-2 bg-gray-50 rounded text-xs">
+                      <div>
+                        <p className="font-medium text-gray-900">{transaction.description}</p>
+                        <p className="text-gray-500">{new Date(transaction.date).toLocaleDateString()}</p>
+                      </div>
+                      <div className={`font-semibold ${
+                        transaction.type === 'credit' ? 'text-green-600' : 'text-red-600'
+                      }`}>
+                        {transaction.type === 'credit' ? '+' : '-'}{formatAmount(transaction.amount)}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+            
+            {/* Account Details for Deposits */}
+            <div className="mb-4 p-3 bg-blue-50 rounded-lg">
+              <h4 className="font-medium text-blue-900 mb-2 text-sm">Account Details for Deposits</h4>
+              <div className="text-xs text-blue-800 space-y-1">
+                <div className="flex justify-between">
+                  <span>Account Number:</span>
+                  <span className="font-mono">{account.accountNumber}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Account Name:</span>
+                  <span>{account.accountName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Bank:</span>
+                  <span>Kuda Microfinance Bank</span>
+                </div>
+              </div>
+            </div>
+            
             <Button
               onClick={disconnectAccount}
               variant="ghost"

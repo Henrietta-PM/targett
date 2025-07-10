@@ -1,5 +1,5 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { Resend } from 'npm:resend@3.2.0'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -28,18 +28,10 @@ serve(async (req) => {
   try {
     const { to, subject, html }: EmailRequest = await req.json()
 
-    // In a real implementation, you would use a service like:
-    // - Resend (recommended for Supabase)
-    // - SendGrid
-    // - Mailgun
-    // - Amazon SES
+    const resend = new Resend('re_Wxw9weeW_6C4tt4Z9Ai58p8J1UaANm4aX')
 
-    // Example with Resend:
-    /*
-    const resend = new Resend(Deno.env.get('RESEND_API_KEY'))
-    
     const { data, error } = await resend.emails.send({
-      from: 'Targett <noreply@targett.app>',
+      from: 'Targett <onboarding@resend.dev>',
       to: [to],
       subject: subject,
       html: html,
@@ -48,18 +40,13 @@ serve(async (req) => {
     if (error) {
       throw error
     }
-    */
 
-    // For demo purposes, we'll just log the email
-    console.log('Email would be sent to:', to)
-    console.log('Subject:', subject)
-    console.log('HTML content length:', html.length)
 
     return new Response(
       JSON.stringify({ 
         success: true, 
         message: 'Email sent successfully',
-        // In real implementation: messageId: data.id 
+        messageId: data.id 
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

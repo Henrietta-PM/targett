@@ -218,6 +218,10 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ currency = 'NGN' }) =>
               trip={trip}
               currency={currency}
               onJoin={() => handleJoinTrip(trip.id)}
+              onViewDetails={() => {
+                // Handle view details - you can add modal or navigation here
+                console.log('View details for trip:', trip.id)
+              }}
               formatAmount={formatAmount}
             />
           ))}
@@ -238,9 +242,10 @@ interface ExploreCardProps {
   currency: string
   onJoin: () => void
   formatAmount: (amount: number) => string
+  onViewDetails?: () => void
 }
 
-const ExploreCard: React.FC<ExploreCardProps> = ({ trip, currency, onJoin, formatAmount }) => {
+const ExploreCard: React.FC<ExploreCardProps> = ({ trip, currency, onJoin, formatAmount, onViewDetails }) => {
   const [isExpanded, setIsExpanded] = useState(false)
   
   const progress = (trip.current_amount / trip.target_amount) * 100
@@ -263,6 +268,8 @@ const ExploreCard: React.FC<ExploreCardProps> = ({ trip, currency, onJoin, forma
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
+      onClick={onViewDetails}
+      className="cursor-pointer"
     >
       <Card className="overflow-hidden hover:shadow-xl transition-all duration-300">
         {/* Card Header with Image */}
@@ -358,6 +365,10 @@ const ExploreCard: React.FC<ExploreCardProps> = ({ trip, currency, onJoin, forma
                   <Button
                     variant="outline"
                     size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onViewDetails?.()
+                    }}
                     className="flex-1 flex items-center justify-center gap-2"
                   >
                     <Eye className="h-4 w-4" />
@@ -365,6 +376,10 @@ const ExploreCard: React.FC<ExploreCardProps> = ({ trip, currency, onJoin, forma
                   </Button>
                   <Button
                     onClick={onJoin}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onJoin()
+                    }}
                     size="sm"
                     className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700"
                   >
