@@ -16,12 +16,14 @@ interface KudaBankIntegrationProps {
   onBalanceUpdate: (balance: number) => void
   onTransaction: (amount: number, type: 'credit' | 'debit', description: string) => void
   currency?: string
+  showWithdraw?: boolean
 }
 
 export const KudaBankIntegration: React.FC<KudaBankIntegrationProps> = ({ 
   onBalanceUpdate, 
   onTransaction,
-  currency = 'NGN'
+  currency = 'NGN',
+  showWithdraw = true
 }) => {
   const [account, setAccount] = useState<KudaBankAccount | null>(null)
   const [isConnecting, setIsConnecting] = useState(false)
@@ -267,19 +269,26 @@ export const KudaBankIntegration: React.FC<KudaBankIntegrationProps> = ({
             <Button
               onClick={() => simulateTransaction(50000, 'credit', 'Salary deposit')}
               variant="outline"
-              className="border-green-300 text-green-700 hover:bg-green-50 text-xs sm:text-sm px-2 py-2"
+              className="border-black text-black hover:bg-gray-50 text-xs sm:text-sm px-2 py-2"
               size="sm"
             >
               + Add {formatAmount(50000)}
             </Button>
-            <Button
-              onClick={() => simulateTransaction(25000, 'debit', 'Trip savings transfer')}
-              variant="outline"
-              className="border-blue-300 text-blue-700 hover:bg-blue-50 text-xs sm:text-sm px-2 py-2"
-              size="sm"
-            >
-              - Transfer {formatAmount(25000)}
-            </Button>
+            {showWithdraw && (
+              <Button
+                onClick={() => simulateTransaction(25000, 'debit', 'Trip savings transfer')}
+                variant="outline"
+                className="border-black text-black hover:bg-gray-50 text-xs sm:text-sm px-2 py-2"
+                size="sm"
+              >
+                - Transfer {formatAmount(25000)}
+              </Button>
+            )}
+            {!showWithdraw && (
+              <div className="p-2 text-center">
+                <p className="text-xs text-gray-500">Withdrawals disabled</p>
+              </div>
+            )}
           </div>
           
           <div className="pt-3 sm:pt-4 border-t border-gray-200">
@@ -313,17 +322,24 @@ export const KudaBankIntegration: React.FC<KudaBankIntegrationProps> = ({
               <div className="text-xs text-blue-800 space-y-1">
                 <div className="flex justify-between">
                   <span>Account Number:</span>
-                  <span className="font-mono">{account.accountNumber}</span>
+                  <span className="font-mono select-all cursor-pointer" onClick={() => {
+                    navigator.clipboard.writeText(account.accountNumber)
+                    toast.success('Account number copied!')
+                  }}>{account.accountNumber}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Account Name:</span>
-                  <span>{account.accountName}</span>
+                  <span className="select-all cursor-pointer" onClick={() => {
+                    navigator.clipboard.writeText(account.accountName)
+                    toast.success('Account name copied!')
+                  }}>{account.accountName}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Bank:</span>
                   <span>Kuda Microfinance Bank</span>
                 </div>
               </div>
+              <p className="text-xs text-blue-600 mt-2">Click on account details to copy</p>
             </div>
             
             <Button

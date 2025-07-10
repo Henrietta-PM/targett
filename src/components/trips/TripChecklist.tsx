@@ -55,9 +55,9 @@ export const TripChecklist: React.FC<TripChecklistProps> = ({ trip, onItemComple
   const generateChecklist = async () => {
     setLoading(true)
     
-    // Get flight costs and other estimates
-    const flightCost = await estimateFlightCost(trip.category, trip.target_date)
-    const visaCost = await estimateVisaCost(trip.category)
+    // Use Gemini API to get real-time data
+    const flightCost = await estimateFlightCostWithGemini(trip.category, trip.target_date)
+    const visaCost = await estimateVisaCostWithGemini(trip.category)
     const insuranceCost = estimateInsuranceCost(trip.target_date)
     
     const baseChecklist: ChecklistItem[] = [
@@ -125,6 +125,51 @@ export const TripChecklist: React.FC<TripChecklistProps> = ({ trip, onItemComple
 
     setChecklist(baseChecklist)
     setLoading(false)
+  }
+
+  const estimateFlightCostWithGemini = async (destination: string, travelDate: string | null): Promise<number> => {
+    try {
+      const { data, error } = await supabase.functions.invoke('gemini-travel-search', {
+        body: {
+          destination,
+          origin: 'Nigeria', // Default origin
+          travelDate,
+          searchType: 'flights'
+        }
+      })
+
+      if (!error && data?.success && data?.data?.economy) {
+        // Convert USD to NGN (approximate rate)
+        return data.data.economy * 1520
+      }
+    } catch (error) {
+      console.error('Gemini flight search failed:', error)
+    }
+    
+    // Fallback to existing estimation
+    return estimateFlightCost(destination, 'Nigeria', travelDate)
+  }
+
+  const estimateVisaCostWithGemini = async (destination: string): Promise<number> => {
+    try {
+      const { data, error } = await supabase.functions.invoke('gemini-travel-search', {
+        body: {
+          destination,
+          origin: 'Nigeria',
+          searchType: 'visa'
+        }
+      })
+
+      if (!error && data?.success && data?.data?.cost) {
+        // Convert USD to NGN
+        return data.data.cost * 1520
+      }
+    } catch (error) {
+      console.error('Gemini visa search failed:', error)
+    }
+    
+    // Fallback to existing estimation
+    return getVisaCost(destination, 'Nigeria')
   }
 
   const estimateFlightCost = async (destination: string, travelDate: string | null): Promise<number> => {

@@ -81,6 +81,18 @@ export const TripCard: React.FC<TripCardProps> = ({
   const safeTargetAmount = targetAmount || 0;
   const progress = safeTargetAmount > 0 ? (safeCurrentAmount / safeTargetAmount) * 100 : 0;
   const remainingAmount = Math.max(0, safeTargetAmount - safeCurrentAmount);
+  
+  // Calculate days until target date
+  const getDaysUntilTarget = () => {
+    if (!targetDate) return null
+    const today = new Date()
+    const target = new Date(targetDate)
+    const diffTime = target.getTime() - today.getTime()
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+    return diffDays > 0 ? diffDays : 0
+  }
+  
+  const daysUntilTarget = getDaysUntilTarget()
 
   const getDestinationImage = (category: string) => {
     const images: { [key: string]: string } = {
@@ -191,7 +203,7 @@ export const TripCard: React.FC<TripCardProps> = ({
           </div>
           {remainingAmount > 0 && (
             <span className="text-sm text-gray-500">
-              {formatAmount(remainingAmount)} to go
+              <span className="font-bold text-gray-900">{formatAmount(remainingAmount)}</span> to go
             </span>
           )}
         </div>
@@ -199,7 +211,14 @@ export const TripCard: React.FC<TripCardProps> = ({
         {targetDate && (
           <div className="flex items-center gap-1 text-sm text-gray-600">
             <Calendar className="w-4 h-4" />
-            <span>Target: {new Date(targetDate).toLocaleDateString()}</span>
+            <span>
+              Target: {new Date(targetDate).toLocaleDateString()}
+              {daysUntilTarget !== null && (
+                <span className="ml-2 font-semibold text-orange-600">
+                  ({daysUntilTarget} days to go)
+                </span>
+              )}
+            </span>
           </div>
         )}
 

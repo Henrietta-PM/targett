@@ -417,7 +417,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                       <div className="bg-gray-50 p-4 sm:p-6 rounded-xl">
                         <h3 className="text-base sm:text-lg font-semibold mb-4 flex items-center gap-2">
                           <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600" />
-                          Manual Fund Addition
+                          Add Funds to Trip
                         </h3>
                         
                         {/* Quick Amount Buttons */}
@@ -466,22 +466,12 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                           <div className="flex gap-3">
                             <Button
                               onClick={() => handleTransaction('deposit')}
-                              className="flex-1 flex items-center justify-center gap-2 text-sm"
+                              className="flex-1 flex items-center justify-center gap-2 text-sm bg-black hover:bg-gray-800"
                               isLoading={loading}
                               disabled={!amount}
                             >
                               <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
                               Add to Fund
-                            </Button>
-                            
-                            <Button
-                              variant="outline"
-                              onClick={() => handleTransaction('withdrawal')}
-                              className="flex items-center gap-2 text-sm"
-                              disabled={!amount || loading}
-                            >
-                              <Minus className="h-3 w-3 sm:h-4 sm:w-4" />
-                              Withdraw
                             </Button>
                           </div>
 
@@ -514,6 +504,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                     onBalanceUpdate={handleKudaBalanceUpdate}
                     onTransaction={handleKudaTransaction}
                     currency={currency}
+                    showWithdraw={false}
                   />
                 )}
 

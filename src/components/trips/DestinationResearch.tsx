@@ -88,24 +88,30 @@ export const DestinationResearch: React.FC<DestinationResearchProps> = ({
     setLoading(true)
     
     try {
-      // Use Gemini AI to get real travel data
-      const comprehensiveData = await GeminiTravelSearch.getComprehensiveTravelData(
-        currentCountry,
-        destination,
-        travelDate,
-        duration
-      )
+      // Use Gemini API directly for real-time data
+      const { data, error } = await supabase.functions.invoke('gemini-travel-search', {
+        body: {
+          destination,
+          origin: currentCountry,
+          travelDate,
+          duration,
+          searchType: 'comprehensive'
+        }
+      })
       
-      // Convert AI data to our format
-      const data = await convertAIDataToDestinationData(comprehensiveData, destination, currentCountry, travelDate, duration)
-      setDestinationData(data)
-      onBudgetCalculated(data)
+      if (!error && data?.success && data?.data) {
+        const convertedData = await convertAIDataToDestinationData(data.data, destination, currentCountry, travelDate, duration)
+        setDestinationData(convertedData)
+        onBudgetCalculated(convertedData)
+      } else {
+        throw new Error('Gemini API failed')
+      }
     } catch (error) {
       console.error('Failed to fetch AI travel data, using fallback:', error)
       // Fallback to existing calculation method
-      const data = await calculateDestinationBudget(destination, currentCountry, travelDate, duration)
-      setDestinationData(data)
-      onBudgetCalculated(data)
+      const fallbackData = await calculateDestinationBudget(destination, currentCountry, travelDate, duration)
+      setDestinationData(fallbackData)
+      onBudgetCalculated(fallbackData)
     }
     
     setLoading(false)

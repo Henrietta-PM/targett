@@ -211,9 +211,10 @@ export const GroupTripManager: React.FC<GroupTripManagerProps> = ({
   const savedPerPerson = Math.ceil(currentAmount / Math.max(members.length, 1))
   const myContribution = savedPerPerson
   
-  // For group trips, multiply budget by number of members instead of dividing
-  const totalGroupBudget = targetAmount * Math.max(members.length, maxMembers)
-  const budgetPerPerson = targetAmount // This is the budget per person, not divided
+  // Calculate correct amounts for group trips
+  const budgetPerPerson = targetAmount // This is the budget per person
+  const totalGroupBudget = targetAmount * maxMembers // Total group target
+  const actualTargetPerSlot = targetAmount // Each slot should show the actual per-person target
 
   if (loading) {
     return (
@@ -251,7 +252,12 @@ export const GroupTripManager: React.FC<GroupTripManagerProps> = ({
             <div className="text-center p-3 sm:p-4 bg-purple-50 rounded-lg">
               <DollarSign className="h-4 w-4 sm:h-6 sm:w-6 text-purple-600 mx-auto mb-2" />
               <div className="text-xs sm:text-sm text-purple-800">Per Person Target</div>
-              <div className="text-lg sm:text-xl font-bold text-purple-900">{formatAmount(budgetPerPerson)}</div>
+              <div className="text-lg sm:text-xl font-bold text-purple-900">
+                {formatAmount(budgetPerPerson)}
+                <div className="text-xs text-purple-600 mt-1">
+                  Total Group: {formatAmount(totalGroupBudget)}
+                </div>
+              </div>
             </div>
             <div className="text-center p-3 sm:p-4 bg-green-50 rounded-lg">
               <UserCheck className="h-4 w-4 sm:h-6 sm:w-6 text-green-600 mx-auto mb-2" />
@@ -417,7 +423,7 @@ export const GroupTripManager: React.FC<GroupTripManagerProps> = ({
                 </div>
                 <div className="text-right">
                   <div className="text-xs sm:text-sm font-medium text-gray-500">
-                    {formatAmount(amountPerPerson)}
+                    {formatAmount(actualTargetPerSlot)}
                   </div>
                   <div className="text-xs text-gray-400">target</div>
                 </div>
