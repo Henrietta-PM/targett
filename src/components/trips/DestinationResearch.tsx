@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Plane, MapPin, DollarSign, Users, Calendar, Star, TrendingUp, Info } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
+import { supabase } from '../../lib/supabase'
 import { GeminiTravelSearch } from '../../lib/geminiTravelSearch'
 
 interface DestinationData {
@@ -88,26 +89,23 @@ export const DestinationResearch: React.FC<DestinationResearchProps> = ({
     setLoading(true)
     
     try {
-      // Use Gemini API directly for real-time data
-      const { data, error } = await supabase.functions.invoke('travel-ai-search', {
-        body: {
-          destination,
-          origin: currentCountry,
-          travelDate,
-          duration,
-          searchType: 'comprehensive'
-        }
+      // Use GeminiTravelSearch for real-time data
+      const result = await GeminiTravelSearch.searchTravelData(destination, {
+        origin: currentCountry,
+        travelDate,
+        duration,
+        searchType: 'comprehensive'
       })
       
-      if (!error && data?.success && data?.data) {
-        const convertedData = await convertAIDataToDestinationData(data.data, destination, currentCountry, travelDate, duration)
+      if (result.success && result.data) {
+        const convertedData = await convertAIDataToDestinationData(result.data, destination, currentCountry, travelDate, duration)
         setDestinationData(convertedData)
         onBudgetCalculated(convertedData)
       } else {
-        throw new Error('Gemini API failed')
+        throw new Error('GeminiTravelSearch failed')
       }
     } catch (error) {
-      console.error('Failed to fetch AI travel data, using fallback:', error)
+      console.error('Failed to fetch GeminiTravelSearch data, using fallback:', error)
       // Fallback to existing calculation method
       const fallbackData = await calculateDestinationBudget(destination, currentCountry, travelDate, duration)
       setDestinationData(fallbackData)
