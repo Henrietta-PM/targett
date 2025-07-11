@@ -22,7 +22,7 @@ serve(async (req) => {
   try {
     const { destination, origin, travelDate, duration, searchType }: TravelSearchRequest = await req.json()
     
-    const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY') || 'AIzaSyBkZ8Q9X2mF7vN3pL1wR4tY6uI8oP5sA2c'
+    const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY') || 'AIzaSyBeVoIjvpM_KRizUBMZuYrlOLcYmKwAwdo'
     if (!GEMINI_API_KEY) {
       throw new Error('GEMINI_API_KEY environment variable not configured')
     }
