@@ -10,7 +10,7 @@ export const useAuth = () => {
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null)
-      setLoading(false)
+      setLoading(false)  
     })
 
     // Listen for auth changes

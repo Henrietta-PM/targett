@@ -22,12 +22,13 @@ export class GeminiTravelSearch {
         body: params
       })
 
+      console.log("DATA", params)
       if (error) {
         console.error('Travel AI search error:', error)
         return {
           success: false,
           error: error.message,
-          fallback: this.getFallbackData(params.searchType)
+
         }
       }
 
