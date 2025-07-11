@@ -22,8 +22,13 @@ serve(async (req) => {
   try {
     const { destination, origin, travelDate, duration, searchType }: TravelSearchRequest = await req.json()
     
-    // Use the API key from environment or fallback
-    const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY') || 'AIzaSyBeVoIjvpM_KRizUBMZuYrlOLcYmKwAwdo'
+    // Use Supabase secrets for the API key
+    const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY')
+    
+    if (!GEMINI_API_KEY) {
+      console.error('GEMINI_API_KEY not found in Supabase secrets')
+      throw new Error('GEMINI_API_KEY environment variable not configured')
+    }
     
     console.log(`Processing ${searchType} search for ${destination} from ${origin}`)
 
@@ -54,6 +59,14 @@ serve(async (req) => {
           {
             category: "HARM_CATEGORY_HATE_SPEECH",
             threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          },
+          {
+            category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          },
+          {
+            category: "HARM_CATEGORY_DANGEROUS_CONTENT",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
           }
         ]
       }),
@@ -61,6 +74,8 @@ serve(async (req) => {
 
     if (!response.ok) {
       console.error(`Gemini API error: ${response.status} - ${response.statusText}`)
+      const errorText = await response.text()
+      console.error('Gemini API error details:', errorText)
       throw new Error(`Gemini API error: ${response.status}`)
     }
 
@@ -68,6 +83,7 @@ serve(async (req) => {
     const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text
 
     if (!generatedText) {
+      console.error('No response from Gemini API:', data)
       throw new Error('No response from Gemini API')
     }
 
@@ -141,6 +157,7 @@ function generatePrompt(searchType: string, destination: string, origin: string,
       return `Find current flight prices from ${origin} to ${destination}${dateInfo}. 
       Search real data from Skyscanner, Google Flights, Kayak, and major airlines.
       Include economy, business, and first class prices in USD.
+      Consider seasonal pricing and current market rates.
       
       Return ONLY valid JSON in this exact format:
       {
@@ -156,6 +173,7 @@ function generatePrompt(searchType: string, destination: string, origin: string,
       return `Find current visa requirements and costs for travelers from ${origin} to ${destination}.
       Check official embassy websites and visa service providers.
       Include processing times and requirements.
+      Consider different visa types (tourist, business, transit).
       
       Return ONLY valid JSON in this exact format:
       {
@@ -171,6 +189,7 @@ function generatePrompt(searchType: string, destination: string, origin: string,
       return `Find current accommodation prices in ${destination}${dateInfo}${durationInfo}.
       Search Booking.com, Hotels.com, Airbnb for budget, mid-range, and luxury options.
       Prices should be per night in USD.
+      Consider location, amenities, and seasonal pricing.
       
       Return ONLY valid JSON in this exact format:
       {
@@ -184,15 +203,16 @@ function generatePrompt(searchType: string, destination: string, origin: string,
       
     case 'activities':
       return `Find popular tourist activities and attractions in ${destination} with current prices.
-      Search TripAdvisor, Viator, GetYourGuide for top 6 activities.
-      Include descriptions, prices in USD, and booking information.
+      Search TripAdvisor, Viator, GetYourGuide for top 8-10 activities.
+      Include descriptions, prices in USD, duration, and booking information.
+      Mix free and paid activities across different categories.
       
       Return ONLY valid JSON in this exact format:
       {
         "activities": [
           {
             "name": "City Tour",
-            "description": "Guided city exploration",
+            "description": "Guided city exploration with local guide",
             "price": 25,
             "currency": "USD",
             "duration": 3,
@@ -206,14 +226,16 @@ function generatePrompt(searchType: string, destination: string, origin: string,
     case 'itinerary':
       return `Create a detailed ${duration || 7}-day itinerary for ${destination}.
       Include top attractions, activities, estimated costs, duration, and timing.
-      Mix free and paid activities across different categories.
+      Mix free and paid activities across different categories (sightseeing, food, adventure, culture, shopping, nightlife).
+      Consider optimal timing for each activity (morning, afternoon, evening, full-day).
+      Include realistic travel times between locations.
       
       Return ONLY valid JSON in this exact format:
       {
         "activities": [
           {
             "name": "Museum Visit",
-            "description": "Explore local history",
+            "description": "Explore local history and culture",
             "duration": 3,
             "price": 15,
             "category": "culture",
@@ -227,8 +249,9 @@ function generatePrompt(searchType: string, destination: string, origin: string,
       
     case 'comprehensive':
       return `Provide comprehensive travel cost breakdown for a trip from ${origin} to ${destination}${dateInfo}${durationInfo}.
-      Include flights, visa, accommodation, daily expenses, insurance.
+      Include flights, visa, accommodation, daily expenses, insurance, and activities.
       Use current real data from travel websites and official sources.
+      Consider seasonal variations and current market rates.
       
       Return ONLY valid JSON in this exact format:
       {
@@ -237,41 +260,64 @@ function generatePrompt(searchType: string, destination: string, origin: string,
         "accommodation": {"budget": 30, "midRange": 80, "luxury": 200},
         "dailyExpenses": {"budget": 25, "midRange": 60, "luxury": 150},
         "insurance": 25,
+        "activities": {"budget": 20, "midRange": 50, "luxury": 100},
         "currency": "USD",
         "source": "Multiple travel sites"
       }`
       
     default:
-      return `Provide general travel information for ${destination} from ${origin}.`
+      return `Provide general travel information for ${destination} from ${origin}.
+      Include basic costs, requirements, and recommendations.`
   }
 }
 
 function getFallbackData(searchType: string, destination: string, origin: string) {
+  const destinationMultipliers: { [key: string]: number } = {
+    'london': 1.3,
+    'paris': 1.2,
+    'dubai': 1.1,
+    'tokyo': 1.4,
+    'new york': 1.5,
+    'sydney': 1.6,
+    'singapore': 1.2,
+    'bangkok': 0.7,
+    'mumbai': 0.6,
+    'cairo': 0.8
+  }
+  
+  const destKey = destination.toLowerCase()
+  const multiplier = Object.keys(destinationMultipliers).find(key => 
+    destKey.includes(key)
+  ) ? destinationMultipliers[Object.keys(destinationMultipliers).find(key => destKey.includes(key))!] : 1.0
+  
   switch (searchType) {
     case 'flights':
       return {
-        economy: 500,
-        business: 1200,
-        firstClass: 2500,
+        economy: Math.round(500 * multiplier),
+        business: Math.round(1200 * multiplier),
+        firstClass: Math.round(2500 * multiplier),
         currency: 'USD',
         source: 'Fallback data'
       }
       
     case 'visa':
+      const visaRequired = !['dubai', 'thailand', 'singapore'].some(country => 
+        destination.toLowerCase().includes(country)
+      )
       return {
-        required: true,
-        cost: 50,
+        required: visaRequired,
+        cost: visaRequired ? Math.round(50 * multiplier) : 0,
         currency: 'USD',
-        processingDays: 7,
-        requirements: ['Valid passport', 'Application form', 'Photos'],
+        processingDays: visaRequired ? 7 : 0,
+        requirements: visaRequired ? ['Valid passport', 'Application form', 'Photos'] : [],
         source: 'Fallback data'
       }
       
     case 'accommodation':
       return {
-        budget: 30,
-        midRange: 80,
-        luxury: 200,
+        budget: Math.round(30 * multiplier),
+        midRange: Math.round(80 * multiplier),
+        luxury: Math.round(200 * multiplier),
         currency: 'USD',
         perNight: true,
         source: 'Fallback data'
@@ -282,8 +328,8 @@ function getFallbackData(searchType: string, destination: string, origin: string
         activities: [
           {
             name: 'City Walking Tour',
-            description: 'Explore the city highlights',
-            price: 25,
+            description: 'Explore the city highlights with a local guide',
+            price: Math.round(25 * multiplier),
             currency: 'USD',
             duration: 3,
             category: 'sightseeing',
@@ -292,12 +338,32 @@ function getFallbackData(searchType: string, destination: string, origin: string
           },
           {
             name: 'Local Food Experience',
-            description: 'Taste authentic local cuisine',
-            price: 45,
+            description: 'Taste authentic local cuisine and specialties',
+            price: Math.round(45 * multiplier),
             currency: 'USD',
             duration: 2,
             category: 'food',
             rating: 4.5,
+            bookingUrl: 'https://www.viator.com/'
+          },
+          {
+            name: 'Cultural Museum Visit',
+            description: 'Learn about local history and culture',
+            price: Math.round(15 * multiplier),
+            currency: 'USD',
+            duration: 2,
+            category: 'culture',
+            rating: 4.2,
+            bookingUrl: 'https://www.viator.com/'
+          },
+          {
+            name: 'Scenic Viewpoint',
+            description: 'Best panoramic views of the city',
+            price: Math.round(10 * multiplier),
+            currency: 'USD',
+            duration: 1,
+            category: 'sightseeing',
+            rating: 4.3,
             bookingUrl: 'https://www.viator.com/'
           }
         ]
@@ -308,9 +374,9 @@ function getFallbackData(searchType: string, destination: string, origin: string
         activities: [
           {
             name: 'Morning City Tour',
-            description: 'Start your day exploring the city',
+            description: 'Start your day exploring the city center',
             duration: 3,
-            price: 25,
+            price: Math.round(25 * multiplier),
             category: 'sightseeing',
             timeOfDay: 'morning',
             rating: 4.0,
@@ -321,11 +387,22 @@ function getFallbackData(searchType: string, destination: string, origin: string
             name: 'Afternoon Museum Visit',
             description: 'Learn about local culture and history',
             duration: 2,
-            price: 15,
+            price: Math.round(15 * multiplier),
             category: 'culture',
             timeOfDay: 'afternoon',
             rating: 4.2,
             location: 'Museum District',
+            bookingUrl: 'https://www.viator.com/'
+          },
+          {
+            name: 'Evening Food Tour',
+            description: 'Taste local cuisine and nightlife',
+            duration: 3,
+            price: Math.round(45 * multiplier),
+            category: 'food',
+            timeOfDay: 'evening',
+            rating: 4.5,
+            location: 'Food District',
             bookingUrl: 'https://www.viator.com/'
           }
         ]
@@ -333,11 +410,26 @@ function getFallbackData(searchType: string, destination: string, origin: string
       
     default:
       return {
-        flights: { economy: 500, business: 1200, firstClass: 2500 },
-        visa: { required: true, cost: 50 },
-        accommodation: { budget: 30, midRange: 80, luxury: 200 },
-        dailyExpenses: { budget: 25, midRange: 60, luxury: 150 },
-        insurance: 25,
+        flights: { 
+          economy: Math.round(500 * multiplier), 
+          business: Math.round(1200 * multiplier), 
+          firstClass: Math.round(2500 * multiplier) 
+        },
+        visa: { 
+          required: true, 
+          cost: Math.round(50 * multiplier) 
+        },
+        accommodation: { 
+          budget: Math.round(30 * multiplier), 
+          midRange: Math.round(80 * multiplier), 
+          luxury: Math.round(200 * multiplier) 
+        },
+        dailyExpenses: { 
+          budget: Math.round(25 * multiplier), 
+          midRange: Math.round(60 * multiplier), 
+          luxury: Math.round(150 * multiplier) 
+        },
+        insurance: Math.round(25 * multiplier),
         currency: 'USD',
         source: 'Fallback data'
       }
