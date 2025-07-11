@@ -210,10 +210,9 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="w-full max-w-6xl max-h-[90vh] flex flex-col"
+            className="w-full max-w-6xl max-h-[90vh] flex flex-col bg-white rounded-xl shadow-xl"
           >
-            <Card>
-              <CardHeader className="flex-shrink-0">
+              <CardHeader className="flex-shrink-0 bg-white rounded-t-xl border-b border-gray-200 sticky top-0 z-10">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <h2 className="text-xl sm:text-2xl font-bold text-gray-900 flex items-center gap-2">
@@ -266,7 +265,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                 </div>
               </CardHeader>
 
-              <CardContent className="flex-1 overflow-y-auto space-y-6 sm:space-y-8">
+              <CardContent className="flex-1 overflow-y-auto space-y-6 sm:space-y-8 p-6">
                 {activeTab === 'overview' && (
                   <>
                     {/* Progress Section */}
@@ -615,7 +614,6 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                   </div>
                 )}
               </CardContent>
-            </Card>
           </motion.div>
         </div>
       )}

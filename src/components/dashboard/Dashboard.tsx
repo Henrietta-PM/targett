@@ -341,7 +341,7 @@ export const Dashboard: React.FC = () => {
                   <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-gradient-to-b from-purple-500 to-blue-500 opacity-30"></div>
                   
                   {/* Trip Cards in Vertical Flow */}
-                  <div className="space-y-8">
+                  <div className="space-y-8 max-h-[70vh] overflow-y-auto pr-4">
                     {trips.map((trip, index) => (
                       <motion.div
                         key={trip.id}
