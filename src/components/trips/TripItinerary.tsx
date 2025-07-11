@@ -32,13 +32,21 @@ interface DayPlan {
 interface TripItineraryProps {
   trip: Trip
   currency?: string
-  onActivitySelect: (activityName: string, cost: number) => void
+  onActivitySelect: (activity: any, isSelected: boolean) => void
+  isPlanning?: boolean
+  selectedActivities?: any[]
 }
 
-export const TripItinerary: React.FC<TripItineraryProps> = ({ trip, currency = 'NGN', onActivitySelect }) => {
+export const TripItinerary: React.FC<TripItineraryProps> = ({ 
+  trip, 
+  currency = 'NGN', 
+  onActivitySelect, 
+  isPlanning = false,
+  selectedActivities = []
+}) => {
   const [itinerary, setItinerary] = useState<DayPlan[]>([])
   const [loading, setLoading] = useState(true)
-  const [selectedActivities, setSelectedActivities] = useState<Set<string>>(new Set())
+  const [localSelectedActivities, setLocalSelectedActivities] = useState<Set<string>>(new Set())
   const [totalItineraryCost, setTotalItineraryCost] = useState(0)
 
   const getCurrencySymbol = (curr: string) => {
@@ -63,6 +71,15 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({ trip, currency = '
   useEffect(() => {
     generateItinerary()
   }, [trip])
+  
+  useEffect(() => {
+    if (isPlanning) {
+      const selectedIds = new Set(selectedActivities.map(a => a.id))
+      setLocalSelectedActivities(selectedIds)
+      const totalCost = selectedActivities.reduce((sum, activity) => sum + activity.cost, 0)
+      setTotalItineraryCost(totalCost)
+    }
+  }, [selectedActivities, isPlanning])
 
   const generateItinerary = async () => {
     setLoading(true)
@@ -418,19 +435,28 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({ trip, currency = '
   }
 
   const handleActivityToggle = (activity: Activity) => {
-    const newSelected = new Set(selectedActivities)
+    const newSelected = new Set(localSelectedActivities)
+    const isCurrentlySelected = newSelected.has(activity.id)
     
-    if (newSelected.has(activity.id)) {
+    if (isCurrentlySelected) {
       newSelected.delete(activity.id)
       setTotalItineraryCost(prev => prev - activity.cost)
-      toast.success(`Removed ${activity.name} from your budget`)
+      if (isPlanning) {
+        onActivitySelect(activity, false)
+      } else {
+        toast.success(`Removed ${activity.name} from your budget`)
+      }
     } else {
       newSelected.add(activity.id)
       setTotalItineraryCost(prev => prev + activity.cost)
-      onActivitySelect(activity.name, activity.cost)
+      if (isPlanning) {
+        onActivitySelect(activity, true)
+      } else {
+        toast.success(`Added ${activity.name} to your budget`)
+      }
     }
     
-    setSelectedActivities(newSelected)
+    setLocalSelectedActivities(newSelected)
   }
 
   const getCategoryIcon = (category: string) => {
@@ -474,7 +500,8 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({ trip, currency = '
   return (
     <div className="space-y-6">
       {/* Itinerary Summary */}
-      <Card>
+      {!isPlanning && (
+        <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
@@ -521,6 +548,20 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({ trip, currency = '
           </div>
         </CardContent>
       </Card>
+      )}
+      
+      {isPlanning && (
+        <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 mb-6">
+          <h4 className="font-medium text-blue-900 mb-2">💡 Activity Planning</h4>
+          <p className="text-sm text-blue-800 mb-3">
+            Select activities you want to include in your trip budget. Selected activities will be added to your trip's activities tab.
+          </p>
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-blue-800">Selected: {selectedActivities.length} activities</span>
+            <span className="font-semibold text-blue-900">{formatAmount(totalItineraryCost)}</span>
+          </div>
+        </div>
+      )}
 
       {/* Day-by-Day Itinerary */}
       <div className="space-y-6">
@@ -563,7 +604,7 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({ trip, currency = '
                       <motion.div
                         key={activity.id}
                         className={`p-4 rounded-lg border-2 transition-all cursor-pointer ${
-                          isSelected 
+                          localSelectedActivities.has(activity.id)
                             ? 'border-purple-500 bg-purple-50' 
                             : 'border-gray-200 hover:border-purple-300'
                         }`}
@@ -584,11 +625,11 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({ trip, currency = '
                                   {formatAmount(activity.cost)}
                                 </span>
                                 <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
-                                  isSelected 
+                                  localSelectedActivities.has(activity.id)
                                     ? 'bg-purple-500 border-purple-500 text-white' 
                                     : 'border-gray-300'
                                 }`}>
-                                  {isSelected && <Check className="h-3 w-3" />}
+                                  {localSelectedActivities.has(activity.id) && <Check className="h-3 w-3" />}
                                 </div>
                               </div>
                             </div>
@@ -636,7 +677,7 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({ trip, currency = '
       </div>
 
       {/* Budget Summary */}
-      {selectedActivities.size > 0 && (
+      {localSelectedActivities.size > 0 && !isPlanning && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -647,7 +688,7 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({ trip, currency = '
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="font-semibold">Selected Activities Budget</h4>
-                  <p className="text-sm opacity-90">{selectedActivities.size} activities selected</p>
+                  <p className="text-sm opacity-90">{localSelectedActivities.size} activities selected</p>
                 </div>
                 <div className="text-right">
                   <div className="text-2xl font-bold">{formatAmount(totalItineraryCost)}</div>

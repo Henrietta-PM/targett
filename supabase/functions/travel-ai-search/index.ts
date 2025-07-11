@@ -22,19 +22,41 @@ serve(async (req) => {
   try {
     const { destination, origin, travelDate, duration, searchType }: TravelSearchRequest = await req.json()
     
-    // Use Supabase secrets for the API key
+    // Get API key from Supabase secrets
     const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY')
     
     if (!GEMINI_API_KEY) {
-      console.error('GEMINI_API_KEY not found in Supabase secrets')
-      throw new Error('GEMINI_API_KEY environment variable not configured')
+      console.error('GEMINI_API_KEY not found in Supabase secrets. Please set it using: supabase secrets set GEMINI_API_KEY=your_key_here')
+      
+      // Return fallback data instead of throwing error
+      const fallbackData = getFallbackData(searchType, destination, origin)
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: fallbackData,
+          source: 'fallback',
+          message: 'Using fallback data - Gemini API key not configured',
+          searchType,
+          destination,
+          origin,
+          timestamp: new Date().toISOString()
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 200,
+        },
+      )
     }
     
     console.log(`Processing ${searchType} search for ${destination} from ${origin}`)
+    console.log('Using Gemini API key:', GEMINI_API_KEY ? 'Key found' : 'Key missing')
 
     let prompt = generatePrompt(searchType, destination, origin, travelDate, duration)
 
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${GEMINI_API_KEY}`, {
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${GEMINI_API_KEY}`
+    console.log('Making request to Gemini API...')
+    
+    const response = await fetch(geminiUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -116,6 +138,7 @@ serve(async (req) => {
       JSON.stringify({
         success: true,
         data: parsedData,
+        source: 'gemini',
         searchType,
         destination,
         origin,
@@ -138,6 +161,7 @@ serve(async (req) => {
         success: false, 
         error: error.message,
         fallback: fallbackData,
+        source: 'fallback',
         timestamp: new Date().toISOString()
       }),
       {

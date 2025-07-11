@@ -6,6 +6,7 @@ import { Button } from '../ui/Button'
 import { SuggestiveDropdown } from '../ui/SuggestiveDropdown'
 import { DestinationResearch } from './DestinationResearch'
 import { GuidedTourSearch } from './GuidedTourSearch'
+import { TripItinerary } from './TripItinerary'
 import { useTrips } from '../../hooks/useTrips'
 import toast from 'react-hot-toast'
 
@@ -72,6 +73,8 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
   const [selectedCurrency, setSelectedCurrency] = useState(currency)
   const [selectedTour, setSelectedTour] = useState<any>(null)
   const [destinationData, setDestinationData] = useState<any>(null)
+  const [selectedActivities, setSelectedActivities] = useState<any[]>([])
+  const [activitiesBudget, setActivitiesBudget] = useState(0)
 
   const { createTrip } = useTrips()
 
@@ -175,7 +178,8 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
         category: finalDestination,
         target_date: targetDate,
         auto_save_amount: autoSaveAmount ? parseFloat(autoSaveAmount) : null,
-        auto_save_frequency: autoSaveAmount ? autoSaveFrequency : null
+        auto_save_frequency: autoSaveAmount ? autoSaveFrequency : null,
+        selected_activities: selectedActivities
       }
 
       await createTrip(tripData)
@@ -193,10 +197,28 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
   const handleDestinationResearchComplete = (data: any) => {
     setDestinationData(data)
     if (goalType !== 'agency') {
-      setTargetAmount(data.estimatedTotal.midRange.toString())
+      const baseAmount = data.estimatedTotal.midRange
+      const totalWithActivities = baseAmount + activitiesBudget
+      setTargetAmount(totalWithActivities.toString())
     }
   }
 
+  const handleActivitySelect = (activity: any, isSelected: boolean) => {
+    if (isSelected) {
+      setSelectedActivities(prev => [...prev, activity])
+      setActivitiesBudget(prev => prev + activity.cost)
+    } else {
+      setSelectedActivities(prev => prev.filter(a => a.id !== activity.id))
+      setActivitiesBudget(prev => prev - activity.cost)
+    }
+    
+    // Update target amount with activities budget
+    if (destinationData && goalType !== 'agency') {
+      const baseAmount = destinationData.estimatedTotal.midRange
+      const newTotal = baseAmount + (isSelected ? activitiesBudget + activity.cost : activitiesBudget - activity.cost)
+      setTargetAmount(newTotal.toString())
+    }
+  }
   const savingsPlan = calculateSavingsPlan()
 
   return (
@@ -444,6 +466,38 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
                         />
                       </div>
                     )}
+                    
+                    {/* Trip Itinerary for Activity Selection */}
+                    {currentCountry && destination && targetDate && duration && (
+                      <div className="mt-6">
+                        <h4 className="text-lg font-semibold mb-4">Plan Your Activities</h4>
+                        <p className="text-gray-600 mb-4 text-sm">
+                          Select activities you'd like to include in your trip budget. These will appear in your activities tab after creating the trip.
+                        </p>
+                        <TripItinerary
+                          trip={{
+                            id: 'temp',
+                            user_id: 'temp',
+                            title: `${destination} Trip`,
+                            description: '',
+                            target_amount: parseFloat(targetAmount) || 0,
+                            current_amount: 0,
+                            goal_type: goalType as any,
+                            category: destination === 'Other' ? customDestination : destination,
+                            target_date: targetDate,
+                            status: 'active',
+                            auto_save_amount: null,
+                            auto_save_frequency: null,
+                            created_at: new Date().toISOString(),
+                            updated_at: new Date().toISOString()
+                          }}
+                          currency={selectedCurrency}
+                          onActivitySelect={handleActivitySelect}
+                          isPlanning={true}
+                          selectedActivities={selectedActivities}
+                        />
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -634,6 +688,12 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
                               }
                             </span>
                           </div>
+                          {selectedActivities.length > 0 && (
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Selected Activities:</span>
+                              <span className="font-medium">{selectedActivities.length} activities ({formatAmount(activitiesBudget)})</span>
+                            </div>
+                          )}
                           {autoSaveAmount && (
                             <div className="flex justify-between">
                               <span className="text-gray-600">Auto-save Plan:</span>

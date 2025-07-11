@@ -572,46 +572,17 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                 )}
 
                 {activeTab === 'activities' && (
-                  <div className="space-y-6">
-                    <Card>
-                      <CardHeader>
-                        <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                          <Camera className="h-5 w-5 text-purple-600" />
-                          Popular Activities in {trip.category}
-                        </h3>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {getPopularActivities(trip.category).map((activity, index) => (
-                            <div key={index} className="border border-gray-200 rounded-lg hover:border-purple-300 transition-colors overflow-hidden">
-                              <div 
-                                className="h-32 bg-cover bg-center"
-                                style={{ backgroundImage: `url(${activity.image})` }}
-                              >
-                                <div className="h-full bg-black/40 flex items-end p-3">
-                                  <h4 className="font-medium text-white">{activity.name}</h4>
-                                </div>
-                              </div>
-                              <div className="p-4">
-                                <p className="text-sm text-gray-600 mb-3">{activity.description}</p>
-                                <div className="flex justify-between items-center">
-                                  <span className="text-sm font-semibold text-purple-600">{formatAmount(activity.price)}</span>
-                                  <a
-                                    href={activity.bookingUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"
-                                  >
-                                    Book Now <ExternalLink className="h-3 w-3" />
-                                  </a>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </div>
+                  <TripItinerary 
+                    trip={trip} 
+                    currency={currency}
+                    onActivitySelect={(activity, isSelected) => {
+                      if (isSelected) {
+                        toast.success(`Added ${activity.name} to your activities`)
+                      } else {
+                        toast.success(`Removed ${activity.name} from your activities`)
+                      }
+                    }}
+                  />
                 )}
               </CardContent>
           </motion.div>

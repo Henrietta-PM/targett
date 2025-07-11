@@ -336,12 +336,111 @@ export const Dashboard: React.FC = () => {
                   </Card>
                 </motion.div>
               ) : (
-                <div className="relative max-w-2xl mx-auto">
-                  {/* Journey Path */}
-                  <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-gradient-to-b from-purple-500 to-blue-500 opacity-30"></div>
+                <div className="w-full">
+                  {/* Desktop Snake Flow */}
+                  <div className="hidden lg:block">
+                    <div className="relative">
+                      {/* SVG Path for Snake Flow */}
+                      <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 0 }}>
+                        <defs>
+                          <linearGradient id="pathGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stopColor="#8b5cf6" />
+                            <stop offset="100%" stopColor="#3b82f6" />
+                          </linearGradient>
+                        </defs>
+                        {trips.map((_, index) => {
+                          const row = Math.floor(index / 3)
+                          const col = index % 3
+                          const isEvenRow = row % 2 === 0
+                          const actualCol = isEvenRow ? col : 2 - col
+                          
+                          const x = actualCol * 33.33 + 16.665 // Center of each column
+                          const y = row * 400 + 200 // Center of each row
+                          
+                          if (index < trips.length - 1) {
+                            const nextIndex = index + 1
+                            const nextRow = Math.floor(nextIndex / 3)
+                            const nextCol = nextIndex % 3
+                            const nextIsEvenRow = nextRow % 2 === 0
+                            const nextActualCol = nextIsEvenRow ? nextCol : 2 - nextCol
+                            
+                            const nextX = nextActualCol * 33.33 + 16.665
+                            const nextY = nextRow * 400 + 200
+                            
+                            return (
+                              <path
+                                key={`path-${index}`}
+                                d={`M ${x}% ${y}px L ${nextX}% ${nextY}px`}
+                                stroke="url(#pathGradient)"
+                                strokeWidth="3"
+                                strokeDasharray="5,5"
+                                fill="none"
+                                opacity="0.6"
+                              />
+                            )
+                          }
+                          return null
+                        })}
+                      </svg>
+                      
+                      {/* Trip Cards Grid */}
+                      <div className="grid grid-cols-3 gap-8" style={{ position: 'relative', zIndex: 1 }}>
+                        {trips.map((trip, index) => {
+                          const row = Math.floor(index / 3)
+                          const col = index % 3
+                          const isEvenRow = row % 2 === 0
+                          const order = isEvenRow ? col : 2 - col
+                          
+                          return (
+                            <motion.div
+                              key={trip.id}
+                              className="relative group"
+                              style={{ order }}
+                              initial={{ opacity: 0, y: 20 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: 0.5, delay: index * 0.1 }}
+                            >
+                              {/* Journey Pin */}
+                              <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 w-8 h-8 bg-gradient-to-r from-purple-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold text-sm z-20 shadow-lg border-2 border-white">
+                                {index + 1}
+                              </div>
+                              
+                              <div className="mt-4">
+                                <TripCard
+                                  trip={trip}
+                                  onViewDetails={handleViewDetails}
+                                  onAddFunds={() => handleAddFunds(trip)}
+                                  currency={currency}
+                                />
+                                
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    handleDeleteTrip(trip.id)
+                                  }}
+                                  disabled={deletingTripId === trip.id}
+                                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full shadow-lg"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            </motion.div>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  </div>
                   
-                  {/* Trip Cards in Vertical Flow */}
-                  <div className="space-y-8 max-h-[70vh] overflow-y-auto pr-4">
+                  {/* Mobile/Tablet Vertical Flow */}
+                  <div className="lg:hidden">
+                    <div className="relative max-w-2xl mx-auto">
+                      {/* Journey Path */}
+                      <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-gradient-to-b from-purple-500 to-blue-500 opacity-30"></div>
+                      
+                      {/* Trip Cards in Vertical Flow */}
+                      <div className="space-y-8">
                     {trips.map((trip, index) => (
                       <motion.div
                         key={trip.id}
@@ -385,6 +484,8 @@ export const Dashboard: React.FC = () => {
                         </div>
                       </motion.div>
                     ))}
+                  </div>
+                    </div>
                   </div>
                 </div>
               )}
