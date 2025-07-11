@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Plane, MapPin, Camera } from 'lucide-react'
+import { Plane, MapPin, Camera, ArrowRight, Check, Star, Users, DollarSign, Calendar, Shield, Zap, Globe } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { useAuth } from '../../hooks/useAuth'
@@ -16,6 +16,7 @@ export const AuthForm: React.FC = () => {
   const [agencyLicense, setAgencyLicense] = useState('')
   const [agencyDescription, setAgencyDescription] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showAuthForm, setShowAuthForm] = useState(false)
   const { signIn, signUp } = useAuth()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -70,72 +71,26 @@ export const AuthForm: React.FC = () => {
     }
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-violet-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-6xl grid lg:grid-cols-2 gap-8 items-center">
-        {/* Hero Section */}
+  if (showAuthForm) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-4">
         <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-center lg:text-left"
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="w-full max-w-md"
         >
-          <div className="mb-8">
-            <h1 className="text-5xl font-bold text-gray-900 mb-4">
-              Turn Your
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-violet-600"> Dream Trips </span>
-              Into Reality
-            </h1>
-            <p className="text-xl text-gray-600 mb-8">
-              Smart savings plans that make your travel dreams achievable. 
-              Set goals, track progress, and watch your adventures come to life.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-3 gap-6 mb-8">
-            <div className="text-center">
-              <div className="w-16 h-16 bg-gradient-to-r from-purple-500 to-violet-600 rounded-full flex items-center justify-center mx-auto mb-3">
-                <MapPin className="h-8 w-8 text-white" />
+          <Card className="shadow-2xl border-0">
+            <CardHeader className="text-center pb-2">
+              <div className="flex items-center justify-center gap-2 mb-4">
+                <div className="w-10 h-10 bg-black rounded-xl flex items-center justify-center">
+                  <Plane className="h-5 w-5 text-white" />
+                </div>
+                <span className="text-2xl font-bold text-black">Targett</span>
               </div>
-              <h3 className="font-semibold text-gray-900">Plan</h3>
-              <p className="text-sm text-gray-600">Choose your destination</p>
-            </div>
-            <div className="text-center">
-              <div className="w-16 h-16 bg-gradient-to-r from-violet-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-3">
-                <Plane className="h-8 w-8 text-white" />
-              </div>
-              <h3 className="font-semibold text-gray-900">Save</h3>
-              <p className="text-sm text-gray-600">Reach your goal</p>
-            </div>
-            <div className="text-center">
-              <div className="w-16 h-16 bg-gradient-to-r from-purple-600 to-violet-500 rounded-full flex items-center justify-center mx-auto mb-3">
-                <Camera className="h-8 w-8 text-white" />
-              </div>
-              <h3 className="font-semibold text-gray-900">Travel</h3>
-              <p className="text-sm text-gray-600">Make memories</p>
-            </div>
-          </div>
-
-          <div className="bg-white/50 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-gray-600">Join 10,000+ travelers who've saved</span>
-              <span className="font-bold text-purple-600">$2.5M+ for trips</span>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Auth Form */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-        >
-          <Card className="w-full max-w-md mx-auto">
-            <CardHeader>
-              <h2 className="text-2xl font-bold text-center text-gray-900">
+              <h2 className="text-2xl font-bold text-gray-900">
                 {isSignUp ? 'Start Your Journey' : 'Welcome Back'}
               </h2>
-              <p className="text-center text-gray-600 mt-2">
+              <p className="text-gray-600 mt-2">
                 {isSignUp ? 'Create your account to start saving for trips' : 'Continue planning your next adventure'}
               </p>
             </CardHeader>
@@ -152,7 +107,7 @@ export const AuthForm: React.FC = () => {
                         onClick={() => setUserType('traveler')}
                         className={`p-3 rounded-lg border-2 transition-all text-left ${
                           userType === 'traveler'
-                            ? 'border-purple-500 bg-purple-50'
+                            ? 'border-black bg-gray-50'
                             : 'border-gray-200 hover:border-gray-300'
                         }`}
                       >
@@ -164,7 +119,7 @@ export const AuthForm: React.FC = () => {
                         onClick={() => setUserType('agency')}
                         className={`p-3 rounded-lg border-2 transition-all text-left ${
                           userType === 'agency'
-                            ? 'border-purple-500 bg-purple-50'
+                            ? 'border-black bg-gray-50'
                             : 'border-gray-200 hover:border-gray-300'
                         }`}
                       >
@@ -184,7 +139,7 @@ export const AuthForm: React.FC = () => {
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
                       placeholder={userType === 'agency' ? 'Enter contact person name' : 'Enter your full name'}
                       required
                     />
@@ -201,7 +156,7 @@ export const AuthForm: React.FC = () => {
                         type="text"
                         value={agencyName}
                         onChange={(e) => setAgencyName(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
                         placeholder="Enter your agency name"
                         required
                       />
@@ -215,7 +170,7 @@ export const AuthForm: React.FC = () => {
                         type="text"
                         value={agencyLicense}
                         onChange={(e) => setAgencyLicense(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
                         placeholder="Enter your travel license number"
                         required
                       />
@@ -228,7 +183,7 @@ export const AuthForm: React.FC = () => {
                       <textarea
                         value={agencyDescription}
                         onChange={(e) => setAgencyDescription(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
                         rows={3}
                         placeholder="Describe your agency and services"
                         required
@@ -245,7 +200,7 @@ export const AuthForm: React.FC = () => {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
                     placeholder="Enter your email"
                     required
                   />
@@ -259,7 +214,7 @@ export const AuthForm: React.FC = () => {
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
                     placeholder="Enter your password"
                     required
                   />
@@ -267,7 +222,7 @@ export const AuthForm: React.FC = () => {
 
                 <Button
                   type="submit"
-                  className="w-full"
+                  className="w-full bg-black hover:bg-gray-800 text-white"
                   size="lg"
                   isLoading={loading}
                 >
@@ -281,9 +236,18 @@ export const AuthForm: React.FC = () => {
               <div className="mt-6 text-center">
                 <button
                   onClick={() => setIsSignUp(!isSignUp)}
-                  className="text-purple-600 hover:text-purple-700 font-medium"
+                  className="text-black hover:text-gray-700 font-medium"
                 >
                   {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
+                </button>
+              </div>
+              
+              <div className="mt-4 text-center">
+                <button
+                  onClick={() => setShowAuthForm(false)}
+                  className="text-gray-500 hover:text-gray-700 text-sm"
+                >
+                  ← Back to homepage
                 </button>
               </div>
               
@@ -299,6 +263,395 @@ export const AuthForm: React.FC = () => {
           </Card>
         </motion.div>
       </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-white">
+      {/* Navigation */}
+      <nav className="fixed top-0 w-full bg-white/80 backdrop-blur-md border-b border-gray-100 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+                <Plane className="h-4 w-4 text-white" />
+              </div>
+              <span className="text-xl font-bold text-black">Targett</span>
+            </div>
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => {
+                  setIsSignUp(false)
+                  setShowAuthForm(true)
+                }}
+                className="text-gray-600 hover:text-black font-medium"
+              >
+                Sign In
+              </button>
+              <Button
+                onClick={() => {
+                  setIsSignUp(true)
+                  setShowAuthForm(true)
+                }}
+                className="bg-black hover:bg-gray-800 text-white"
+              >
+                Get Started
+              </Button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section className="pt-24 pb-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+            >
+              <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
+                Turn Your
+                <span className="text-black"> Dream Trips </span>
+                Into Reality
+              </h1>
+              <p className="text-xl text-gray-600 mb-8 leading-relaxed">
+                Smart savings plans that make your travel dreams achievable. 
+                Set goals, track progress, and watch your adventures come to life with automated savings.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4 mb-8">
+                <Button
+                  onClick={() => {
+                    setIsSignUp(true)
+                    setShowAuthForm(true)
+                  }}
+                  size="lg"
+                  className="bg-black hover:bg-gray-800 text-white flex items-center gap-2"
+                >
+                  Start Planning Your Trip
+                  <ArrowRight className="h-5 w-5" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="border-black text-black hover:bg-gray-50"
+                >
+                  Watch Demo
+                </Button>
+              </div>
+              <div className="flex items-center gap-6 text-sm text-gray-600">
+                <div className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-green-500" />
+                  <span>Free to start</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-green-500" />
+                  <span>No hidden fees</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-green-500" />
+                  <span>Bank-level security</span>
+                </div>
+              </div>
+            </motion.div>
+            
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="relative"
+            >
+              <div className="relative bg-gradient-to-br from-gray-900 to-black rounded-3xl p-8 shadow-2xl">
+                <div className="absolute top-4 left-4 flex gap-2">
+                  <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                  <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                </div>
+                
+                <div className="mt-8 space-y-4">
+                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-white font-semibold">Tokyo Adventure</h3>
+                      <span className="text-green-400 text-sm">85% funded</span>
+                    </div>
+                    <div className="w-full bg-white/20 rounded-full h-2 mb-3">
+                      <div className="bg-gradient-to-r from-green-400 to-blue-500 h-2 rounded-full" style={{ width: '85%' }}></div>
+                    </div>
+                    <div className="flex justify-between text-white/80 text-sm">
+                      <span>₦2,550,000 saved</span>
+                      <span>₦3,000,000 goal</span>
+                    </div>
+                  </div>
+                  
+                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-white font-semibold">Paris Getaway</h3>
+                      <span className="text-yellow-400 text-sm">62% funded</span>
+                    </div>
+                    <div className="w-full bg-white/20 rounded-full h-2 mb-3">
+                      <div className="bg-gradient-to-r from-yellow-400 to-orange-500 h-2 rounded-full" style={{ width: '62%' }}></div>
+                    </div>
+                    <div className="flex justify-between text-white/80 text-sm">
+                      <span>₦1,240,000 saved</span>
+                      <span>₦2,000,000 goal</span>
+                    </div>
+                  </div>
+                  
+                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-white font-semibold">Dubai Experience</h3>
+                      <span className="text-blue-400 text-sm">34% funded</span>
+                    </div>
+                    <div className="w-full bg-white/20 rounded-full h-2 mb-3">
+                      <div className="bg-gradient-to-r from-blue-400 to-purple-500 h-2 rounded-full" style={{ width: '34%' }}></div>
+                    </div>
+                    <div className="flex justify-between text-white/80 text-sm">
+                      <span>₦510,000 saved</span>
+                      <span>₦1,500,000 goal</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section className="py-20 bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">
+              Everything you need to plan and save for trips
+            </h2>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+              From setting savings goals to booking your dream vacation, Targett provides all the tools you need for stress-free travel planning.
+            </p>
+          </div>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {[
+              {
+                icon: DollarSign,
+                title: 'Smart Savings Goals',
+                description: 'Set realistic savings targets with automated calculations based on your destination and travel dates.',
+                color: 'text-green-600'
+              },
+              {
+                icon: Calendar,
+                title: 'Trip Planning Tools',
+                description: 'Comprehensive itinerary planning with activity suggestions, budget breakdowns, and booking links.',
+                color: 'text-blue-600'
+              },
+              {
+                icon: Users,
+                title: 'Group Travel',
+                description: 'Plan and save together with friends. Split costs, track contributions, and coordinate group trips.',
+                color: 'text-purple-600'
+              },
+              {
+                icon: Shield,
+                title: 'Secure Banking',
+                description: 'Bank-level security with encrypted transactions and secure fund management.',
+                color: 'text-red-600'
+              },
+              {
+                icon: Zap,
+                title: 'Auto-Save Features',
+                description: 'Set up automatic savings transfers to reach your travel goals faster without thinking about it.',
+                color: 'text-yellow-600'
+              },
+              {
+                icon: Globe,
+                title: 'Global Destinations',
+                description: 'Real-time pricing for flights, hotels, and activities worldwide with currency conversion.',
+                color: 'text-indigo-600'
+              }
+            ].map((feature, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+                viewport={{ once: true }}
+                className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow"
+              >
+                <div className={`w-12 h-12 ${feature.color} bg-opacity-10 rounded-xl flex items-center justify-center mb-4`}>
+                  <feature.icon className={`h-6 w-6 ${feature.color}`} />
+                </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-3">{feature.title}</h3>
+                <p className="text-gray-600">{feature.description}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Social Proof */}
+      <section className="py-16 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+              Trusted by travelers worldwide
+            </h2>
+            <p className="text-gray-600">Join thousands who've turned their travel dreams into reality</p>
+          </div>
+          
+          <div className="grid md:grid-cols-3 gap-8 text-center">
+            <div>
+              <div className="text-4xl font-bold text-black mb-2">10,000+</div>
+              <div className="text-gray-600">Active Travelers</div>
+            </div>
+            <div>
+              <div className="text-4xl font-bold text-black mb-2">₦2.5B+</div>
+              <div className="text-gray-600">Saved for Trips</div>
+            </div>
+            <div>
+              <div className="text-4xl font-bold text-black mb-2">150+</div>
+              <div className="text-gray-600">Destinations Covered</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials */}
+      <section className="py-20 bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">
+              What our travelers say
+            </h2>
+          </div>
+          
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              {
+                name: 'Sarah Johnson',
+                role: 'Marketing Manager',
+                content: 'Targett helped me save ₦1.2M for my European trip in just 8 months. The automated savings made it so easy!',
+                rating: 5
+              },
+              {
+                name: 'Michael Chen',
+                role: 'Software Developer',
+                content: 'The group planning feature is amazing. We coordinated our Tokyo trip with 6 friends seamlessly.',
+                rating: 5
+              },
+              {
+                name: 'Aisha Okafor',
+                role: 'Entrepreneur',
+                content: 'Finally visited Dubai thanks to Targett\'s smart savings plan. The trip planning tools were incredibly helpful.',
+                rating: 5
+              }
+            ].map((testimonial, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+                viewport={{ once: true }}
+                className="bg-white rounded-2xl p-6 shadow-lg"
+              >
+                <div className="flex items-center gap-1 mb-4">
+                  {[...Array(testimonial.rating)].map((_, i) => (
+                    <Star key={i} className="h-5 w-5 text-yellow-400 fill-current" />
+                  ))}
+                </div>
+                <p className="text-gray-600 mb-4">"{testimonial.content}"</p>
+                <div>
+                  <div className="font-semibold text-gray-900">{testimonial.name}</div>
+                  <div className="text-sm text-gray-500">{testimonial.role}</div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-20 bg-black text-white">
+        <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
+          <h2 className="text-4xl lg:text-5xl font-bold mb-6">
+            Ready to start your next adventure?
+          </h2>
+          <p className="text-xl text-gray-300 mb-8">
+            Join thousands of travelers who are already saving for their dream trips with Targett.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button
+              onClick={() => {
+                setIsSignUp(true)
+                setShowAuthForm(true)
+              }}
+              size="lg"
+              className="bg-white text-black hover:bg-gray-100"
+            >
+              Start Planning Your Trip
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              className="border-white text-white hover:bg-white hover:text-black"
+            >
+              Learn More
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-gray-900 text-white py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid md:grid-cols-4 gap-8">
+            <div>
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
+                  <Plane className="h-4 w-4 text-black" />
+                </div>
+                <span className="text-xl font-bold">Targett</span>
+              </div>
+              <p className="text-gray-400">
+                Making travel dreams achievable through smart savings and planning.
+              </p>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-4">Product</h3>
+              <ul className="space-y-2 text-gray-400">
+                <li><a href="#" className="hover:text-white">Features</a></li>
+                <li><a href="#" className="hover:text-white">Pricing</a></li>
+                <li><a href="#" className="hover:text-white">Security</a></li>
+                <li><a href="#" className="hover:text-white">API</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-4">Company</h3>
+              <ul className="space-y-2 text-gray-400">
+                <li><a href="#" className="hover:text-white">About</a></li>
+                <li><a href="#" className="hover:text-white">Blog</a></li>
+                <li><a href="#" className="hover:text-white">Careers</a></li>
+                <li><a href="#" className="hover:text-white">Contact</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-4">Support</h3>
+              <ul className="space-y-2 text-gray-400">
+                <li><a href="#" className="hover:text-white">Help Center</a></li>
+                <li><a href="#" className="hover:text-white">Privacy Policy</a></li>
+                <li><a href="#" className="hover:text-white">Terms of Service</a></li>
+                <li><a href="#" className="hover:text-white">Status</a></li>
+              </ul>
+            </div>
+          </div>
+          
+          <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+            <p>&copy; 2025 Targett. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }
