@@ -130,7 +130,7 @@ export const TripChecklist: React.FC<TripChecklistProps> = ({ trip, onItemComple
 
   const estimateFlightCostWithGemini = async (destination: string, travelDate: string | null): Promise<number> => {
     try {
-      const { data, error } = await supabase.functions.invoke('gemini-travel-search', {
+      const { data, error } = await supabase.functions.invoke('travel-ai-search', {
         body: {
           destination,
           origin: 'Nigeria', // Default origin
@@ -153,7 +153,7 @@ export const TripChecklist: React.FC<TripChecklistProps> = ({ trip, onItemComple
 
   const estimateVisaCostWithGemini = async (destination: string): Promise<number> => {
     try {
-      const { data, error } = await supabase.functions.invoke('gemini-travel-search', {
+      const { data, error } = await supabase.functions.invoke('travel-ai-search', {
         body: {
           destination,
           origin: 'Nigeria',

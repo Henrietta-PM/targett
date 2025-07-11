@@ -89,7 +89,7 @@ export const DestinationResearch: React.FC<DestinationResearchProps> = ({
     
     try {
       // Use Gemini API directly for real-time data
-      const { data, error } = await supabase.functions.invoke('gemini-travel-search', {
+      const { data, error } = await supabase.functions.invoke('travel-ai-search', {
         body: {
           destination,
           origin: currentCountry,

@@ -194,7 +194,7 @@ export const GuidedTourSearch: React.FC<GuidedTourSearchProps> = ({
     
     try {
       // Use Gemini API to search for real guided tours
-      const { data, error } = await supabase.functions.invoke('gemini-travel-search', {
+      const { data, error } = await supabase.functions.invoke('travel-ai-search', {
         body: {
           destination: searchQuery,
           origin: '',

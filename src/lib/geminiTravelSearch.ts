@@ -18,12 +18,12 @@ interface TravelSearchResponse {
 export class GeminiTravelSearch {
   static async searchTravelData(params: TravelSearchParams): Promise<TravelSearchResponse> {
     try {
-      const { data, error } = await supabase.functions.invoke('gemini-travel-search', {
+      const { data, error } = await supabase.functions.invoke('travel-ai-search', {
         body: params
       })
 
       if (error) {
-        console.error('Supabase function error:', error)
+        console.error('Travel AI search error:', error)
         return {
           success: false,
           error: error.message,
@@ -33,7 +33,7 @@ export class GeminiTravelSearch {
 
       return data
     } catch (error) {
-      console.error('Travel search error:', error)
+      console.error('Travel AI search error:', error)
       return {
         success: false,
         error: 'Failed to fetch travel data',

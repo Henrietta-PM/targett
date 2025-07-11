@@ -98,7 +98,7 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({ trip, currency = '
 
   const fetchActivitiesFromGemini = async (destination: string, duration: number): Promise<Activity[]> => {
     try {
-      const { data, error } = await supabase.functions.invoke('gemini-travel-search', {
+      const { data, error } = await supabase.functions.invoke('travel-ai-search', {
         body: {
           destination,
           origin: '',
