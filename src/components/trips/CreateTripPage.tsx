@@ -75,6 +75,7 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
   const [destinationData, setDestinationData] = useState<any>(null)
   const [selectedActivities, setSelectedActivities] = useState<any[]>([])
   const [activitiesBudget, setActivitiesBudget] = useState(0)
+  const [miscellaneousAmount, setMiscellaneousAmount] = useState('')
 
   const { createTrip } = useTrips()
 
@@ -197,29 +198,77 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
   const handleDestinationResearchComplete = (data: any) => {
     setDestinationData(data)
     if (goalType !== 'agency') {
-      const baseAmount = data.estimatedTotal.midRange
-      const totalWithActivities = baseAmount + activitiesBudget
+      const baseAmount = data.estimatedTotal?.midRange || 0
+      const miscAmount = parseFloat(miscellaneousAmount) || 0
+      const totalWithActivities = baseAmount + activitiesBudget + miscAmount
       setTargetAmount(totalWithActivities.toString())
     }
   }
 
   const handleActivitySelect = (activity: any, isSelected: boolean) => {
+    const activityCost = parseFloat(activity.cost) || 0
+    
     if (isSelected) {
       setSelectedActivities(prev => [...prev, activity])
-      setActivitiesBudget(prev => prev + activity.cost)
+      setActivitiesBudget(prev => prev + activityCost)
     } else {
       setSelectedActivities(prev => prev.filter(a => a.id !== activity.id))
-      setActivitiesBudget(prev => prev - activity.cost)
+      setActivitiesBudget(prev => prev - activityCost)
     }
     
     // Update target amount with activities budget
     if (destinationData && goalType !== 'agency') {
-      const baseAmount = destinationData.estimatedTotal.midRange
-      const newTotal = baseAmount + (isSelected ? activitiesBudget + activity.cost : activitiesBudget - activity.cost)
+      const baseAmount = destinationData.estimatedTotal?.midRange || 0
+      const miscAmount = parseFloat(miscellaneousAmount) || 0
+      const newActivitiesBudget = isSelected ? activitiesBudget + activityCost : activitiesBudget - activityCost
+      const newTotal = baseAmount + newActivitiesBudget + miscAmount
       setTargetAmount(newTotal.toString())
     }
   }
+
+  const handleMiscellaneousChange = (value: string) => {
+    setMiscellaneousAmount(value)
+    
+    // Update target amount with miscellaneous
+    if (destinationData && goalType !== 'agency') {
+      const baseAmount = destinationData.estimatedTotal?.midRange || 0
+      const miscAmount = parseFloat(value) || 0
+      const newTotal = baseAmount + activitiesBudget + miscAmount
+      setTargetAmount(newTotal.toString())
+    }
+  }
+
+  const calculateTimeToTarget = () => {
+    if (!targetAmount || !autoSaveAmount) return null
+
+    const target = parseFloat(targetAmount)
+    const autoAmount = parseFloat(autoSaveAmount)
+    
+    if (autoAmount <= 0) return null
+
+    let timeToTarget = 0
+    let timeUnit = ''
+
+    switch (autoSaveFrequency) {
+      case 'daily':
+        timeToTarget = Math.ceil(target / autoAmount)
+        timeUnit = timeToTarget === 1 ? 'day' : 'days'
+        break
+      case 'weekly':
+        timeToTarget = Math.ceil(target / autoAmount)
+        timeUnit = timeToTarget === 1 ? 'week' : 'weeks'
+        break
+      case 'monthly':
+        timeToTarget = Math.ceil(target / autoAmount)
+        timeUnit = timeToTarget === 1 ? 'month' : 'months'
+        break
+    }
+
+    return { timeToTarget, timeUnit }
+  }
+
   const savingsPlan = calculateSavingsPlan()
+  const timeToTarget = calculateTimeToTarget()
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
@@ -469,10 +518,10 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
                     
                     {/* Trip Itinerary for Activity Selection */}
                     {currentCountry && destination && targetDate && duration && (
-                      <div className="mt-6">
-                        <h4 className="text-lg font-semibold mb-4">Plan Your Activities</h4>
+                      <div className="mt-6 col-span-2">
+                        <h4 className="text-lg font-semibold mb-4">Plan Your Itinerary & Activities</h4>
                         <p className="text-gray-600 mb-4 text-sm">
-                          Select activities you'd like to include in your trip budget. These will appear in your activities tab after creating the trip.
+                          Explore your itinerary and select activities you'd like to include in your trip budget.
                         </p>
                         <TripItinerary
                           trip={{
@@ -495,6 +544,7 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
                           onActivitySelect={handleActivitySelect}
                           isPlanning={true}
                           selectedActivities={selectedActivities}
+                          showItineraryAndActivities={true}
                         />
                       </div>
                     )}
@@ -612,6 +662,27 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
 
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Miscellaneous Amount (Optional)
+                          </label>
+                          <div className="relative">
+                            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+                              {getCurrencySymbol(selectedCurrency)}
+                            </span>
+                            <input
+                              type="number"
+                              value={miscellaneousAmount}
+                              onChange={(e) => handleMiscellaneousChange(e.target.value)}
+                              className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                              placeholder="0.00"
+                              min="0"
+                            />
+                          </div>
+                          <p className="text-xs text-gray-500 mt-1">
+                            Add extra budget for shopping, emergencies, or unexpected expenses
+                          </p>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">
                             Auto-save Frequency
                           </label>
                           <select
@@ -624,6 +695,15 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
                             <option value="monthly">Monthly</option>
                           </select>
                         </div>
+
+                        {timeToTarget && (
+                          <div className="mt-4 p-3 bg-green-50 rounded-lg border border-green-200">
+                            <p className="text-green-800 text-sm">
+                              💡 At {formatAmount(parseFloat(autoSaveAmount))} per {autoSaveFrequency.slice(0, -2)}, 
+                              you'll reach your goal in <strong>{timeToTarget.timeToTarget} {timeToTarget.timeUnit}</strong>
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
@@ -691,7 +771,13 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
                           {selectedActivities.length > 0 && (
                             <div className="flex justify-between">
                               <span className="text-gray-600">Selected Activities:</span>
-                              <span className="font-medium">{selectedActivities.length} activities ({formatAmount(activitiesBudget)})</span>
+                              <span className="font-medium">{selectedActivities.length} activities</span>
+                            </div>
+                          )}
+                          {parseFloat(miscellaneousAmount) > 0 && (
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Miscellaneous:</span>
+                              <span className="font-medium">{formatAmount(parseFloat(miscellaneousAmount))}</span>
                             </div>
                           )}
                           {autoSaveAmount && (
@@ -700,6 +786,26 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
                               <span className="font-medium">
                                 {formatAmount(parseFloat(autoSaveAmount))} {autoSaveFrequency}
                               </span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 gap-4 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Base Trip Cost:</span>
+                            <span className="font-medium">
+                              {destinationData ? formatAmount(destinationData.estimatedTotal?.midRange || 0) : 'Calculating...'}
+                            </span>
+                          </div>
+                          {activitiesBudget > 0 && (
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Activities Budget:</span>
+                              <span className="font-medium">{formatAmount(activitiesBudget)}</span>
+                            </div>
+                          )}
+                          {parseFloat(miscellaneousAmount) > 0 && (
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Miscellaneous:</span>
+                              <span className="font-medium">{formatAmount(parseFloat(miscellaneousAmount))}</span>
                             </div>
                           )}
                         </div>
