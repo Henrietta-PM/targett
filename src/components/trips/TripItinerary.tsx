@@ -804,7 +804,7 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
             Discover must-visit places and experiences at your destination.
           </p>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {getPopularActivities(trip.category).map((activity, index) => {
               const isSelected = localSelectedActivities.has(`popular-${index}`)
               const activityCost = parseFloat(activity.price?.toString()) || 0
@@ -815,7 +815,7 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: index * 0.1 }}
-                  className={`bg-white rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all cursor-pointer ${
+                  className={`bg-white rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all cursor-pointer w-full ${
                     isSelected ? 'ring-2 ring-purple-500' : ''
                   }`}
                   onClick={() => handleActivityToggle({
@@ -832,42 +832,42 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
                   })}
                 >
                   <div
-                    className="h-48 bg-cover bg-center relative"
+                    className="h-32 sm:h-48 bg-cover bg-center relative"
                     style={{ backgroundImage: `url(${activity.image})` }}
                   >
                     <div className="absolute inset-0 bg-black/40" />
-                    <div className="absolute top-3 right-3">
+                    <div className="absolute top-2 right-2 sm:top-3 sm:right-3">
                       <div
-                        className={`w-8 h-8 rounded-full border-2 flex items-center justify-center ${
+                        className={`w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center ${
                           isSelected
                             ? 'bg-purple-500 border-purple-500 text-white'
                             : 'bg-white/90 border-white text-gray-600'
                         }`}
                       >
-                        {isSelected && <Check className="h-4 w-4" />}
+                        {isSelected && <Check className="h-3 w-3 sm:h-4 sm:w-4" />}
                       </div>
                     </div>
-                    <div className="absolute bottom-3 left-3 text-white">
-                      <h4 className="font-bold text-lg">{activity.name}</h4>
-                      <p className="text-sm opacity-90">{formatAmount(activityCost)}</p>
+                    <div className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 text-white">
+                      <h4 className="font-bold text-sm sm:text-lg">{activity.name}</h4>
+                      <p className="text-xs sm:text-sm opacity-90">{formatAmount(activityCost)}</p>
                     </div>
                   </div>
                   
-                  <div className="p-4">
-                    <p className="text-gray-600 text-sm mb-3">{activity.description}</p>
+                  <div className="p-3 sm:p-4">
+                    <p className="text-gray-600 text-xs sm:text-sm mb-2 sm:mb-3 line-clamp-2">{activity.description}</p>
                     <div className="flex items-center justify-between">
                       <a
                         href={activity.bookingUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                        className="text-blue-600 hover:text-blue-700 text-xs sm:text-sm font-medium"
                         onClick={(e) => e.stopPropagation()}
                       >
                         Book Now →
                       </a>
                       <div className="flex items-center gap-1">
-                        <Star className="h-4 w-4 text-yellow-500 fill-current" />
-                        <span className="text-sm text-gray-600">4.5</span>
+                        <Star className="h-3 w-3 sm:h-4 sm:w-4 text-yellow-500 fill-current" />
+                        <span className="text-xs sm:text-sm text-gray-600">4.5</span>
                       </div>
                     </div>
                   </div>

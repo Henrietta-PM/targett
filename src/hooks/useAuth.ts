@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import toast from 'react-hot-toast'
 
 export const useAuth = () => {
   const [user, setUser] = useState<User | null>(null)
@@ -40,6 +41,21 @@ export const useAuth = () => {
         data: userData,
       },
     })
+    
+    // Send welcome email for new users
+    if (!error && data.user) {
+      try {
+        const { EmailNotificationService } = await import('../components/trips/EmailNotificationService')
+        await EmailNotificationService.sendWelcomeEmail(
+          email,
+          userData.full_name || 'New User'
+        )
+      } catch (emailError) {
+        console.error('Failed to send welcome email:', emailError)
+        // Don't fail signup if email fails
+      }
+    }
+    
     return { data, error }
   }
 

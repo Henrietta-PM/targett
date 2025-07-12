@@ -135,7 +135,7 @@ export const AuthForm: React.FC = () => {
                         }`}
                       >
                         <div className="font-medium text-gray-900">Travel Agency</div>
-                        <div className="text-xs text-gray-600">Create guided tours</div>
+                        <div className="text-xs text-gray-600">Create guided tours (Verification required)</div>
                       </button>
                     </div>
                   </div>
@@ -609,7 +609,7 @@ export const AuthForm: React.FC = () => {
       </section>
 
       {/* Social Proof */}
-      <section className="py-16 bg-white">
+      <section id="about" className="py-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
@@ -619,18 +619,33 @@ export const AuthForm: React.FC = () => {
           </div>
           
           <div className="grid md:grid-cols-3 gap-8 text-center">
-            <div>
-              <div className="text-4xl font-bold text-black mb-2">10,000+</div>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              viewport={{ once: true }}
+            >
+              <AnimatedCounter end={10000} suffix="+" className="text-4xl font-bold text-black mb-2" />
               <div className="text-gray-600">Active Travelers</div>
-            </div>
-            <div>
-              <div className="text-4xl font-bold text-black mb-2">₦2.5B+</div>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              viewport={{ once: true }}
+            >
+              <AnimatedCounter end={2.5} suffix="B+" prefix="₦" className="text-4xl font-bold text-green-600 mb-2" />
               <div className="text-gray-600">Saved for Trips</div>
-            </div>
-            <div>
-              <div className="text-4xl font-bold text-black mb-2">150+</div>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.4 }}
+              viewport={{ once: true }}
+            >
+              <AnimatedCounter end={150} suffix="+" className="text-4xl font-bold text-blue-600 mb-2" />
               <div className="text-gray-600">Destinations Covered</div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>

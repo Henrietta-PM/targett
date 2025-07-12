@@ -330,15 +330,41 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
                       {goalTypes.map((type) => (
                         <button
                           key={type.id}
-                          onClick={() => setGoalType(type.id)}
+                          onClick={() => {
+                            // Check user type and goal type restrictions
+                            const userType = user?.user_metadata?.user_type
+                            
+                            if (userType === 'agency' && type.id !== 'agency') {
+                              toast.error('Agencies can only create guided tour trips')
+                              return
+                            }
+                            
+                            if (userType !== 'agency' && type.id === 'agency') {
+                              toast.error('Guided tours are coming soon for travelers!')
+                              return
+                            }
+                            
+                            setGoalType(type.id)
+                          }}
                           className={`p-4 rounded-lg border-2 transition-all text-left ${
                             goalType === type.id
                               ? 'border-black bg-gray-50'
-                              : 'border-gray-200 hover:border-gray-300'
+                              : user?.user_metadata?.user_type === 'agency' && type.id !== 'agency'
+                                ? 'border-gray-200 opacity-50 cursor-not-allowed'
+                                : user?.user_metadata?.user_type !== 'agency' && type.id === 'agency'
+                                  ? 'border-gray-200 opacity-50 cursor-not-allowed'
+                                  : 'border-gray-200 hover:border-gray-300'
                           }`}
+                          disabled={
+                            (user?.user_metadata?.user_type === 'agency' && type.id !== 'agency') ||
+                            (user?.user_metadata?.user_type !== 'agency' && type.id === 'agency')
+                          }
                         >
                           <h4 className="font-semibold text-gray-900 mb-2">{type.label}</h4>
                           <p className="text-sm text-gray-600">{type.description}</p>
+                          {user?.user_metadata?.user_type !== 'agency' && type.id === 'agency' && (
+                            <div className="mt-2 text-xs text-orange-600 font-medium">Coming Soon</div>
+                          )}
                         </button>
                       ))}
                     </div>
@@ -393,7 +419,7 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
                   <h2 className="text-2xl font-bold text-gray-900 mb-6">Trip Details</h2>
                   
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div className="space-y-6">
+                    <div className="space-y-4 sm:space-y-6">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
                           Current Country *
@@ -504,7 +530,7 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
 
                     {/* Destination Research */}
                     {currentCountry && destination && destination !== 'Other' && (
-                      <div>
+                      <div className="mt-6 lg:mt-0">
                         <DestinationResearch
                           destination={destination === 'Other' ? customDestination : destination}
                           currentCountry={currentCountry === 'Other' ? customCurrentCountry : currentCountry}
@@ -518,9 +544,9 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
                     
                     {/* Trip Itinerary for Activity Selection */}
                     {currentCountry && destination && targetDate && duration && (
-                      <div className="mt-6 col-span-2">
+                      <div className="mt-6 col-span-1 lg:col-span-2">
                         <h4 className="text-lg font-semibold mb-4">Plan Your Itinerary & Activities</h4>
-                        <p className="text-gray-600 mb-4 text-sm">
+                        <p className="text-gray-600 mb-4 text-sm sm:text-base">
                           Explore your itinerary and select activities you'd like to include in your trip budget.
                         </p>
                         <TripItinerary
@@ -655,15 +681,6 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
                               onChange={(e) => setAutoSaveAmount(e.target.value)}
                               className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
                               placeholder="0.00"
-                              min="0"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
-                            Miscellaneous Amount (Optional)
-                          </label>
                           <div className="relative">
                             <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
                               {getCurrencySymbol(selectedCurrency)}
@@ -685,7 +702,11 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
                           <label className="block text-sm font-medium text-gray-700 mb-1">
                             Auto-save Frequency
                           </label>
-                          <select
+                    </div>
+                    
+                    <div className="mt-6 pt-4 border-t border-gray-200">
+                      <h5 className="font-medium text-gray-900 mb-3">Budget Breakdown</h5>
+                      <div className="space-y-2 text-sm">
                             value={autoSaveFrequency}
                             onChange={(e) => setAutoSaveFrequency(e.target.value as 'daily' | 'weekly' | 'monthly')}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
@@ -704,6 +725,15 @@ export const CreateTripPage: React.FC<CreateTripPageProps> = ({ onBack, currency
                             </p>
                           </div>
                         )}
+                        <div className="flex justify-between pt-2 border-t border-gray-200">
+                          <span className="text-gray-900 font-semibold">Total Target Amount:</span>
+                          <span className="font-bold text-lg text-purple-600">
+                            {goalType === 'agency' && selectedTour 
+                              ? formatAmount(selectedTour.price)
+                              : formatAmount(parseFloat(targetAmount || '0'))
+                            }
+                          </span>
+                        </div>
                       </div>
                     </div>
                   )}

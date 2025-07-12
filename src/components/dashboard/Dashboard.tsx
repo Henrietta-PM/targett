@@ -23,6 +23,7 @@ export const Dashboard: React.FC = () => {
   const [deletingTripId, setDeletingTripId] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState<'dashboard' | 'explore' | 'create-trip'>('dashboard')
   const [currentModalTab, setCurrentModalTab] = useState<'overview' | 'banking'>('overview')
+  const [activeTripsTab, setActiveTripsTab] = useState<'active' | 'completed'>('active')
   const { trips, loading, deleteTrip } = useTrips()
   const { user, signOut } = useAuth()
 
@@ -49,6 +50,13 @@ export const Dashboard: React.FC = () => {
   const totalTarget = trips.reduce((acc, trip) => acc + trip.target_amount, 0)
   const completedTrips = trips.filter(trip => trip.current_amount >= trip.target_amount).length
   const activeTrips = trips.filter(trip => trip.status === 'active').length
+  
+  const filteredTrips = trips.filter(trip => {
+    if (activeTripsTab === 'completed') {
+      return trip.current_amount >= trip.target_amount || trip.status === 'completed'
+    }
+    return trip.current_amount < trip.target_amount && trip.status === 'active'
+  })
 
   const handleDeleteTrip = async (tripId: string) => {
     const confirmed = window.confirm('Are you sure you want to delete this trip? This action cannot be undone.')
@@ -280,8 +288,32 @@ export const Dashboard: React.FC = () => {
                   Create New Goal
                 </Button>
               </div>
+              
+              {/* Trip Tabs */}
+              <div className="flex items-center gap-4 mb-6">
+                <button
+                  onClick={() => setActiveTripsTab('active')}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                    activeTripsTab === 'active'
+                      ? 'bg-black text-white'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  Active Trips ({trips.filter(t => t.current_amount < t.target_amount && t.status === 'active').length})
+                </button>
+                <button
+                  onClick={() => setActiveTripsTab('completed')}
+                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                    activeTripsTab === 'completed'
+                      ? 'bg-black text-white'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  Completed Trips ({trips.filter(t => t.current_amount >= t.target_amount || t.status === 'completed').length})
+                </button>
+              </div>
 
-              {trips.length === 0 ? (
+              {filteredTrips.length === 0 ? (
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -293,13 +325,16 @@ export const Dashboard: React.FC = () => {
                         <Plane className="h-10 w-10 text-white" />
                       </div>
                       <h3 className="text-2xl font-bold text-gray-900 mb-3">
-                        Ready for Your Next Adventure?
+                        {activeTripsTab === 'active' ? 'Ready for Your Next Adventure?' : 'No Completed Trips Yet'}
                       </h3>
                       <p className="text-gray-600 mb-8 max-w-md mx-auto">
-                        Start planning your dream trip! Whether it's a weekend getaway, 
-                        European adventure, or tropical paradise - we'll help you save for it systematically.
+                        {activeTripsTab === 'active' 
+                          ? 'Start planning your dream trip! Whether it\'s a weekend getaway, European adventure, or tropical paradise - we\'ll help you save for it systematically.'
+                          : 'Complete your active trips to see them here. Fully funded trips and checked-off checklists will appear in this section.'
+                        }
                       </p>
                       
+                      {activeTripsTab === 'active' && (
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8 max-w-2xl mx-auto">
                         <div className="text-center">
                           <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-violet-600 rounded-xl flex items-center justify-center mx-auto mb-3">
@@ -323,8 +358,10 @@ export const Dashboard: React.FC = () => {
                           <p className="text-sm text-gray-600">Reach your goal and travel</p>
                         </div>
                       </div>
+                      )}
 
-                      <Button
+                      {activeTripsTab === 'active' && (
+                        <Button
                         onClick={() => setCurrentPage('create-trip')}
                         size="lg"
                         className="bg-black hover:bg-gray-800 text-white"
@@ -332,6 +369,7 @@ export const Dashboard: React.FC = () => {
                         <Plus className="h-5 w-5 mr-2" />
                         Plan Your First Trip
                       </Button>
+                      )}
                     </CardContent>
                   </Card>
                 </motion.div>
@@ -341,14 +379,14 @@ export const Dashboard: React.FC = () => {
                   <div className="hidden lg:block">
                     <div className="relative">
                       {/* SVG Path for Snake Flow */}
-                      <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 0 }}>
+                      <svg className="absolute inset-0 w-full pointer-events-none" style={{ zIndex: 0, height: `${Math.ceil(filteredTrips.length / 3) * 400}px` }}>
                         <defs>
                           <linearGradient id="pathGradient" x1="0%" y1="0%" x2="100%" y2="0%">
                             <stop offset="0%" stopColor="#8b5cf6" />
                             <stop offset="100%" stopColor="#3b82f6" />
                           </linearGradient>
                         </defs>
-                        {trips.map((_, index) => {
+                        {filteredTrips.map((_, index) => {
                           const row = Math.floor(index / 3)
                           const col = index % 3
                           const isEvenRow = row % 2 === 0
@@ -357,7 +395,7 @@ export const Dashboard: React.FC = () => {
                           const x = actualCol * 33.33 + 16.665 // Center of each column
                           const y = row * 400 + 200 // Center of each row
                           
-                          if (index < trips.length - 1) {
+                          if (index < filteredTrips.length - 1) {
                             const nextIndex = index + 1
                             const nextRow = Math.floor(nextIndex / 3)
                             const nextCol = nextIndex % 3
@@ -385,17 +423,17 @@ export const Dashboard: React.FC = () => {
                       
                       {/* Trip Cards Grid */}
                       <div className="grid grid-cols-3 gap-8" style={{ position: 'relative', zIndex: 1 }}>
-                        {trips.map((trip, index) => {
+                        {filteredTrips.map((trip, index) => {
                           const row = Math.floor(index / 3)
                           const col = index % 3
                           const isEvenRow = row % 2 === 0
-                          const order = isEvenRow ? col : 2 - col
+                          const actualCol = isEvenRow ? col : 2 - col
                           
                           return (
                             <motion.div
                               key={trip.id}
                               className="relative group"
-                              style={{ order }}
+                              style={{ gridColumn: actualCol + 1 }}
                               initial={{ opacity: 0, y: 20 }}
                               animate={{ opacity: 1, y: 0 }}
                               transition={{ duration: 0.5, delay: index * 0.1 }}
@@ -441,7 +479,7 @@ export const Dashboard: React.FC = () => {
                       
                       {/* Trip Cards in Vertical Flow */}
                       <div className="space-y-8">
-                    {trips.map((trip, index) => (
+                    {filteredTrips.map((trip, index) => (
                       <motion.div
                         key={trip.id}
                         className="relative group"
