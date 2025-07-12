@@ -35,6 +35,8 @@ interface TripCardProps {
   memberCount?: number;
   onViewDetails: (trip: Database['public']['Tables']['goals']['Row']) => void;
   onAddFunds: (trip: Database['public']['Tables']['goals']['Row']) => void;
+  isFullyFunded?: boolean;
+  isCompleted?: boolean;
 }
 
 export const TripCard: React.FC<TripCardProps> = ({
@@ -43,6 +45,8 @@ export const TripCard: React.FC<TripCardProps> = ({
   memberCount,
   onViewDetails,
   onAddFunds,
+  isFullyFunded = false,
+  isCompleted = false,
 }) => {
   const {
     id,
@@ -238,13 +242,13 @@ export const TripCard: React.FC<TripCardProps> = ({
           >
             View Details
           </Button>
-          {status === 'active' && (
+          {status === 'active' && !isCompleted && (
             <Button
               size="sm"
               onClick={() => onAddFunds(trip)}
               className="flex-1 bg-black hover:bg-gray-800 text-white"
             >
-              Add Funds
+              {isFullyFunded ? 'Cross Checklist' : 'Add Funds'}
             </Button>
           )}
         </div>

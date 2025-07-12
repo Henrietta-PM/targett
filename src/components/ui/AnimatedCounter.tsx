@@ -8,6 +8,7 @@ interface AnimatedCounterProps {
   suffix?: string
   className?: string
   decimals?: number
+  color?: string
 }
 
 export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
@@ -16,7 +17,8 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
   prefix = '',
   suffix = '',
   className = '',
-  decimals = 0
+  decimals = 0,
+  color = 'text-black'
 }) => {
   const [count, setCount] = useState(0)
   const ref = React.useRef(null)
@@ -62,7 +64,7 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
   return (
     <motion.div
       ref={ref}
-      className={className}
+      className={`${className} ${color}`}
       initial={{ opacity: 0, scale: 0.5 }}
       animate={isInView ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.5 }}
       transition={{ duration: 0.5 }}

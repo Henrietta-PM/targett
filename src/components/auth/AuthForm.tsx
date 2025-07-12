@@ -626,7 +626,7 @@ export const AuthForm: React.FC = () => {
               transition={{ duration: 0.6 }}
               viewport={{ once: true }}
             >
-              <AnimatedCounter end={10000} suffix="+" className="text-4xl font-bold text-black mb-2" />
+              <AnimatedCounter end={10000} suffix="+" className="text-4xl font-bold mb-2" color="text-purple-600" />
               <div className="text-gray-600">Active Travelers</div>
             </motion.div>
             <motion.div
@@ -635,7 +635,7 @@ export const AuthForm: React.FC = () => {
               transition={{ duration: 0.6, delay: 0.2 }}
               viewport={{ once: true }}
             >
-              <AnimatedCounter end={2.5} suffix="B+" prefix="₦" className="text-4xl font-bold text-green-600 mb-2" />
+              <AnimatedCounter end={2.5} suffix="B+" prefix="$" className="text-4xl font-bold mb-2" color="text-green-600" />
               <div className="text-gray-600">Saved for Trips</div>
             </motion.div>
             <motion.div
@@ -644,7 +644,7 @@ export const AuthForm: React.FC = () => {
               transition={{ duration: 0.6, delay: 0.4 }}
               viewport={{ once: true }}
             >
-              <AnimatedCounter end={150} suffix="+" className="text-4xl font-bold text-blue-600 mb-2" />
+              <AnimatedCounter end={150} suffix="+" className="text-4xl font-bold mb-2" color="text-blue-600" />
               <div className="text-gray-600">Destinations Covered</div>
             </motion.div>
           </div>

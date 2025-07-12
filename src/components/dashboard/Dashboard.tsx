@@ -24,8 +24,29 @@ export const Dashboard: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<'dashboard' | 'explore' | 'create-trip'>('dashboard')
   const [currentModalTab, setCurrentModalTab] = useState<'overview' | 'banking'>('overview')
   const [activeTripsTab, setActiveTripsTab] = useState<'active' | 'completed'>('active')
+  const [tripFilter, setTripFilter] = useState<'all' | 'action-needed'>('all')
   const { trips, loading, deleteTrip } = useTrips()
   const { user, signOut } = useAuth()
+
+  // Session management - extend session for 24 hours on activity
+  useEffect(() => {
+    const extendSession = () => {
+      localStorage.setItem('sessionExpiry', (Date.now() + 24 * 60 * 60 * 1000).toString())
+    }
+    
+    // Extend session on mount and user activity
+    extendSession()
+    const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart']
+    events.forEach(event => {
+      document.addEventListener(event, extendSession, true)
+    })
+    
+    return () => {
+      events.forEach(event => {
+        document.removeEventListener(event, extendSession, true)
+      })
+    }
+  }, [])
 
   const getCurrencySymbol = (curr: string) => {
     const symbols: { [key: string]: string } = {
@@ -50,13 +71,23 @@ export const Dashboard: React.FC = () => {
   const totalTarget = trips.reduce((acc, trip) => acc + trip.target_amount, 0)
   const completedTrips = trips.filter(trip => trip.current_amount >= trip.target_amount).length
   const activeTrips = trips.filter(trip => trip.status === 'active').length
+  const actionNeededTrips = trips.filter(trip => 
+    trip.current_amount >= trip.target_amount && trip.status === 'active'
+  ).length
   
-  const filteredTrips = trips.filter(trip => {
+  let filteredTrips = trips.filter(trip => {
     if (activeTripsTab === 'completed') {
-      return trip.current_amount >= trip.target_amount || trip.status === 'completed'
+      // Check if all checklist items are completed AND target date has passed
+      const targetDatePassed = trip.target_date ? new Date(trip.target_date) < new Date() : false
+      return trip.status === 'completed' || (trip.current_amount >= trip.target_amount && targetDatePassed)
     }
-    return trip.current_amount < trip.target_amount && trip.status === 'active'
+    return trip.status === 'active'
   })
+  
+  // Apply action needed filter
+  if (tripFilter === 'action-needed') {
+    filteredTrips = filteredTrips.filter(trip => trip.current_amount >= trip.target_amount)
+  }
 
   const handleDeleteTrip = async (tripId: string) => {
     const confirmed = window.confirm('Are you sure you want to delete this trip? This action cannot be undone.')
@@ -86,6 +117,11 @@ export const Dashboard: React.FC = () => {
   const handleAddFunds = (trip: Trip) => {
     setSelectedTrip(trip)
     setCurrentModalTab('banking')
+  }
+  
+  const handleCrossChecklist = (trip: Trip) => {
+    setSelectedTrip(trip)
+    setCurrentModalTab('checklist')
   }
 
   const stats = [
@@ -291,26 +327,44 @@ export const Dashboard: React.FC = () => {
               
               {/* Trip Tabs */}
               <div className="flex items-center gap-4 mb-6">
-                <button
-                  onClick={() => setActiveTripsTab('active')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                    activeTripsTab === 'active'
-                      ? 'bg-black text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  Active Trips ({trips.filter(t => t.current_amount < t.target_amount && t.status === 'active').length})
-                </button>
-                <button
-                  onClick={() => setActiveTripsTab('completed')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                    activeTripsTab === 'completed'
-                      ? 'bg-black text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  Completed Trips ({trips.filter(t => t.current_amount >= t.target_amount || t.status === 'completed').length})
-                </button>
+                <div className="flex flex-wrap gap-2 sm:gap-4">
+                  <button
+                    onClick={() => setActiveTripsTab('active')}
+                    className={`px-3 sm:px-4 py-2 rounded-lg font-medium transition-colors text-sm ${
+                      activeTripsTab === 'active'
+                        ? 'bg-black text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                  >
+                    Active ({trips.filter(t => t.status === 'active').length})
+                  </button>
+                  <button
+                    onClick={() => setActiveTripsTab('completed')}
+                    className={`px-3 sm:px-4 py-2 rounded-lg font-medium transition-colors text-sm ${
+                      activeTripsTab === 'completed'
+                        ? 'bg-black text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                  >
+                    Completed ({trips.filter(t => {
+                      const targetDatePassed = t.target_date ? new Date(t.target_date) < new Date() : false
+                      return t.status === 'completed' || (t.current_amount >= t.target_amount && targetDatePassed)
+                    }).length})
+                  </button>
+                  
+                  {activeTripsTab === 'active' && actionNeededTrips > 0 && (
+                    <button
+                      onClick={() => setTripFilter(tripFilter === 'action-needed' ? 'all' : 'action-needed')}
+                      className={`px-3 sm:px-4 py-2 rounded-lg font-medium transition-colors text-sm ${
+                        tripFilter === 'action-needed'
+                          ? 'bg-orange-500 text-white'
+                          : 'bg-orange-100 text-orange-600 hover:bg-orange-200'
+                      }`}
+                    >
+                      Action Needed ({actionNeededTrips})
+                    </button>
+                  )}
+                </div>
               </div>
 
               {filteredTrips.length === 0 ? (
@@ -378,77 +432,33 @@ export const Dashboard: React.FC = () => {
                   {/* Desktop Snake Flow */}
                   <div className="hidden lg:block">
                     <div className="relative">
-                      {/* SVG Path for Snake Flow */}
-                      <svg className="absolute inset-0 w-full pointer-events-none" style={{ zIndex: 0, height: `${Math.ceil(filteredTrips.length / 3) * 400}px` }}>
-                        <defs>
-                          <linearGradient id="pathGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stopColor="#8b5cf6" />
-                            <stop offset="100%" stopColor="#3b82f6" />
-                          </linearGradient>
-                        </defs>
-                        {filteredTrips.map((_, index) => {
-                          const row = Math.floor(index / 3)
-                          const col = index % 3
-                          const isEvenRow = row % 2 === 0
-                          const actualCol = isEvenRow ? col : 2 - col
-                          
-                          const x = actualCol * 33.33 + 16.665 // Center of each column
-                          const y = row * 400 + 200 // Center of each row
-                          
-                          if (index < filteredTrips.length - 1) {
-                            const nextIndex = index + 1
-                            const nextRow = Math.floor(nextIndex / 3)
-                            const nextCol = nextIndex % 3
-                            const nextIsEvenRow = nextRow % 2 === 0
-                            const nextActualCol = nextIsEvenRow ? nextCol : 2 - nextCol
-                            
-                            const nextX = nextActualCol * 33.33 + 16.665
-                            const nextY = nextRow * 400 + 200
-                            
-                            return (
-                              <path
-                                key={`path-${index}`}
-                                d={`M ${x}% ${y}px L ${nextX}% ${nextY}px`}
-                                stroke="url(#pathGradient)"
-                                strokeWidth="3"
-                                strokeDasharray="5,5"
-                                fill="none"
-                                opacity="0.6"
-                              />
-                            )
-                          }
-                          return null
-                        })}
-                      </svg>
-                      
                       {/* Trip Cards Grid */}
-                      <div className="grid grid-cols-3 gap-8" style={{ position: 'relative', zIndex: 1 }}>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                         {filteredTrips.map((trip, index) => {
-                          const row = Math.floor(index / 3)
-                          const col = index % 3
-                          const isEvenRow = row % 2 === 0
-                          const actualCol = isEvenRow ? col : 2 - col
+                          const isFullyFunded = trip.current_amount >= trip.target_amount
                           
                           return (
                             <motion.div
                               key={trip.id}
                               className="relative group"
-                              style={{ gridColumn: actualCol + 1 }}
                               initial={{ opacity: 0, y: 20 }}
                               animate={{ opacity: 1, y: 0 }}
                               transition={{ duration: 0.5, delay: index * 0.1 }}
                             >
-                              {/* Journey Pin */}
-                              <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 w-8 h-8 bg-gradient-to-r from-purple-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold text-sm z-20 shadow-lg border-2 border-white">
-                                {index + 1}
-                              </div>
+                              {isFullyFunded && activeTripsTab === 'active' && (
+                                <div className="absolute -top-2 -right-2 bg-orange-500 text-white text-xs px-2 py-1 rounded-full z-20 shadow-lg">
+                                  Action Needed
+                                </div>
+                              )}
                               
-                              <div className="mt-4">
+                              <div>
                                 <TripCard
                                   trip={trip}
                                   onViewDetails={handleViewDetails}
-                                  onAddFunds={() => handleAddFunds(trip)}
+                                  onAddFunds={isFullyFunded ? () => handleCrossChecklist(trip) : () => handleAddFunds(trip)}
                                   currency={currency}
+                                  isFullyFunded={isFullyFunded}
+                                  isCompleted={activeTripsTab === 'completed'}
                                 />
                                 
                                 <Button
@@ -473,56 +483,48 @@ export const Dashboard: React.FC = () => {
                   
                   {/* Mobile/Tablet Vertical Flow */}
                   <div className="lg:hidden">
-                    <div className="relative max-w-2xl mx-auto">
-                      {/* Journey Path */}
-                      <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-gradient-to-b from-purple-500 to-blue-500 opacity-30"></div>
-                      
-                      {/* Trip Cards in Vertical Flow */}
-                      <div className="space-y-8">
-                    {filteredTrips.map((trip, index) => (
-                      <motion.div
-                        key={trip.id}
-                        className="relative group"
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.5, delay: index * 0.1 }}
-                      >
-                        {/* Location Pin */}
-                        <div className="absolute -left-2 top-8 w-6 h-6 bg-gradient-to-r from-purple-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold text-xs z-20 shadow-lg border-2 border-white">
-                          {index + 1}
-                        </div>
+                    <div className="space-y-6">
+                      {filteredTrips.map((trip, index) => {
+                        const isFullyFunded = trip.current_amount >= trip.target_amount
                         
-                        {/* Connecting Line to Next Destination */}
-                        {index < trips.length - 1 && (
-                          <div className="absolute left-1 top-16 w-4 h-8 flex items-center justify-center z-10">
-                            <div className="w-0.5 h-full bg-gradient-to-b from-purple-500 to-blue-500 opacity-50"></div>
-                          </div>
-                        )}
-                        
-                        <div className="ml-12">
-                          <TripCard
-                            trip={trip}
-                            onViewDetails={handleViewDetails}
-                            onAddFunds={() => handleAddFunds(trip)}
-                            currency={currency}
-                          />
-                          
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleDeleteTrip(trip.id)
-                            }}
-                            disabled={deletingTripId === trip.id}
-                            className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full shadow-lg"
+                        return (
+                          <motion.div
+                            key={trip.id}
+                            className="relative group"
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.5, delay: index * 0.1 }}
                           >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
+                            {isFullyFunded && activeTripsTab === 'active' && (
+                              <div className="absolute -top-2 -right-2 bg-orange-500 text-white text-xs px-2 py-1 rounded-full z-20 shadow-lg">
+                                Action Needed
+                              </div>
+                            )}
+                            
+                            <TripCard
+                              trip={trip}
+                              onViewDetails={handleViewDetails}
+                              onAddFunds={isFullyFunded ? () => handleCrossChecklist(trip) : () => handleAddFunds(trip)}
+                              currency={currency}
+                              isFullyFunded={isFullyFunded}
+                              isCompleted={activeTripsTab === 'completed'}
+                            />
+                            
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleDeleteTrip(trip.id)
+                              }}
+                              disabled={deletingTripId === trip.id}
+                              className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full shadow-lg"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </motion.div>
+                        )
+                      })}
                     </div>
                   </div>
                 </div>

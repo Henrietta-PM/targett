@@ -8,10 +8,24 @@ export const useAuth = () => {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    // Check session expiry
+    const sessionExpiry = localStorage.getItem('sessionExpiry')
+    if (sessionExpiry && Date.now() > parseInt(sessionExpiry)) {
+      // Session expired, sign out
+      supabase.auth.signOut()
+      localStorage.removeItem('sessionExpiry')
+      return
+    }
+    
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null)
       setLoading(false)  
+      
+      // Set session expiry for 24 hours if user is logged in
+      if (session?.user) {
+        localStorage.setItem('sessionExpiry', (Date.now() + 24 * 60 * 60 * 1000).toString())
+      }
     })
 
     // Listen for auth changes
@@ -19,6 +33,13 @@ export const useAuth = () => {
       (_event, session) => {
         setUser(session?.user ?? null)
         setLoading(false)
+        
+        // Set session expiry for 24 hours if user is logged in
+        if (session?.user) {
+          localStorage.setItem('sessionExpiry', (Date.now() + 24 * 60 * 60 * 1000).toString())
+        } else {
+          localStorage.removeItem('sessionExpiry')
+        }
       }
     )
 
@@ -30,6 +51,12 @@ export const useAuth = () => {
       email,
       password,
     })
+    
+    // Set session expiry for 24 hours on successful sign in
+    if (!error && data.user) {
+      localStorage.setItem('sessionExpiry', (Date.now() + 24 * 60 * 60 * 1000).toString())
+    }
+    
     return { data, error }
   }
 
@@ -41,6 +68,11 @@ export const useAuth = () => {
         data: userData,
       },
     })
+    
+    // Set session expiry for 24 hours on successful sign up
+    if (!error && data.user) {
+      localStorage.setItem('sessionExpiry', (Date.now() + 24 * 60 * 60 * 1000).toString())
+    }
     
     // Send welcome email for new users
     if (!error && data.user) {
@@ -61,6 +93,7 @@ export const useAuth = () => {
 
   const signOut = async () => {
     const { error } = await supabase.auth.signOut()
+    localStorage.removeItem('sessionExpiry')
     return { error }
   }
 

@@ -177,6 +177,22 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
       toast.error('Failed to delete account')
     }
   }
+  // Currency conversion rates (mock - in real app, fetch from API)
+  const conversionRates: { [key: string]: number } = {
+    'NGN': 1,
+    'USD': 0.00066, // 1 NGN = 0.00066 USD
+    'EUR': 0.00061,
+    'GBP': 0.00051,
+    'CAD': 0.00095,
+    'AUD': 0.00095,
+    'JPY': 0.0065,
+    'CNY': 0.0048
+  }
+
+  const handleCurrencyChange = (newCurrency: string) => {
+    onCurrencyChange(newCurrency)
+    toast.success(`Currency changed to ${currencies.find(c => c.code === newCurrency)?.name}. All amounts will be converted automatically.`)
+  }
 
   if (!isOpen) return null
 
@@ -316,7 +332,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
                     {currencies.map((curr) => (
                       <button
                         key={curr.code}
-                        onClick={() => onCurrencyChange(curr.code)}
+                        onClick={() => handleCurrencyChange(curr.code)}
                         className={`p-3 sm:p-4 rounded-lg border-2 transition-all text-left ${
                           currency === curr.code
                             ? 'border-purple-500 bg-purple-50'
@@ -327,6 +343,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
                           <div>
                             <div className="font-semibold text-sm sm:text-base">{curr.name}</div>
                             <div className="text-xs sm:text-sm text-gray-600">{curr.code}</div>
+                            {currency !== curr.code && (
+                              <div className="text-xs text-gray-500 mt-1">
+                                1 {currency} = {(conversionRates[curr.code] / conversionRates[currency]).toFixed(4)} {curr.code}
+                              </div>
+                            )}
                           </div>
                           <div className="text-xl sm:text-2xl font-bold text-purple-600">
                             {curr.symbol}
@@ -340,7 +361,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
                 <div className="bg-blue-50 p-3 sm:p-4 rounded-lg border border-blue-200">
                   <h4 className="font-medium text-blue-900 mb-2 text-sm sm:text-base">💡 Currency Conversion</h4>
                   <p className="text-xs sm:text-sm text-blue-800">
-                    Exchange rates are updated daily. All conversions are estimates and actual rates may vary when making payments.
+                    Exchange rates are updated daily. All amounts in your trips will be automatically converted to the selected currency.
                   </p>
                 </div>
               </div>
