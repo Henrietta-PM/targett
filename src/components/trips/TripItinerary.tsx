@@ -54,6 +54,7 @@ interface TripItineraryProps {
   onActivitySelect: (activity: any, isSelected: boolean) => void;
   isPlanning?: boolean;
   selectedActivities?: any[];
+  showItineraryAndActivities?: boolean;
 }
 
 export const TripItinerary: React.FC<TripItineraryProps> = ({
@@ -62,6 +63,7 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
   onActivitySelect,
   isPlanning = false,
   selectedActivities = [],
+  showItineraryAndActivities = false,
 }) => {
   const [itinerary, setItinerary] = useState<DayPlan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -491,20 +493,23 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
   const handleActivityToggle = (activity: Activity) => {
     const newSelected = new Set(localSelectedActivities);
     const isCurrentlySelected = newSelected.has(activity.id);
+    
+    // Ensure activity has a valid cost
+    const activityCost = parseFloat(activity.cost?.toString()) || 0;
 
     if (isCurrentlySelected) {
       newSelected.delete(activity.id);
-      setTotalItineraryCost((prev) => prev - activity.cost);
+      setTotalItineraryCost((prev) => prev - activityCost);
       if (isPlanning) {
-        onActivitySelect(activity, false);
+        onActivitySelect({ ...activity, cost: activityCost }, false);
       } else {
         toast.success(`Removed ${activity.name} from your budget`);
       }
     } else {
       newSelected.add(activity.id);
-      setTotalItineraryCost((prev) => prev + activity.cost);
+      setTotalItineraryCost((prev) => prev + activityCost);
       if (isPlanning) {
-        onActivitySelect(activity, true);
+        onActivitySelect({ ...activity, cost: activityCost }, true);
       } else {
         toast.success(`Added ${activity.name} to your budget`);
       }
@@ -571,6 +576,15 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
 
   return (
     <div className="space-y-6">
+      {showItineraryAndActivities && (
+        <div className="mb-8">
+          <h3 className="text-xl font-bold text-gray-900 mb-4">Day-by-Day Itinerary</h3>
+          <p className="text-gray-600 mb-6">
+            Here's a suggested itinerary for your trip. Click on activities to add them to your budget.
+          </p>
+        </div>
+      )}
+
       {/* Itinerary Summary */}
       {!isPlanning && (
         <Card>
@@ -782,6 +796,88 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
         ))}
       </div>
 
+      {/* Popular Activities Section for Planning */}
+      {showItineraryAndActivities && (
+        <div className="mt-12">
+          <h3 className="text-xl font-bold text-gray-900 mb-4">Popular Activities & Attractions</h3>
+          <p className="text-gray-600 mb-6">
+            Discover must-visit places and experiences at your destination.
+          </p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {getPopularActivities(trip.category).map((activity, index) => {
+              const isSelected = localSelectedActivities.has(`popular-${index}`)
+              const activityCost = parseFloat(activity.price?.toString()) || 0
+              
+              return (
+                <motion.div
+                  key={`popular-${index}`}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: index * 0.1 }}
+                  className={`bg-white rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all cursor-pointer ${
+                    isSelected ? 'ring-2 ring-purple-500' : ''
+                  }`}
+                  onClick={() => handleActivityToggle({
+                    id: `popular-${index}`,
+                    name: activity.name,
+                    description: activity.description,
+                    cost: activityCost,
+                    duration: 2,
+                    category: 'sightseeing',
+                    timeOfDay: 'afternoon',
+                    popularity: 4,
+                    location: trip.category,
+                    bookingUrl: activity.bookingUrl
+                  })}
+                >
+                  <div
+                    className="h-48 bg-cover bg-center relative"
+                    style={{ backgroundImage: `url(${activity.image})` }}
+                  >
+                    <div className="absolute inset-0 bg-black/40" />
+                    <div className="absolute top-3 right-3">
+                      <div
+                        className={`w-8 h-8 rounded-full border-2 flex items-center justify-center ${
+                          isSelected
+                            ? 'bg-purple-500 border-purple-500 text-white'
+                            : 'bg-white/90 border-white text-gray-600'
+                        }`}
+                      >
+                        {isSelected && <Check className="h-4 w-4" />}
+                      </div>
+                    </div>
+                    <div className="absolute bottom-3 left-3 text-white">
+                      <h4 className="font-bold text-lg">{activity.name}</h4>
+                      <p className="text-sm opacity-90">{formatAmount(activityCost)}</p>
+                    </div>
+                  </div>
+                  
+                  <div className="p-4">
+                    <p className="text-gray-600 text-sm mb-3">{activity.description}</p>
+                    <div className="flex items-center justify-between">
+                      <a
+                        href={activity.bookingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        Book Now →
+                      </a>
+                      <div className="flex items-center gap-1">
+                        <Star className="h-4 w-4 text-yellow-500 fill-current" />
+                        <span className="text-sm text-gray-600">4.5</span>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Budget Summary */}
       {localSelectedActivities.size > 0 && !isPlanning && (
         <motion.div
@@ -812,3 +908,106 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
     </div>
   );
 };
+
+function getPopularActivities(destination: string): Array<{name: string, description: string, price: number, bookingUrl: string, image: string}> {
+  const activities: { [key: string]: Array<{name: string, description: string, price: number, bookingUrl: string, image: string}> } = {
+    'London': [
+      { 
+        name: 'Tower of London', 
+        description: 'Historic castle and Crown Jewels', 
+        price: 40000, 
+        bookingUrl: 'https://www.hrp.org.uk/tower-of-london/', 
+        image: 'https://images.pexels.com/photos/726484/pexels-photo-726484.jpeg?auto=compress&cs=tinysrgb&w=400' 
+      },
+      { 
+        name: 'London Eye', 
+        description: 'Iconic observation wheel with city views', 
+        price: 35000, 
+        bookingUrl: 'https://www.londoneye.com/', 
+        image: 'https://images.pexels.com/photos/460672/pexels-photo-460672.jpeg?auto=compress&cs=tinysrgb&w=400' 
+      },
+      { 
+        name: 'West End Show', 
+        description: 'World-class theater productions', 
+        price: 60000, 
+        bookingUrl: 'https://www.officiallondontheatre.com/', 
+        image: 'https://images.pexels.com/photos/109669/pexels-photo-109669.jpeg?auto=compress&cs=tinysrgb&w=400' 
+      }
+    ],
+    'Paris': [
+      { 
+        name: 'Eiffel Tower', 
+        description: 'Iconic iron tower with panoramic views', 
+        price: 30000, 
+        bookingUrl: 'https://www.toureiffel.paris/', 
+        image: 'https://images.pexels.com/photos/338515/pexels-photo-338515.jpeg?auto=compress&cs=tinysrgb&w=400' 
+      },
+      { 
+        name: 'Louvre Museum', 
+        description: 'World\'s largest art museum', 
+        price: 20000, 
+        bookingUrl: 'https://www.louvre.fr/', 
+        image: 'https://images.pexels.com/photos/2675266/pexels-photo-2675266.jpeg?auto=compress&cs=tinysrgb&w=400' 
+      },
+      { 
+        name: 'Versailles Palace', 
+        description: 'Opulent royal palace and gardens', 
+        price: 35000, 
+        bookingUrl: 'https://www.chateauversailles.fr/', 
+        image: 'https://images.pexels.com/photos/2363/france-landmark-lights-night.jpg?auto=compress&cs=tinysrgb&w=400' 
+      }
+    ],
+    'Dubai': [
+      { 
+        name: 'Burj Khalifa', 
+        description: 'World\'s tallest building observation deck', 
+        price: 45000, 
+        bookingUrl: 'https://www.burjkhalifa.ae/', 
+        image: 'https://images.pexels.com/photos/1470502/pexels-photo-1470502.jpeg?auto=compress&cs=tinysrgb&w=400' 
+      },
+      { 
+        name: 'Desert Safari', 
+        description: 'Thrilling dune bashing and camel rides', 
+        price: 55000, 
+        bookingUrl: 'https://www.getyourguide.com/dubai-l173/desert-safari-tc145/', 
+        image: 'https://images.pexels.com/photos/3889855/pexels-photo-3889855.jpeg?auto=compress&cs=tinysrgb&w=400' 
+      },
+      { 
+        name: 'Dubai Mall Aquarium', 
+        description: 'Massive underwater tunnel aquarium', 
+        price: 25000, 
+        bookingUrl: 'https://www.thedubaiaquarium.com/', 
+        image: 'https://images.pexels.com/photos/3889742/pexels-photo-3889742.jpeg?auto=compress&cs=tinysrgb&w=400' 
+      }
+    ],
+    'default': [
+      { 
+        name: 'City Walking Tour', 
+        description: 'Guided exploration of local highlights', 
+        price: 15000, 
+        bookingUrl: 'https://www.getyourguide.com/', 
+        image: 'https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=400' 
+      },
+      { 
+        name: 'Local Food Tour', 
+        description: 'Taste authentic regional cuisine', 
+        price: 25000, 
+        bookingUrl: 'https://www.getyourguide.com/', 
+        image: 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=400' 
+      },
+      { 
+        name: 'Cultural Museum Visit', 
+        description: 'Learn about local history and culture', 
+        price: 12000, 
+        bookingUrl: 'https://www.getyourguide.com/', 
+        image: 'https://images.pexels.com/photos/1004584/pexels-photo-1004584.jpeg?auto=compress&cs=tinysrgb&w=400' 
+      }
+    ]
+  }
+
+  const destKey = Object.keys(activities).find(key => 
+    destination.toLowerCase().includes(key.toLowerCase())
+  )
+  
+  return activities[destKey || 'default']
+}

@@ -195,8 +195,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: Plane },
     { id: 'checklist', label: 'Checklist', icon: CheckCircle },
-    { id: 'itinerary', label: 'Itinerary', icon: Calendar },
-    { id: 'activities', label: 'Activities', icon: Camera },
+    { id: 'activities', label: 'Itinerary & Activities', icon: Calendar },
     { id: 'banking', label: 'Banking', icon: CreditCard },
     ...(trip.goal_type !== 'solo' ? [{ id: 'group', label: 'Group', icon: Users }] : [])
   ]
@@ -536,7 +535,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                   />
                 )}
 
-                {activeTab === 'itinerary' && (
+                {activeTab === 'activities' && (
                   <TripItinerary 
                     trip={trip} 
                     currency={currency}
@@ -544,6 +543,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                       // Add selected activity cost to trip budget
                       toast.success(`Added ${formatAmount(cost)} for ${activity} to your budget`)
                     }}
+                    showItineraryAndActivities={true}
                   />
                 )}
 
@@ -571,19 +571,6 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                   />
                 )}
 
-                {activeTab === 'activities' && (
-                  <TripItinerary 
-                    trip={trip} 
-                    currency={currency}
-                    onActivitySelect={(activity, isSelected) => {
-                      if (isSelected) {
-                        toast.success(`Added ${activity.name} to your activities`)
-                      } else {
-                        toast.success(`Removed ${activity.name} from your activities`)
-                      }
-                    }}
-                  />
-                )}
               </CardContent>
           </motion.div>
         </div>
