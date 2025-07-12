@@ -50,3 +50,14 @@ export const CardContent: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
     </div>
   )
 }
+export const CardTitle: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = ({ 
+  className, 
+  children, 
+  ...props 
+}) => {
+  return (
+    <h2 className={clsx('text-xl font-semibold text-gray-900', className)} {...props}>
+      {children}
+    </h2>
+  )
+}
