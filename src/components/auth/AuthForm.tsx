@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Plane, MapPin, Camera, ArrowRight, Check, Star, Users, DollarSign, Calendar, Shield, Zap, Globe, UserCheck, Crown, Bot, Smartphone, CreditCard, TrendingUp } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
+import { AnimatedCounter } from '../ui/AnimatedCounter'
 import { useAuth } from '../../hooks/useAuth'
 import toast from 'react-hot-toast'
 
