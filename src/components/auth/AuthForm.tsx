@@ -1,6 +1,6 @@
-import React, { useState } from 'react'
-import { motion } from 'framer-motion'
-import { Plane, MapPin, Camera, ArrowRight, Check, Star, Users, DollarSign, Calendar, Shield, Zap, Globe } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Plane, MapPin, Camera, ArrowRight, Check, Star, Users, DollarSign, Calendar, Shield, Zap, Globe, UserCheck, Crown, Bot, Smartphone, CreditCard, TrendingUp } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { useAuth } from '../../hooks/useAuth'
@@ -17,7 +17,18 @@ export const AuthForm: React.FC = () => {
   const [agencyDescription, setAgencyDescription] = useState('')
   const [loading, setLoading] = useState(false)
   const [showAuthForm, setShowAuthForm] = useState(false)
+  const [currentWordIndex, setCurrentWordIndex] = useState(0)
   const { signIn, signUp } = useAuth()
+
+  const animatedWords = ['Dream', 'Solo', 'Group']
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentWordIndex((prev) => (prev + 1) % animatedWords.length)
+    }, 2000)
+
+    return () => clearInterval(interval)
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -269,7 +280,7 @@ export const AuthForm: React.FC = () => {
   return (
     <div className="min-h-screen bg-white">
       {/* Navigation */}
-      <nav className="fixed top-0 w-full bg-white/80 backdrop-blur-md border-b border-gray-100 z-50">
+      <nav className="fixed top-0 w-full bg-white/95 backdrop-blur-md border-b border-gray-100 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-2">
@@ -303,7 +314,7 @@ export const AuthForm: React.FC = () => {
       </nav>
 
       {/* Hero Section */}
-      <section className="pt-24 pb-16 px-4 sm:px-6 lg:px-8">
+      <section className="pt-24 pb-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-gray-50 to-white">
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <motion.div
@@ -312,13 +323,24 @@ export const AuthForm: React.FC = () => {
               transition={{ duration: 0.6 }}
             >
               <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
-                Turn Your
-                <span className="text-black"> Dream Trips </span>
-                Into Reality
+                Turn Your{' '}
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={currentWordIndex}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -20 }}
+                    transition={{ duration: 0.5 }}
+                    className="text-purple-600"
+                  >
+                    {animatedWords[currentWordIndex]}
+                  </motion.span>
+                </AnimatePresence>
+                {' '}Trips Into Reality
               </h1>
               <p className="text-xl text-gray-600 mb-8 leading-relaxed">
-                Smart savings plans that make your travel dreams achievable. 
-                Set goals, track progress, and watch your adventures come to life with automated savings.
+                Smart savings plans powered by AI that make your travel dreams achievable. 
+                Set goals, get real-time pricing, and watch your adventures come to life.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 mb-8">
                 <Button
@@ -332,13 +354,6 @@ export const AuthForm: React.FC = () => {
                   Start Planning Your Trip
                   <ArrowRight className="h-5 w-5" />
                 </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="border-black text-black hover:bg-gray-50"
-                >
-                  Watch Demo
-                </Button>
               </div>
               <div className="flex items-center gap-6 text-sm text-gray-600">
                 <div className="flex items-center gap-2">
@@ -347,7 +362,7 @@ export const AuthForm: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2">
                   <Check className="h-4 w-4 text-green-500" />
-                  <span>No hidden fees</span>
+                  <span>AI-powered planning</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Check className="h-4 w-4 text-green-500" />
@@ -370,13 +385,17 @@ export const AuthForm: React.FC = () => {
                 </div>
                 
                 <div className="mt-8 space-y-4">
-                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
+                  {/* Solo Trip */}
+                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border-l-4 border-purple-500">
                     <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-white font-semibold">Tokyo Adventure</h3>
-                      <span className="text-green-400 text-sm">85% funded</span>
+                      <div className="flex items-center gap-2">
+                        <UserCheck className="h-4 w-4 text-purple-400" />
+                        <h3 className="text-white font-semibold">Tokyo Solo Adventure</h3>
+                      </div>
+                      <span className="text-purple-400 text-sm">85% funded</span>
                     </div>
                     <div className="w-full bg-white/20 rounded-full h-2 mb-3">
-                      <div className="bg-gradient-to-r from-green-400 to-blue-500 h-2 rounded-full" style={{ width: '85%' }}></div>
+                      <div className="bg-gradient-to-r from-purple-400 to-purple-600 h-2 rounded-full" style={{ width: '85%' }}></div>
                     </div>
                     <div className="flex justify-between text-white/80 text-sm">
                       <span>₦2,550,000 saved</span>
@@ -384,13 +403,17 @@ export const AuthForm: React.FC = () => {
                     </div>
                   </div>
                   
-                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
+                  {/* Group Trip */}
+                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border-l-4 border-blue-500">
                     <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-white font-semibold">Paris Getaway</h3>
-                      <span className="text-yellow-400 text-sm">62% funded</span>
+                      <div className="flex items-center gap-2">
+                        <Users className="h-4 w-4 text-blue-400" />
+                        <h3 className="text-white font-semibold">Paris Group Trip</h3>
+                      </div>
+                      <span className="text-blue-400 text-sm">62% funded</span>
                     </div>
                     <div className="w-full bg-white/20 rounded-full h-2 mb-3">
-                      <div className="bg-gradient-to-r from-yellow-400 to-orange-500 h-2 rounded-full" style={{ width: '62%' }}></div>
+                      <div className="bg-gradient-to-r from-blue-400 to-blue-600 h-2 rounded-full" style={{ width: '62%' }}></div>
                     </div>
                     <div className="flex justify-between text-white/80 text-sm">
                       <span>₦1,240,000 saved</span>
@@ -398,13 +421,17 @@ export const AuthForm: React.FC = () => {
                     </div>
                   </div>
                   
-                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4">
+                  {/* Guided Tour */}
+                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border-l-4 border-orange-500">
                     <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-white font-semibold">Dubai Experience</h3>
-                      <span className="text-blue-400 text-sm">34% funded</span>
+                      <div className="flex items-center gap-2">
+                        <Crown className="h-4 w-4 text-orange-400" />
+                        <h3 className="text-white font-semibold">Dubai Guided Tour</h3>
+                      </div>
+                      <span className="text-orange-400 text-sm">34% funded</span>
                     </div>
                     <div className="w-full bg-white/20 rounded-full h-2 mb-3">
-                      <div className="bg-gradient-to-r from-blue-400 to-purple-500 h-2 rounded-full" style={{ width: '34%' }}></div>
+                      <div className="bg-gradient-to-r from-orange-400 to-orange-600 h-2 rounded-full" style={{ width: '34%' }}></div>
                     </div>
                     <div className="flex justify-between text-white/80 text-sm">
                       <span>₦510,000 saved</span>
@@ -418,6 +445,84 @@ export const AuthForm: React.FC = () => {
         </div>
       </section>
 
+      {/* Travel Destinations Gallery */}
+      <section className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">
+              Popular Destinations
+            </h2>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+              Discover amazing places around the world and start saving for your next adventure
+            </p>
+          </div>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {[
+              {
+                name: 'Tokyo, Japan',
+                image: 'https://images.pexels.com/photos/2506923/pexels-photo-2506923.jpeg?auto=compress&cs=tinysrgb&w=600',
+                price: '₦2.5M - ₦4M',
+                description: 'Modern metropolis meets ancient traditions'
+              },
+              {
+                name: 'Paris, France',
+                image: 'https://images.pexels.com/photos/338515/pexels-photo-338515.jpeg?auto=compress&cs=tinysrgb&w=600',
+                price: '₦2M - ₦3.5M',
+                description: 'City of lights and romance'
+              },
+              {
+                name: 'Dubai, UAE',
+                image: 'https://images.pexels.com/photos/1470502/pexels-photo-1470502.jpeg?auto=compress&cs=tinysrgb&w=600',
+                price: '₦1.8M - ₦3M',
+                description: 'Luxury and innovation in the desert'
+              },
+              {
+                name: 'London, UK',
+                image: 'https://images.pexels.com/photos/460672/pexels-photo-460672.jpeg?auto=compress&cs=tinysrgb&w=600',
+                price: '₦2.2M - ₦4M',
+                description: 'Rich history and vibrant culture'
+              },
+              {
+                name: 'New York, USA',
+                image: 'https://images.pexels.com/photos/466685/pexels-photo-466685.jpeg?auto=compress&cs=tinysrgb&w=600',
+                price: '₦3M - ₦5M',
+                description: 'The city that never sleeps'
+              },
+              {
+                name: 'Bali, Indonesia',
+                image: 'https://images.pexels.com/photos/2166559/pexels-photo-2166559.jpeg?auto=compress&cs=tinysrgb&w=600',
+                price: '₦1.2M - ₦2.5M',
+                description: 'Tropical paradise and spiritual retreat'
+              }
+            ].map((destination, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+                viewport={{ once: true }}
+                className="group cursor-pointer"
+              >
+                <div className="relative overflow-hidden rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 group-hover:scale-105">
+                  <div
+                    className="h-64 bg-cover bg-center"
+                    style={{ backgroundImage: `url(${destination.image})` }}
+                  >
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                    <div className="absolute bottom-4 left-4 text-white">
+                      <h3 className="text-xl font-bold mb-1">{destination.name}</h3>
+                      <p className="text-sm opacity-90 mb-2">{destination.description}</p>
+                      <div className="text-lg font-semibold text-yellow-400">{destination.price}</div>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Features Section */}
       <section className="py-20 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -426,47 +531,53 @@ export const AuthForm: React.FC = () => {
               Everything you need to plan and save for trips
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              From setting savings goals to booking your dream vacation, Targett provides all the tools you need for stress-free travel planning.
+              From AI-powered planning to secure savings, Targett provides all the tools you need for stress-free travel.
             </p>
           </div>
           
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {[
               {
-                icon: DollarSign,
+                icon: CreditCard,
                 title: 'Smart Savings Goals',
-                description: 'Set realistic savings targets with automated calculations based on your destination and travel dates.',
-                color: 'text-green-600'
+                description: 'AI-powered budget calculations with automated savings plans tailored to your destination.',
+                color: 'text-green-600',
+                image: 'https://images.pexels.com/photos/259027/pexels-photo-259027.jpeg?auto=compress&cs=tinysrgb&w=400'
               },
               {
-                icon: Calendar,
-                title: 'Trip Planning Tools',
-                description: 'Comprehensive itinerary planning with activity suggestions, budget breakdowns, and booking links.',
-                color: 'text-blue-600'
+                icon: Bot,
+                title: 'AI Trip Planning',
+                description: 'Get real-time flight prices, visa requirements, and activity recommendations powered by AI.',
+                color: 'text-blue-600',
+                image: 'https://images.pexels.com/photos/8386440/pexels-photo-8386440.jpeg?auto=compress&cs=tinysrgb&w=400'
               },
               {
                 icon: Users,
                 title: 'Group Travel',
-                description: 'Plan and save together with friends. Split costs, track contributions, and coordinate group trips.',
-                color: 'text-purple-600'
+                description: 'Plan and save together with friends. Split costs, track contributions, and coordinate trips.',
+                color: 'text-purple-600',
+                image: 'https://images.pexels.com/photos/1157557/pexels-photo-1157557.jpeg?auto=compress&cs=tinysrgb&w=400'
               },
               {
                 icon: Shield,
                 title: 'Secure Banking',
                 description: 'Bank-level security with encrypted transactions and secure fund management.',
-                color: 'text-red-600'
+                color: 'text-red-600',
+                image: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=400'
               },
               {
-                icon: Zap,
+                icon: Smartphone,
                 title: 'Auto-Save Features',
-                description: 'Set up automatic savings transfers to reach your travel goals faster without thinking about it.',
-                color: 'text-yellow-600'
+                description: 'Set up automatic savings transfers to reach your travel goals faster without thinking.',
+                color: 'text-yellow-600',
+                image: 'https://images.pexels.com/photos/4386431/pexels-photo-4386431.jpeg?auto=compress&cs=tinysrgb&w=400'
               },
               {
                 icon: Globe,
                 title: 'Global Destinations',
                 description: 'Real-time pricing for flights, hotels, and activities worldwide with currency conversion.',
-                color: 'text-indigo-600'
+                color: 'text-indigo-600',
+                image: 'https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=400'
               }
             ].map((feature, index) => (
               <motion.div
@@ -475,13 +586,22 @@ export const AuthForm: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: index * 0.1 }}
                 viewport={{ once: true }}
-                className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow"
+                className="bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 group"
               >
-                <div className={`w-12 h-12 ${feature.color} bg-opacity-10 rounded-xl flex items-center justify-center mb-4`}>
-                  <feature.icon className={`h-6 w-6 ${feature.color}`} />
+                <div
+                  className="h-48 bg-cover bg-center"
+                  style={{ backgroundImage: `url(${feature.image})` }}
+                >
+                  <div className="h-full bg-black/40 flex items-center justify-center">
+                    <div className={`w-16 h-16 ${feature.color} bg-white/90 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                      <feature.icon className="h-8 w-8" />
+                    </div>
+                  </div>
                 </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-3">{feature.title}</h3>
-                <p className="text-gray-600">{feature.description}</p>
+                <div className="p-6">
+                  <h3 className="text-xl font-semibold text-gray-900 mb-3">{feature.title}</h3>
+                  <p className="text-gray-600">{feature.description}</p>
+                </div>
               </motion.div>
             ))}
           </div>
@@ -529,20 +649,23 @@ export const AuthForm: React.FC = () => {
               {
                 name: 'Sarah Johnson',
                 role: 'Marketing Manager',
-                content: 'Targett helped me save ₦1.2M for my European trip in just 8 months. The automated savings made it so easy!',
-                rating: 5
+                content: 'Targett helped me save ₦1.2M for my European trip in just 8 months. The AI planning made it so easy!',
+                rating: 5,
+                avatar: 'https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=100'
               },
               {
                 name: 'Michael Chen',
                 role: 'Software Developer',
                 content: 'The group planning feature is amazing. We coordinated our Tokyo trip with 6 friends seamlessly.',
-                rating: 5
+                rating: 5,
+                avatar: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=100'
               },
               {
                 name: 'Aisha Okafor',
                 role: 'Entrepreneur',
-                content: 'Finally visited Dubai thanks to Targett\'s smart savings plan. The trip planning tools were incredibly helpful.',
-                rating: 5
+                content: 'Finally visited Dubai thanks to Targett\'s smart savings plan. The AI recommendations were spot-on.',
+                rating: 5,
+                avatar: 'https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=100'
               }
             ].map((testimonial, index) => (
               <motion.div
@@ -559,9 +682,16 @@ export const AuthForm: React.FC = () => {
                   ))}
                 </div>
                 <p className="text-gray-600 mb-4">"{testimonial.content}"</p>
-                <div>
-                  <div className="font-semibold text-gray-900">{testimonial.name}</div>
-                  <div className="text-sm text-gray-500">{testimonial.role}</div>
+                <div className="flex items-center gap-3">
+                  <img
+                    src={testimonial.avatar}
+                    alt={testimonial.name}
+                    className="w-12 h-12 rounded-full object-cover"
+                  />
+                  <div>
+                    <div className="font-semibold text-gray-900">{testimonial.name}</div>
+                    <div className="text-sm text-gray-500">{testimonial.role}</div>
+                  </div>
                 </div>
               </motion.div>
             ))}
@@ -576,7 +706,7 @@ export const AuthForm: React.FC = () => {
             Ready to start your next adventure?
           </h2>
           <p className="text-xl text-gray-300 mb-8">
-            Join thousands of travelers who are already saving for their dream trips with Targett.
+            Join thousands of travelers who are already saving for their dream trips with AI-powered planning.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button
@@ -588,13 +718,6 @@ export const AuthForm: React.FC = () => {
               className="bg-white text-black hover:bg-gray-100"
             >
               Start Planning Your Trip
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              className="border-white text-white hover:bg-white hover:text-black"
-            >
-              Learn More
             </Button>
           </div>
         </div>
@@ -612,7 +735,7 @@ export const AuthForm: React.FC = () => {
                 <span className="text-xl font-bold">Targett</span>
               </div>
               <p className="text-gray-400">
-                Making travel dreams achievable through smart savings and planning.
+                Making travel dreams achievable through smart savings and AI-powered planning.
               </p>
             </div>
             
@@ -620,7 +743,7 @@ export const AuthForm: React.FC = () => {
               <h3 className="font-semibold mb-4">Product</h3>
               <ul className="space-y-2 text-gray-400">
                 <li><a href="#" className="hover:text-white">Features</a></li>
-                <li><a href="#" className="hover:text-white">Pricing</a></li>
+                <li><a href="#" className="hover:text-white">AI Planning</a></li>
                 <li><a href="#" className="hover:text-white">Security</a></li>
                 <li><a href="#" className="hover:text-white">API</a></li>
               </ul>
