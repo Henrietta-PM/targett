@@ -590,43 +590,43 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                <Calendar className="h-5 w-5 text-purple-600" />
+              <h3 className="text-base sm:text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600" />
                 {itinerary.length}-Day Itinerary for {trip.category}
               </h3>
               <div className="text-right">
-                <div className="text-sm text-gray-600">
+                <div className="text-xs sm:text-sm text-gray-600">
                   Selected Activities Cost
                 </div>
-                <div className="text-xl font-bold text-purple-600">
+                <div className="text-lg sm:text-xl font-bold text-purple-600">
                   {formatAmount(totalItineraryCost)}
                 </div>
               </div>
             </div>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-              <div className="text-center p-4 bg-blue-50 rounded-lg">
-                <Calendar className="h-6 w-6 text-blue-600 mx-auto mb-2" />
-                <div className="text-sm text-blue-800">Trip Duration</div>
-                <div className="text-xl font-bold text-blue-900">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
+              <div className="text-center p-3 sm:p-4 bg-blue-50 rounded-lg">
+                <Calendar className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600 mx-auto mb-2" />
+                <div className="text-xs sm:text-sm text-blue-800">Trip Duration</div>
+                <div className="text-lg sm:text-xl font-bold text-blue-900">
                   {itinerary.length} Days
                 </div>
               </div>
-              <div className="text-center p-4 bg-green-50 rounded-lg">
-                <MapPin className="h-6 w-6 text-green-600 mx-auto mb-2" />
-                <div className="text-sm text-green-800">Total Activities</div>
-                <div className="text-xl font-bold text-green-900">
+              <div className="text-center p-3 sm:p-4 bg-green-50 rounded-lg">
+                <MapPin className="h-5 w-5 sm:h-6 sm:w-6 text-green-600 mx-auto mb-2" />
+                <div className="text-xs sm:text-sm text-green-800">Total Activities</div>
+                <div className="text-lg sm:text-xl font-bold text-green-900">
                   {itinerary.reduce(
                     (sum, day) => sum + day.activities.length,
                     0
                   )}
                 </div>
               </div>
-              <div className="text-center p-4 bg-purple-50 rounded-lg">
-                <DollarSign className="h-6 w-6 text-purple-600 mx-auto mb-2" />
-                <div className="text-sm text-purple-800">Est. Total Cost</div>
-                <div className="text-xl font-bold text-purple-900">
+              <div className="text-center p-3 sm:p-4 bg-purple-50 rounded-lg">
+                <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 text-purple-600 mx-auto mb-2" />
+                <div className="text-xs sm:text-sm text-purple-800">Est. Total Cost</div>
+                <div className="text-lg sm:text-xl font-bold text-purple-900">
                   {formatAmount(
                     itinerary.reduce((sum, day) => sum + day.totalCost, 0)
                   )}
@@ -634,11 +634,11 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
               </div>
             </div>
 
-            <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
-              <h4 className="font-medium text-amber-900 mb-2">
+            <div className="bg-amber-50 p-3 sm:p-4 rounded-lg border border-amber-200">
+              <h4 className="font-medium text-amber-900 mb-2 text-sm sm:text-base">
                 💡 How to Use This Itinerary
               </h4>
-              <ul className="text-sm text-amber-800 space-y-1">
+              <ul className="text-xs sm:text-sm text-amber-800 space-y-1">
                 <li>
                   • Click activities to add their cost to your trip budget
                 </li>
@@ -652,16 +652,16 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
       )}
 
       {isPlanning && (
-        <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 mb-6">
-          <h4 className="font-medium text-blue-900 mb-2">
+        <div className="bg-blue-50 p-3 sm:p-4 rounded-lg border border-blue-200 mb-4 sm:mb-6">
+          <h4 className="font-medium text-blue-900 mb-2 text-sm sm:text-base">
             💡 Activity Planning
           </h4>
-          <p className="text-sm text-blue-800 mb-3">
+          <p className="text-xs sm:text-sm text-blue-800 mb-3">
             Select activities you want to include in your trip budget. Selected
             activities will be added to your trip's activities tab.
           </p>
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-blue-800">
+          <div className="flex justify-between items-center text-xs sm:text-sm">
+            <span className="text-blue-800">
               Selected: {selectedActivities.length} activities
             </span>
             <span className="font-semibold text-blue-900">
@@ -672,40 +672,40 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
       )}
 
       {/* Day-by-Day Itinerary */}
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         {itinerary.map((dayPlan) => (
-          <motion.div
-            key={dayPlan.day}
-            initial={{ opacity: 0, y: 20 }}
+          <div className="mb-6 sm:mb-8">
+            <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 sm:mb-4">Day-by-Day Itinerary</h3>
+            <p className="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6">
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: dayPlan.day * 0.1 }}
           >
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-gray-900">
+                  <h3 className="text-base sm:text-lg font-semibold text-gray-900">
                     Day {dayPlan.day} - {dayPlan.date}
                   </h3>
                   <div className="text-right">
-                    <div className="text-sm text-gray-600">Day Total</div>
-                    <div className="text-lg font-bold text-gray-900">
+                    <div className="text-xs sm:text-sm text-gray-600">Day Total</div>
+                    <div className="text-sm sm:text-lg font-bold text-gray-900">
                       {formatAmount(dayPlan.totalCost)}
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-4 text-sm text-gray-600">
+                <div className="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600">
                   <div className="flex items-center gap-1">
-                    <Clock className="h-4 w-4" />
+                    <Clock className="h-3 w-3 sm:h-4 sm:w-4" />
                     <span>{dayPlan.totalDuration} hours</span>
                   </div> 
                   <div className="flex items-center gap-1">
-                    <MapPin className="h-4 w-4" /> 
+                    <MapPin className="h-3 w-3 sm:h-4 sm:w-4" /> 
                     <span>{dayPlan.activities.length} activities</span>
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
+                <div className="space-y-3 sm:space-y-4">
                   {dayPlan.activities.map((activity) => {
                     const Icon = getCategoryIcon(activity.category);
                     const isSelected = selectedActivities.includes(activity.id);
@@ -713,7 +713,7 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
                     return (
                       <motion.div
                         key={activity.id}
-                        className={`p-4 rounded-lg border-2 transition-all cursor-pointer ${
+                        className={`p-3 sm:p-4 rounded-lg border-2 transition-all cursor-pointer ${
                           localSelectedActivities.has(activity.id)
                             ? "border-purple-500 bg-purple-50"
                             : "border-gray-200 hover:border-purple-300"
@@ -722,52 +722,52 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                       >
-                        <div className="flex items-start gap-4">
+                        <div className="flex items-start gap-3 sm:gap-4">
                           <div
-                            className={`p-2 rounded-lg ${getCategoryColor(activity.category)}`}
+                            className={`p-1.5 sm:p-2 rounded-lg ${getCategoryColor(activity.category)}`}
                           >
-                            <Icon className="h-4 w-4" />
+                            <Icon className="h-3 w-3 sm:h-4 sm:w-4" />
                           </div>
 
                           <div className="flex-1">
                             <div className="flex items-center justify-between mb-2">
-                              <h4 className="font-semibold text-gray-900">
+                              <h4 className="font-semibold text-gray-900 text-sm sm:text-base">
                                 {activity.name}
                               </h4>
                               <div className="flex items-center gap-2">
-                                <span className="text-lg font-bold text-purple-600">
+                                <span className="text-sm sm:text-lg font-bold text-purple-600">
                                   {formatAmount(activity.cost)}
                                 </span>
                                 <div
-                                  className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
+                                  className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 flex items-center justify-center ${
                                     localSelectedActivities.has(activity.id)
                                       ? "bg-purple-500 border-purple-500 text-white"
                                       : "border-gray-300"
                                   }`}
                                 >
                                   {localSelectedActivities.has(activity.id) && (
-                                    <Check className="h-3 w-3" />
+                                    <Check className="h-2 w-2 sm:h-3 sm:w-3" />
                                   )}
                                 </div>
                               </div>
                             </div>
 
-                            <p className="text-gray-600 text-sm mb-3">
+                            <p className="text-gray-600 text-xs sm:text-sm mb-2 sm:mb-3">
                               {activity.description}
                             </p>
 
-                            <div className="flex items-center justify-between text-xs text-gray-500">
-                              <div className="flex items-center gap-4">
+                            <div className="flex items-center justify-between text-xs sm:text-sm text-gray-500">
+                              <div className="flex items-center gap-2 sm:gap-4">
                                 <div className="flex items-center gap-1">
-                                  <Clock className="h-3 w-3" />
+                                  <Clock className="h-2 w-2 sm:h-3 sm:w-3" />
                                   <span>{activity.duration}h</span>
                                 </div>
                                 <div className="flex items-center gap-1">
-                                  <MapPin className="h-3 w-3" />
-                                  <span>{activity.location}</span>
+                                  <MapPin className="h-2 w-2 sm:h-3 sm:w-3" />
+                                  <span className="hidden sm:inline">{activity.location}</span>
                                 </div>
                                 <div className="flex items-center gap-1">
-                                  <Star className="h-3 w-3 fill-current text-yellow-500" />
+                                  <Star className="h-2 w-2 sm:h-3 sm:w-3 fill-current text-yellow-500" />
                                   <span>{activity.popularity}/5</span>
                                 </div>
                               </div>
@@ -777,10 +777,11 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
                                   href={activity.bookingUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-blue-600 hover:text-blue-700 font-medium"
+                                  className="text-blue-600 hover:text-blue-700 font-medium text-xs sm:text-sm"
                                   onClick={(e) => e.stopPropagation()}
                                 >
-                                  Book Now →
+                                  <span className="hidden sm:inline">Book Now →</span>
+                                  <span className="sm:hidden">Book</span>
                                 </a>
                               )}
                             </div>
@@ -798,13 +799,13 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
 
       {/* Popular Activities Section for Planning */}
       {showItineraryAndActivities && (
-        <div className="mt-12">
-          <h3 className="text-xl font-bold text-gray-900 mb-4">Popular Activities & Attractions</h3>
-          <p className="text-gray-600 mb-6">
+        <div className="mt-8 sm:mt-12">
+          <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-3 sm:mb-4">Popular Activities & Attractions</h3>
+          <p className="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6">
             Discover must-visit places and experiences at your destination.
           </p>
           
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
             {getPopularActivities(trip.category).map((activity, index) => {
               const isSelected = localSelectedActivities.has(`popular-${index}`)
               const activityCost = parseFloat(activity.price?.toString()) || 0
