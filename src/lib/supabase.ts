@@ -66,6 +66,7 @@ export type Database = {
           auto_save_frequency: 'daily' | 'weekly' | 'monthly' | null
           created_at: string
           updated_at: string
+          selected_activities: any[] | null
         }
         Insert: {
           id?: string
@@ -82,6 +83,7 @@ export type Database = {
           auto_save_frequency?: 'daily' | 'weekly' | 'monthly' | null
           created_at?: string
           updated_at?: string
+          selected_activities?: any[] | null
         }
         Update: {
           id?: string
@@ -98,6 +100,7 @@ export type Database = {
           auto_save_frequency?: 'daily' | 'weekly' | 'monthly' | null
           created_at?: string
           updated_at?: string
+          selected_activities?: any[] | null
         }
       }
       transactions: {
