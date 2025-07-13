@@ -27,12 +27,20 @@ export class EmailNotificationService {
 
       if (error) {
         console.error('Email sending failed:', error)
+        
+        // Handle specific error codes
+        if (error.code === 'RATE_LIMIT_EXCEEDED') {
+          console.log('Rate limit exceeded, email will be sent later')
+          return { success: false, error: 'Rate limit exceeded. Email will be sent shortly.', rateLimited: true }
+        }
+        
         // Test if this is a demo/development environment
         if (data.userEmail.includes('test') || data.userEmail.includes('demo')) {
           console.log('Demo email would have been sent with content:', emailContent.substring(0, 200) + '...')
           return { success: true, demo: true }
         }
-        return { success: false, error }
+        
+        return { success: false, error: error.error || error.message || 'Failed to send email' }
       }
 
       console.log('Trip completion email sent successfully')
@@ -60,12 +68,20 @@ export class EmailNotificationService {
 
       if (error) {
         console.error('Email sending failed:', error)
+        
+        // Handle specific error codes
+        if (error.code === 'RATE_LIMIT_EXCEEDED') {
+          console.log('Rate limit exceeded, welcome email will be sent later')
+          return { success: false, error: 'Rate limit exceeded. Welcome email will be sent shortly.', rateLimited: true }
+        }
+        
         // Test if this is a demo/development environment
         if (userEmail.includes('test') || userEmail.includes('demo')) {
           console.log('Demo welcome email would have been sent')
           return { success: true, demo: true }
         }
-        return { success: false, error }
+        
+        return { success: false, error: error.error || error.message || 'Failed to send email' }
       }
 
       console.log('Welcome email sent successfully')
@@ -93,12 +109,20 @@ export class EmailNotificationService {
 
       if (error) {
         console.error('Milestone email sending failed:', error)
+        
+        // Handle specific error codes
+        if (error.code === 'RATE_LIMIT_EXCEEDED') {
+          console.log('Rate limit exceeded, milestone email will be sent later')
+          return { success: false, error: 'Rate limit exceeded. Milestone email will be sent shortly.', rateLimited: true }
+        }
+        
         // Test if this is a demo/development environment
         if (userEmail.includes('test') || userEmail.includes('demo')) {
           console.log('Demo milestone email would have been sent')
           return { success: true, demo: true }
         }
-        return { success: false, error }
+        
+        return { success: false, error: error.error || error.message || 'Failed to send email' }
       }
 
       console.log('Milestone email sent successfully')

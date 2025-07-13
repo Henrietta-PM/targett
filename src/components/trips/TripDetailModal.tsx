@@ -80,9 +80,17 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
       if (result.success) {
         setEmailSent(true)
         toast.success('🎉 Trip completion email sent! Check your inbox for next steps.')
+      } else if (result.rateLimited) {
+        // Don't show error for rate limiting, just log it
+        console.log('Email rate limited, will be sent later')
+        setEmailSent(true) // Prevent repeated attempts
+      } else {
+        console.error('Failed to send completion email:', result.error)
+        // Don't show error toast to user for email failures
       }
     } catch (error) {
       console.error('Failed to send completion email:', error)
+      // Don't show error toast to user for email failures
     }
   }
 

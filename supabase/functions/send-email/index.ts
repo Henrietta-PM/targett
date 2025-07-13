@@ -14,6 +14,37 @@ interface EmailRequest {
   data?: any
 }
 
+// Retry function with exponential backoff
+async function retryWithBackoff<T>(
+  fn: () => Promise<T>,
+  maxRetries: number = 3,
+  baseDelay: number = 1000
+): Promise<T> {
+  let lastError: Error
+  
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn()
+    } catch (error) {
+      lastError = error as Error
+      
+      // If it's the last attempt, throw the error
+      if (attempt === maxRetries) {
+        throw lastError
+      }
+      
+      // Calculate delay with exponential backoff
+      const delay = baseDelay * Math.pow(2, attempt)
+      console.log(`Attempt ${attempt + 1} failed, retrying in ${delay}ms...`)
+      
+      // Wait before retrying
+      await new Promise(resolve => setTimeout(resolve, delay))
+    }
+  }
+  
+  throw lastError!
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -30,7 +61,8 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({ 
           success: false, 
-          error: 'Email service not configured' 
+          error: 'Email service not configured',
+          code: 'MISSING_API_KEY'
         }),
         {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -39,28 +71,43 @@ serve(async (req) => {
       )
     }
 
-    // Send email using Resend API
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: 'Targett <hello@targett.app>',
-        to: [to],
-        subject: subject,
-        html: html,
-      }),
-    })
+    // Function to send email with Resend API
+    const sendEmail = async () => {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: 'Targett <hello@targett.app>',
+          to: [to],
+          subject: subject,
+          html: html,
+        }),
+      })
 
-    if (!response.ok) {
-      const errorData = await response.text()
-      console.error('Resend API error:', errorData)
-      throw new Error(`Resend API error: ${response.status}`)
+      if (!response.ok) {
+        const errorData = await response.text()
+        console.error(`Resend API error (${response.status}):`, errorData)
+        
+        // Handle specific error codes
+        if (response.status === 429) {
+          throw new Error('RATE_LIMIT_EXCEEDED')
+        } else if (response.status === 401) {
+          throw new Error('INVALID_API_KEY')
+        } else if (response.status === 422) {
+          throw new Error('INVALID_EMAIL_DATA')
+        } else {
+          throw new Error(`RESEND_API_ERROR_${response.status}`)
+        }
+      }
+
+      return await response.json()
     }
 
-    const result = await response.json()
+    // Attempt to send email with retry logic
+    const result = await retryWithBackoff(sendEmail, 3, 1000)
 
     console.log(`Email sent successfully: ${type} to ${to}`)
 
@@ -80,14 +127,39 @@ serve(async (req) => {
   } catch (error) {
     console.error('Error sending email:', error)
     
+    let errorMessage = 'Failed to send email'
+    let errorCode = 'UNKNOWN_ERROR'
+    let statusCode = 500
+
+    // Handle specific error types
+    if (error.message === 'RATE_LIMIT_EXCEEDED') {
+      errorMessage = 'Email service rate limit exceeded. Please try again later.'
+      errorCode = 'RATE_LIMIT_EXCEEDED'
+      statusCode = 429
+    } else if (error.message === 'INVALID_API_KEY') {
+      errorMessage = 'Email service authentication failed'
+      errorCode = 'INVALID_API_KEY'
+      statusCode = 401
+    } else if (error.message === 'INVALID_EMAIL_DATA') {
+      errorMessage = 'Invalid email data provided'
+      errorCode = 'INVALID_EMAIL_DATA'
+      statusCode = 422
+    } else if (error.message.startsWith('RESEND_API_ERROR_')) {
+      errorMessage = 'Email service temporarily unavailable'
+      errorCode = 'SERVICE_UNAVAILABLE'
+      statusCode = 503
+    }
+    
     return new Response(
       JSON.stringify({ 
         success: false, 
-        error: error.message 
+        error: errorMessage,
+        code: errorCode,
+        details: error.message
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500,
+        status: statusCode,
       },
     )
   }
