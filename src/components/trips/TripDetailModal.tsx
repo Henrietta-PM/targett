@@ -544,6 +544,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                       toast.success(`Added ${formatAmount(cost)} for ${activity} to your budget`)
                     }}
                     showItineraryAndActivities={true}
+                    selectedActivities={trip.selected_activities?.map((a: any) => a.name) || []}
                   />
                 )}
 

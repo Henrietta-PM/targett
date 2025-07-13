@@ -10,10 +10,10 @@ type Trip = Database['public']['Tables']['goals']['Row']
 interface TripItineraryProps {
   trip: Trip
   currency?: string
-  onActivitySelect?: (activity: Activity, isSelected: boolean) => void
+  onActivitySelect?: (activity: Activity, cost: number) => void
   showItineraryAndActivities?: boolean
   isPlanning?: boolean
-  selectedActivities?: Activity[]
+  selectedActivities?: string[]
 }
 
 interface Activity {
@@ -87,9 +87,9 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
     : activities.filter(activity => activity.category === selectedCategory)
 
   const handleActivitySelect = (activity: Activity) => {
-    const isSelected = selectedActivities.some(a => a.name === activity.name)
+    const isSelected = selectedActivities.some(name => name === activity.name)
     if (onActivitySelect) {
-      onActivitySelect(activity, !isSelected)
+      onActivitySelect(activity, activity.price)
     }
   }
 
@@ -189,13 +189,13 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
                     <Button
                       onClick={() => handleActivitySelect(activity)}
                       className={`flex-1 text-sm ${
-                        selectedActivities.includes(activity.name)
+                        selectedActivities.some(name => name === activity.name)
                           ? 'bg-green-600 hover:bg-green-700'
                           : 'bg-purple-600 hover:bg-purple-700'
                       }`}
-                      disabled={selectedActivities.includes(activity.name)}
+                      disabled={selectedActivities.some(name => name === activity.name)}
                     >
-                      {selectedActivities.includes(activity.name) ? 'Added' : 'Add to Trip'}
+                      {selectedActivities.some(name => name === activity.name) ? 'Added' : 'Add to Trip'}
                     </Button>
                   )}
                   
@@ -222,6 +222,79 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
           <p className="text-gray-600">
             Try selecting a different category or check back later for more activities.
           </p>
+        </div>
+      )}
+
+      {/* Show Selected Activities from Trip Planning */}
+      {trip.selected_activities && trip.selected_activities.length > 0 && (
+        <div className="mt-8">
+          <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+            <Star className="h-5 w-5 text-purple-600" />
+            Your Selected Activities
+          </h3>
+          <p className="text-gray-600 mb-6">
+            Activities you selected during trip planning. Click to book directly.
+          </p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {trip.selected_activities.map((activity: any, index: number) => (
+              <motion.div
+                key={activity.id || index}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: index * 0.1 }}
+              >
+                <Card className="overflow-hidden hover:shadow-lg transition-shadow">
+                  <div className="relative h-48">
+                    <img
+                      src={activity.image || 'https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=400'}
+                      alt={activity.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm rounded-lg px-2 py-1">
+                      <div className="flex items-center gap-1">
+                        <Star className="h-3 w-3 text-yellow-500 fill-current" />
+                        <span className="text-xs font-medium">{activity.rating || 4.5}</span>
+                      </div>
+                    </div>
+                    <div className="absolute top-3 left-3 bg-purple-600 text-white rounded-full px-2 py-1 text-xs font-medium">
+                      Selected
+                    </div>
+                  </div>
+                  
+                  <CardContent className="p-4">
+                    <div className="flex justify-between items-start mb-2">
+                      <h4 className="font-semibold text-gray-900">{activity.name}</h4>
+                      <div className="text-lg font-bold text-purple-600">
+                        {formatAmount(activity.price)}
+                      </div>
+                    </div>
+                    
+                    <p className="text-gray-600 text-sm mb-3 line-clamp-2">
+                      {activity.description}
+                    </p>
+
+                    {activity.duration && (
+                      <div className="flex items-center gap-1 text-xs text-gray-500 mb-3">
+                        <Clock className="h-3 w-3" />
+                        {activity.duration}
+                      </div>
+                    )}
+
+                    <a
+                      href={activity.bookingUrl || 'https://www.viator.com/'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-sm font-medium"
+                    >
+                      Book Now
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
         </div>
       )}
 

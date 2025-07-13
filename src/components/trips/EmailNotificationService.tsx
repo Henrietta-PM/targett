@@ -15,11 +15,12 @@ export class EmailNotificationService {
       console.log('Sending trip completion email to:', data.userEmail)
       const emailContent = this.generateCompletionEmailContent(data)
       
-      const { error } = await supabase.functions.invoke('send-trip-completion-email', {
+      const { error } = await supabase.functions.invoke('send-email', {
         body: {
           to: data.userEmail,
           subject: `🎉 Your ${data.tripTitle} is fully funded!`,
           html: emailContent,
+          type: 'trip-completion',
           data
         }
       })
@@ -47,11 +48,12 @@ export class EmailNotificationService {
       console.log('Sending welcome email to:', userEmail)
       const emailContent = this.generateWelcomeEmailContent(userName)
       
-      const { error } = await supabase.functions.invoke('send-trip-completion-email', {
+      const { error } = await supabase.functions.invoke('send-email', {
         body: {
           to: userEmail,
           subject: 'Welcome to Targett - Start Your Travel Journey! ✈️',
           html: emailContent,
+          type: 'welcome',
           data: { userEmail, userName }
         }
       })
@@ -79,11 +81,12 @@ export class EmailNotificationService {
       console.log('Sending milestone email to:', userEmail)
       const emailContent = this.generateMilestoneEmailContent(userName, tripTitle, percentage, currentAmount, targetAmount)
       
-      const { error } = await supabase.functions.invoke('send-trip-completion-email', {
+      const { error } = await supabase.functions.invoke('send-email', {
         body: {
           to: userEmail,
           subject: `🎯 ${percentage}% Complete - ${tripTitle} Progress Update`,
           html: emailContent,
+          type: 'milestone',
           data: { userEmail, userName, tripTitle, percentage, currentAmount, targetAmount }
         }
       })
