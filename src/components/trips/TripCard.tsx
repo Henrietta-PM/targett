@@ -256,8 +256,6 @@ export const TripCard: React.FC<TripCardProps> = ({
           )}
         </div>
       </div>
-        </div>
-      </div>
     </Card>
   );
 };
