@@ -57,16 +57,17 @@ serve(async (req) => {
     const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
     
     if (!RESEND_API_KEY) {
-      console.error('RESEND_API_KEY not found in Supabase secrets')
+      console.error('RESEND_API_KEY not found in Supabase secrets. Please set it using: supabase secrets set RESEND_API_KEY=your_key_here')
       return new Response(
         JSON.stringify({ 
           success: false, 
-          error: 'Email service not configured',
-          code: 'MISSING_API_KEY'
+          error: 'Email service not configured. Please contact support.',
+          code: 'MISSING_API_KEY',
+          instructions: 'Admin: Set RESEND_API_KEY using: supabase secrets set RESEND_API_KEY=your_key_here'
         }),
         {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          status: 500,
+          status: 503,
         },
       )
     }
