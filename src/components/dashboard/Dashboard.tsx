@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Plus, Plane, MapPin, Calendar, DollarSign, Target, TrendingUp, User, LogOut, Trash2, Menu, X, ChevronDown } from 'lucide-react'
 import { Button } from '../ui/Button'
