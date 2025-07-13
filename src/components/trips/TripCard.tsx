@@ -88,15 +88,15 @@ export const TripCard: React.FC<TripCardProps> = ({
   
   // Calculate days until target date
   const getDaysUntilTarget = () => {
-    if (!targetDate) return null
-    const today = new Date()
-    const target = new Date(targetDate)
-    const diffTime = target.getTime() - today.getTime()
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-    return diffDays > 0 ? diffDays : 0
-  }
+    if (!targetDate) return null;
+    const today = new Date();
+    const target = new Date(targetDate);
+    const diffTime = target.getTime() - today.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays > 0 ? diffDays : 0;
+  };
   
-  const daysUntilTarget = getDaysUntilTarget()
+  const daysUntilTarget = getDaysUntilTarget();
 
   const getDestinationImage = (category: string) => {
     const images: { [key: string]: string } = {
@@ -107,11 +107,11 @@ export const TripCard: React.FC<TripCardProps> = ({
       'Tokyo': 'https://images.pexels.com/photos/2506923/pexels-photo-2506923.jpeg?auto=compress&cs=tinysrgb&w=400',
       'Bangkok': 'https://images.pexels.com/photos/1007426/pexels-photo-1007426.jpeg?auto=compress&cs=tinysrgb&w=400',
       'default': 'https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=400'
-    }
+    };
     
-    const key = Object.keys(images).find(k => category.toLowerCase().includes(k.toLowerCase()))
-    return images[key || 'default']
-  }
+    const key = Object.keys(images).find(k => category.toLowerCase().includes(k.toLowerCase()));
+    return images[key || 'default'];
+  };
 
   const getStatusColor = () => {
     switch (status) {
@@ -199,61 +199,61 @@ export const TripCard: React.FC<TripCardProps> = ({
 
         <div className="space-y-3 min-h-[120px] flex flex-col justify-between">
           <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1 text-sm text-gray-600">
-            <DollarSign className="w-4 h-4" />
-            <span>
-              {formatAmount(safeCurrentAmount)} / {formatAmount(safeTargetAmount)}
-            </span>
-          </div>
-          {remainingAmount > 0 && (
-            <span className="text-sm text-gray-500">
-              <span className="font-extrabold text-lg text-gray-900">{formatAmount(remainingAmount)}</span> to go
-            </span>
-          )}
-        </div>
-
-        {targetDate && (
-          <div className="flex items-center gap-1 text-sm text-gray-600">
-            <Calendar className="w-4 h-4" />
-            <span>
-              Target: {new Date(targetDate).toLocaleDateString()}
-              {daysUntilTarget !== null && (
-                <span className="ml-2 font-bold text-red-600 bg-red-50 px-2 py-1 rounded-full text-xs">
-                  <strong>({daysUntilTarget} days to go)</strong>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1 text-sm text-gray-600">
+                <DollarSign className="w-4 h-4" />
+                <span>
+                  {formatAmount(safeCurrentAmount)} / {formatAmount(safeTargetAmount)}
+                </span>
+              </div>
+              {remainingAmount > 0 && (
+                <span className="text-sm text-gray-500">
+                  <span className="font-extrabold text-lg text-gray-900">{formatAmount(remainingAmount)}</span> to go
                 </span>
               )}
-            </span>
-          </div>
-        )}
+            </div>
 
-        {goalType !== 'solo' && memberCount && (
-          <div className="flex items-center gap-1 text-sm text-gray-600">
-            <Users className="w-4 h-4" />
-            <span>{memberCount} member{memberCount !== 1 ? 's' : ''}</span>
-          </div>
-        )}
+            {targetDate && (
+              <div className="flex items-center gap-1 text-sm text-gray-600">
+                <Calendar className="w-4 h-4" />
+                <span>
+                  Target: {new Date(targetDate).toLocaleDateString()}
+                  {daysUntilTarget !== null && (
+                    <span className="ml-2 font-bold text-red-600 bg-red-50 px-2 py-1 rounded-full text-xs">
+                      <strong>({daysUntilTarget} days to go)</strong>
+                    </span>
+                  )}
+                </span>
+              </div>
+            )}
 
+            {goalType !== 'solo' && memberCount && (
+              <div className="flex items-center gap-1 text-sm text-gray-600">
+                <Users className="w-4 h-4" />
+                <span>{memberCount} member{memberCount !== 1 ? 's' : ''}</span>
+              </div>
+            )}
           </div>
           
-        <div className="flex items-center gap-2 pt-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onViewDetails(trip)}
-            className="flex-1 border-black text-black hover:bg-gray-50"
-          >
-            View Details
-          </Button>
-          {status === 'active' && !isCompleted && (
+          <div className="flex items-center gap-2 pt-2">
             <Button
+              variant="outline"
               size="sm"
-              onClick={() => onAddFunds(trip)}
-              className="flex-1 bg-black hover:bg-gray-800 text-white"
+              onClick={() => onViewDetails(trip)}
+              className="flex-1 border-black text-black hover:bg-gray-50"
             >
-              {isFullyFunded ? 'Cross Checklist' : 'Add Funds'}
+              View Details
             </Button>
-          )}
+            {status === 'active' && !isCompleted && (
+              <Button
+                size="sm"
+                onClick={() => onAddFunds(trip)}
+                className="flex-1 bg-black hover:bg-gray-800 text-white"
+              >
+                {isFullyFunded ? 'Cross Checklist' : 'Add Funds'}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </Card>
