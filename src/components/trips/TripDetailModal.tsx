@@ -30,7 +30,10 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
   const [description, setDescription] = useState('')
   const [loading, setLoading] = useState(false)
   const [activeTab, setActiveTab] = useState<'overview' | 'checklist' | 'banking' | 'group' | 'activities'>(openTab || 'overview')
-  const [emailSent, setEmailSent] = useState(false)
+  const [emailSent, setEmailSent] = useState(() => {
+    // Check if email was already sent for this trip
+    return localStorage.getItem(`email-sent-${trip.id}`) === 'true'
+  })
   const { addTransaction, updateTrip, deleteTrip } = useTrips()
   const { user } = useAuth()
 
@@ -58,11 +61,11 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
   const remaining = trip.target_amount - trip.current_amount
 
   useEffect(() => {
-    // Send completion email when trip is fully funded
-    if (isCompleted && !emailSent && user && isOpen) {
+    // Only send completion email when trip becomes fully funded (not every time modal opens)
+    if (isCompleted && !emailSent && user && progress >= 100 && trip.current_amount >= trip.target_amount) {
       sendCompletionEmail()
     }
-  }, [isCompleted, emailSent, user, isOpen])
+  }, [trip.current_amount, trip.target_amount, emailSent, user])
 
   const sendCompletionEmail = async () => {
     if (!user?.email) return
@@ -79,11 +82,13 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
 
       if (result.success) {
         setEmailSent(true)
+        localStorage.setItem(`email-sent-${trip.id}`, 'true')
         toast.success('🎉 Trip completion email sent! Check your inbox for next steps.')
       } else if (result.rateLimited) {
         // Don't show error for rate limiting, just log it
         console.log('Email rate limited, will be sent later')
-        setEmailSent(true) // Prevent repeated attempts
+        setEmailSent(true)
+        localStorage.setItem(`email-sent-${trip.id}`, 'true') // Prevent repeated attempts
       } else {
         console.error('Failed to send completion email:', result.error)
         // Don't show error toast to user for email failures
@@ -177,6 +182,18 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
       // Money debited from Kuda account - add to trip fund
       try {
         await addTransaction(trip.id, amount, 'deposit', `Kuda transfer: ${description}`)
+        // Only show success if email actually sent
+        const result = await EmailNotificationService.sendTripCompletionEmail({
+          userEmail: user.email!,
+          userName: user.user_metadata?.full_name || 'Traveler',
+          tripTitle: trip.title,
+          destination: trip.category,
+          targetAmount: trip.target_amount,
+          travelDate: trip.target_date
+        })
+        if (result.success) {
+          toast.success('Completion email sent!')
+        }
       } catch (error) {
         console.warn('Email service unavailable:', error)
         // Don't show error toast or throw error - email is optional
