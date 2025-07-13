@@ -218,7 +218,7 @@ export const TripCard: React.FC<TripCardProps> = ({
             <span>
               Target: {new Date(targetDate).toLocaleDateString()}
               {daysUntilTarget !== null && (
-                <span className="ml-2 font-semibold text-orange-600">
+                <span className="ml-2 font-bold text-red-600 bg-red-50 px-2 py-1 rounded-full text-xs">
                   ({daysUntilTarget} days to go)
                 </span>
               )}

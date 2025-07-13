@@ -420,7 +420,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                           Add Funds to Trip
                         </h3>
                         
-                        {/* Account Details for Transfer */}
+                        {/* Account Details for Transfer - Only show add funds */}
                         <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
                           <h4 className="font-medium text-blue-900 mb-3 text-sm">Transfer to this account to add funds:</h4>
                           <div className="text-xs text-blue-800 space-y-2">
@@ -502,7 +502,7 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
                           <div className="flex gap-3">
                             <Button
                               onClick={() => handleTransaction('deposit')}
-                              className="flex-1 flex items-center justify-center gap-2 text-sm bg-black hover:bg-gray-800"
+                              className="w-full flex items-center justify-center gap-2 text-sm bg-black hover:bg-gray-800"
                               isLoading={loading}
                               disabled={!amount}
                             >

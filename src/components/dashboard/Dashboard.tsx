@@ -25,11 +25,19 @@ export const Dashboard: React.FC = () => {
   const [currentModalTab, setCurrentModalTab] = useState<'overview' | 'banking'>('overview')
   const [activeTripsTab, setActiveTripsTab] = useState<'active' | 'completed'>('active')
   const [tripFilter, setTripFilter] = useState<'all' | 'action-needed'>('all')
+  const [isMobile, setIsMobile] = useState(false)
   const { trips, loading, deleteTrip } = useTrips()
   const { user, signOut } = useAuth()
 
   // Session management - extend session for 24 hours on activity
   useEffect(() => {
+    // Check if mobile
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 1024)
+    }
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    
     const extendSession = () => {
       localStorage.setItem('sessionExpiry', (Date.now() + 24 * 60 * 60 * 1000).toString())
     }
@@ -45,6 +53,7 @@ export const Dashboard: React.FC = () => {
       events.forEach(event => {
         document.removeEventListener(event, extendSession, true)
       })
+      window.removeEventListener('resize', checkMobile)
     }
   }, [])
 
@@ -312,8 +321,8 @@ export const Dashboard: React.FC = () => {
               })}
             </div>
 
-            {/* Trip Plans Section */}
-            <div className="mb-8">
+            {/* Trip Plans Section - Removed fixed height */}
+            <div>
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Your Trip Plans</h2>
                 <Button
@@ -428,23 +437,91 @@ export const Dashboard: React.FC = () => {
                   </Card>
                 </motion.div>
               ) : (
-                <div className="w-full">
-                  {/* Desktop Snake Flow */}
-                  <div className="hidden lg:block">
+                <div className="w-full relative">
+                  {/* Desktop Snake Flow - 3 cards per row */}
+                  {!isMobile ? (
                     <div className="relative">
-                      {/* Trip Cards Grid */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {/* SVG Path for Snake Flow */}
+                      {filteredTrips.length > 1 && (
+                        <svg className="absolute inset-0 w-full h-full pointer-events-none z-0" style={{ height: `${Math.ceil(filteredTrips.length / 3) * 400}px` }}>
+                          <defs>
+                            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                              <polygon points="0 0, 10 3.5, 0 7" fill="#9333ea" />
+                            </marker>
+                          </defs>
+                          {filteredTrips.map((_, index) => {
+                            if (index === filteredTrips.length - 1) return null
+                            
+                            const currentRow = Math.floor(index / 3)
+                            const currentCol = index % 3
+                            const nextRow = Math.floor((index + 1) / 3)
+                            const nextCol = (index + 1) % 3
+                            
+                            // Calculate positions
+                            const cardWidth = 300
+                            const cardHeight = 350
+                            const gap = 24
+                            
+                            let startX, startY, endX, endY
+                            
+                            if (currentRow === nextRow) {
+                              // Same row - horizontal connection
+                              startX = (currentCol + 1) * cardWidth + currentCol * gap + cardWidth / 2
+                              startY = currentRow * cardHeight + currentRow * gap + cardHeight / 2
+                              endX = nextCol * cardWidth + nextCol * gap + cardWidth / 2
+                              endY = nextRow * cardHeight + nextRow * gap + cardHeight / 2
+                            } else {
+                              // Different row - vertical connection
+                              startX = currentCol * cardWidth + currentCol * gap + cardWidth / 2
+                              startY = (currentRow + 1) * cardHeight + currentRow * gap
+                              endX = nextCol * cardWidth + nextCol * gap + cardWidth / 2
+                              endY = nextRow * cardHeight + nextRow * gap
+                            }
+                            
+                            return (
+                              <g key={index}>
+                                <path
+                                  d={`M ${startX} ${startY} L ${endX} ${endY}`}
+                                  stroke="#9333ea"
+                                  strokeWidth="3"
+                                  strokeDasharray="5,5"
+                                  fill="none"
+                                  markerEnd="url(#arrowhead)"
+                                  className="animate-pulse"
+                                />
+                                <circle cx={endX} cy={endY} r="8" fill="#9333ea" />
+                                <text x={endX} y={endY + 4} textAnchor="middle" fill="white" fontSize="10" fontWeight="bold">
+                                  {index + 2}
+                                </text>
+                              </g>
+                            )
+                          })}
+                        </svg>
+                      )}
+                      
+                      {/* Trip Cards in Snake Pattern */}
+                      <div className="grid grid-cols-3 gap-6 relative z-10">
                         {filteredTrips.map((trip, index) => {
                           const isFullyFunded = trip.current_amount >= trip.target_amount
                           
                           return (
                             <motion.div
                               key={trip.id}
-                              className="relative group"
+                              className="relative group col-span-1"
                               initial={{ opacity: 0, y: 20 }}
                               animate={{ opacity: 1, y: 0 }}
                               transition={{ duration: 0.5, delay: index * 0.1 }}
                             >
+                              {/* Journey Badge for Mobile */}
+                              <div className="absolute -top-3 -left-3 w-8 h-8 bg-gradient-to-r from-purple-500 to-violet-600 rounded-full flex items-center justify-center text-white font-bold text-sm z-20 shadow-lg">
+                                {index + 1}
+                              </div>
+                              
+                              {/* Journey Badge */}
+                              <div className="absolute -top-3 -left-3 w-8 h-8 bg-gradient-to-r from-purple-500 to-violet-600 rounded-full flex items-center justify-center text-white font-bold text-sm z-20 shadow-lg">
+                                {index + 1}
+                              </div>
+                              
                               {isFullyFunded && activeTripsTab === 'active' && (
                                 <div className="absolute -top-2 -right-2 bg-orange-500 text-white text-xs px-2 py-1 rounded-full z-20 shadow-lg">
                                   Action Needed
@@ -479,10 +556,8 @@ export const Dashboard: React.FC = () => {
                         })}
                       </div>
                     </div>
-                  </div>
-                  
-                  {/* Mobile/Tablet Vertical Flow */}
-                  <div className="lg:hidden">
+                  ) : (
+                    /* Mobile/Tablet Vertical Flow */
                     <div className="space-y-6">
                       {filteredTrips.map((trip, index) => {
                         const isFullyFunded = trip.current_amount >= trip.target_amount
@@ -526,7 +601,7 @@ export const Dashboard: React.FC = () => {
                         )
                       })}
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
             </div>

@@ -211,10 +211,10 @@ export const GroupTripManager: React.FC<GroupTripManagerProps> = ({
   const savedPerPerson = Math.ceil(currentAmount / Math.max(members.length, 1))
   const myContribution = savedPerPerson
   
-  // Calculate correct amounts for group trips
-  const budgetPerPerson = targetAmount // This is the budget per person
-  const totalGroupBudget = targetAmount * maxMembers // Total group target
-  const actualTargetPerSlot = targetAmount // Each slot should show the actual per-person target
+  // Fixed: Calculate correct amounts for group trips
+  const budgetPerPerson = targetAmount // This is the per-person target
+  const totalGroupBudget = targetAmount * maxMembers // Total group budget
+  const actualTargetPerSlot = budgetPerPerson // Each slot shows per-person target
 
   if (loading) {
     return (
