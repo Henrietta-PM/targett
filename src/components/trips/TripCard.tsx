@@ -197,7 +197,8 @@ export const TripCard: React.FC<TripCardProps> = ({
           </p>
         )}
 
-        <div className="space-y-3">
+        <div className="space-y-3 min-h-[120px] flex flex-col justify-between">
+          <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1 text-sm text-gray-600">
             <DollarSign className="w-4 h-4" />
@@ -207,7 +208,7 @@ export const TripCard: React.FC<TripCardProps> = ({
           </div>
           {remainingAmount > 0 && (
             <span className="text-sm text-gray-500">
-              <span className="font-bold text-gray-900">{formatAmount(remainingAmount)}</span> to go
+              <span className="font-extrabold text-lg text-gray-900">{formatAmount(remainingAmount)}</span> to go
             </span>
           )}
         </div>
@@ -219,7 +220,7 @@ export const TripCard: React.FC<TripCardProps> = ({
               Target: {new Date(targetDate).toLocaleDateString()}
               {daysUntilTarget !== null && (
                 <span className="ml-2 font-bold text-red-600 bg-red-50 px-2 py-1 rounded-full text-xs">
-                  ({daysUntilTarget} days to go)
+                  <strong>({daysUntilTarget} days to go)</strong>
                 </span>
               )}
             </span>
@@ -233,6 +234,8 @@ export const TripCard: React.FC<TripCardProps> = ({
           </div>
         )}
 
+          </div>
+          
         <div className="flex items-center gap-2 pt-2">
           <Button
             variant="outline"
@@ -253,6 +256,7 @@ export const TripCard: React.FC<TripCardProps> = ({
           )}
         </div>
       </div>
+        </div>
       </div>
     </Card>
   );

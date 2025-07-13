@@ -1,130 +1,70 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, ArrowRight, MapPin, Calendar, DollarSign, Users, Plane, Globe, Clock, AlertTriangle, Lightbulb } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MapPin, Calendar, DollarSign, Users, Plane, Globe, Clock, AlertTriangle, Lightbulb, Search, CreditCard } from 'lucide-react'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { Button } from '../ui/Button'
-import { TripItinerary } from './TripItinerary'
+import { DestinationResearch } from './DestinationResearch'
+import { KudaBankIntegration } from './KudaBankIntegration'
 import { useAuth } from '../../hooks/useAuth'
-import { supabase } from '../../lib/supabase'
+import { useTrips } from '../../hooks/useTrips'
+import toast from 'react-hot-toast'
 
 interface CreateTripPageProps {
   onBack: () => void
   currency: string
 }
 
-const currencies = [
-  { code: 'NGN', symbol: '₦', name: 'Nigerian Naira' },
-  { code: 'USD', symbol: '$', name: 'US Dollar' },
-  { code: 'EUR', symbol: '€', name: 'Euro' },
-  { code: 'GBP', symbol: '£', name: 'British Pound' },
-  { code: 'CAD', symbol: 'C$', name: 'Canadian Dollar' },
-  { code: 'AUD', symbol: 'A$', name: 'Australian Dollar' },
-  { code: 'JPY', symbol: '¥', name: 'Japanese Yen' },
-  { code: 'CNY', symbol: '¥', name: 'Chinese Yuan' },
-  { code: 'INR', symbol: '₹', name: 'Indian Rupee' },
-  { code: 'ZAR', symbol: 'R', name: 'South African Rand' }
+const tripTypes = [
+  { id: 'vacation', label: 'Vacation', icon: '🏖️', description: 'Leisure and relaxation' },
+  { id: 'business', label: 'Business', icon: '💼', description: 'Work and conferences' },
+  { id: 'family', label: 'Family Visit', icon: '👨‍👩‍👧‍👦', description: 'Visiting relatives' },
+  { id: 'adventure', label: 'Adventure', icon: '🏔️', description: 'Outdoor activities' },
+  { id: 'cultural', label: 'Cultural', icon: '🏛️', description: 'Museums and heritage' },
+  { id: 'food', label: 'Food Tour', icon: '🍽️', description: 'Culinary experiences' },
+  { id: 'honeymoon', label: 'Honeymoon', icon: '💕', description: 'Romantic getaway' },
+  { id: 'medical', label: 'Medical', icon: '🏥', description: 'Health and wellness' }
 ]
 
-const countries = [
-  'Nigeria', 'United States', 'United Kingdom', 'Canada', 'Australia', 'Germany', 'France', 'Italy', 'Spain', 'Netherlands',
-  'Switzerland', 'Austria', 'Belgium', 'Sweden', 'Norway', 'Denmark', 'Finland', 'Japan', 'South Korea', 'China',
-  'India', 'Thailand', 'Singapore', 'Malaysia', 'Indonesia', 'Philippines', 'Vietnam', 'Brazil', 'Argentina', 'Chile',
-  'Mexico', 'South Africa', 'Egypt', 'Morocco', 'Kenya', 'Ghana', 'UAE', 'Saudi Arabia', 'Turkey', 'Greece', 'Other'
-]
-
-const destinations = [
-  'Lagos', 'Abuja', 'New York', 'London', 'Paris', 'Tokyo', 'Dubai', 'Sydney', 'Toronto', 'Berlin',
-  'Rome', 'Barcelona', 'Amsterdam', 'Zurich', 'Vienna', 'Stockholm', 'Copenhagen', 'Seoul', 'Bangkok', 'Singapore',
-  'Kuala Lumpur', 'Jakarta', 'Manila', 'Ho Chi Minh City', 'São Paulo', 'Buenos Aires', 'Santiago', 'Mexico City',
-  'Cape Town', 'Cairo', 'Marrakech', 'Nairobi', 'Accra', 'Istanbul', 'Athens', 'Mumbai', 'Delhi', 'Other'
+const goalTypes = [
+  { id: 'solo', label: 'Solo Trip', icon: '👤', description: 'Plan your personal adventure' },
+  { id: 'group', label: 'Group Trip', icon: '👥', description: 'Save together with friends' },
+  { id: 'agency', label: 'Guided Tour', icon: '🎯', description: 'Professional tour packages' }
 ]
 
 export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
   const { user } = useAuth()
+  const { createTrip } = useTrips()
   const [currentStep, setCurrentStep] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
+  const [showBankConnection, setShowBankConnection] = useState(false)
+  const [isBankConnected, setIsBankConnected] = useState(false)
 
-  // Step 1: Basic Info
-  const [tripTitle, setTripTitle] = useState('')
-  const [destination, setDestination] = useState('')
-  const [customDestination, setCustomDestination] = useState('')
-  const [targetDate, setTargetDate] = useState('')
-  const [tripType, setTripType] = useState<'solo' | 'group' | 'agency'>('solo')
+  // Step 1: Trip Type & Goal Type
+  const [tripType, setTripType] = useState('')
+  const [goalType, setGoalType] = useState<'solo' | 'group' | 'agency'>('solo')
   const [groupSize, setGroupSize] = useState(2)
 
-  // Step 2: Trip Details
+  // Step 2: Destination & Travel Details
+  const [destination, setDestination] = useState('')
   const [currentCountry, setCurrentCountry] = useState('')
-  const [customCurrentCountry, setCustomCurrentCountry] = useState('')
-  const [destinationCountry, setDestinationCountry] = useState('')
-  const [customDestinationCountry, setCustomDestinationCountry] = useState('')
-  const [selectedActivities, setSelectedActivities] = useState<any[]>([])
-  const [activitiesTotal, setActivitiesTotal] = useState(0)
+  const [targetDate, setTargetDate] = useState('')
+  const [duration, setDuration] = useState('')
 
-  // Step 3: Budget Planning
-  const [flightCost, setFlightCost] = useState('')
-  const [accommodationCost, setAccommodationCost] = useState('')
-  const [visaCost, setVisaCost] = useState('')
+  // Step 3: AI Research Results
+  const [destinationData, setDestinationData] = useState<any>(null)
+  const [selectedTier, setSelectedTier] = useState<'budget' | 'midRange' | 'luxury'>('midRange')
+  const [selectedActivities, setSelectedActivities] = useState<any[]>([])
   const [miscellaneousAmount, setMiscellaneousAmount] = useState('')
 
   // Step 4: Auto-save Settings
   const [autoSaveAmount, setAutoSaveAmount] = useState('')
   const [autoSaveFrequency, setAutoSaveFrequency] = useState<'daily' | 'weekly' | 'monthly'>('monthly')
 
-  // Save form state to localStorage
-  useEffect(() => {
-    const formState = {
-      currentStep,
-      tripTitle,
-      destination,
-      customDestination,
-      targetDate,
-      tripType,
-      groupSize,
-      currentCountry,
-      customCurrentCountry,
-      destinationCountry,
-      customDestinationCountry,
-      selectedActivities,
-      activitiesTotal,
-      flightCost,
-      accommodationCost,
-      visaCost,
-      miscellaneousAmount,
-      autoSaveAmount,
-      autoSaveFrequency
-    }
-    localStorage.setItem('tripFormState', JSON.stringify(formState))
-  }, [currentStep, tripTitle, destination, customDestination, targetDate, tripType, groupSize, currentCountry, customCurrentCountry, destinationCountry, customDestinationCountry, selectedActivities, activitiesTotal, flightCost, accommodationCost, visaCost, miscellaneousAmount, autoSaveAmount, autoSaveFrequency])
-
-  // Load form state from localStorage on mount
-  useEffect(() => {
-    const savedState = localStorage.getItem('tripFormState')
-    if (savedState) {
-      const state = JSON.parse(savedState)
-      setCurrentStep(state.currentStep || 1)
-      setTripTitle(state.tripTitle || '')
-      setDestination(state.destination || '')
-      setCustomDestination(state.customDestination || '')
-      setTargetDate(state.targetDate || '')
-      setTripType(state.tripType || 'solo')
-      setGroupSize(state.groupSize || 2)
-      setCurrentCountry(state.currentCountry || '')
-      setCustomCurrentCountry(state.customCurrentCountry || '')
-      setDestinationCountry(state.destinationCountry || '')
-      setCustomDestinationCountry(state.customDestinationCountry || '')
-      setSelectedActivities(state.selectedActivities || [])
-      setActivitiesTotal(state.activitiesTotal || 0)
-      setFlightCost(state.flightCost || '')
-      setAccommodationCost(state.accommodationCost || '')
-      setVisaCost(state.visaCost || '')
-      setMiscellaneousAmount(state.miscellaneousAmount || '')
-      setAutoSaveAmount(state.autoSaveAmount || '')
-      setAutoSaveFrequency(state.autoSaveFrequency || 'monthly')
-    }
-  }, [])
-
   const getCurrencySymbol = (currencyCode: string) => {
-    return currencies.find(c => c.code === currencyCode)?.symbol || '₦'
+    const symbols: { [key: string]: string } = {
+      'NGN': '₦', 'USD': '$', 'EUR': '€', 'GBP': '£', 'CAD': 'C$', 'AUD': 'A$', 'JPY': '¥', 'CNY': '¥'
+    }
+    return symbols[currencyCode] || '₦'
   }
 
   const formatAmount = (amount: number) => {
@@ -134,12 +74,25 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
     }).format(amount)
   }
 
+  // Check if user is first-time planner
+  useEffect(() => {
+    const hasConnectedBank = localStorage.getItem('kudaAccount')
+    setIsBankConnected(!!hasConnectedBank)
+    
+    // For first-time users, show bank connection requirement
+    if (!hasConnectedBank && currentStep === 1) {
+      setShowBankConnection(true)
+    }
+  }, [])
+
   const calculateTargetAmount = () => {
-    const flight = parseFloat(flightCost) || 0
-    const accommodation = parseFloat(accommodationCost) || 0
-    const visa = parseFloat(visaCost) || 0
+    if (!destinationData) return 0
+    
+    const baseAmount = destinationData.estimatedTotal[selectedTier] || 0
+    const activitiesTotal = selectedActivities.reduce((sum, activity) => sum + (activity.price || 0), 0)
     const misc = parseFloat(miscellaneousAmount) || 0
-    return flight + accommodation + visa + misc + activitiesTotal
+    
+    return baseAmount + activitiesTotal + misc
   }
 
   const calculateTimeToTarget = () => {
@@ -170,36 +123,25 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
         break
     }
 
-    // Check if goal is achievable by target date
     let daysNeeded = 0
     switch (autoSaveFrequency) {
-      case 'daily':
-        daysNeeded = periodsToTarget
-        break
-      case 'weekly':
-        daysNeeded = periodsToTarget * 7
-        break
-      case 'monthly':
-        daysNeeded = periodsToTarget * 30
-        break
+      case 'daily': daysNeeded = periodsToTarget; break
+      case 'weekly': daysNeeded = periodsToTarget * 7; break
+      case 'monthly': daysNeeded = periodsToTarget * 30; break
     }
 
     const willMeetTarget = daysNeeded <= daysToTarget
     
-    return {
-      timeToTarget: periodsToTarget,
-      timeUnit,
-      willMeetTarget,
-      daysToTarget
-    }
-  }
-
-  const handleMiscellaneousChange = (value: string) => {
-    setMiscellaneousAmount(value)
+    return { timeToTarget: periodsToTarget, timeUnit, willMeetTarget, daysToTarget }
   }
 
   const handleNext = () => {
-    if (currentStep < 4) {
+    if (currentStep === 1 && !isBankConnected) {
+      setShowBankConnection(true)
+      return
+    }
+    
+    if (currentStep < 5) {
       setCurrentStep(currentStep + 1)
     }
   }
@@ -217,13 +159,24 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
     try {
       const targetAmount = calculateTargetAmount()
       
-      // Clear saved form state on successful submission
-      localStorage.removeItem('tripFormState')
-      
-      // Navigate back to dashboard
+      const { error } = await createTrip({
+        title: `${tripType.charAt(0).toUpperCase() + tripType.slice(1)} Trip to ${destination}`,
+        description: `${tripType.charAt(0).toUpperCase() + tripType.slice(1)} trip to ${destination} for ${duration} days`,
+        target_amount: targetAmount,
+        goal_type: goalType,
+        category: destination,
+        target_date: targetDate,
+        auto_save_amount: autoSaveAmount ? parseFloat(autoSaveAmount) : null,
+        auto_save_frequency: autoSaveAmount ? autoSaveFrequency : null,
+        selected_activities: selectedActivities
+      })
+
+      if (error) throw error
+
+      toast.success('Trip plan created successfully! 🎉')
       onBack()
-    } catch (error) {
-      console.error('Error creating trip:', error)
+    } catch (error: any) {
+      toast.error('Failed to create trip: ' + error.message)
     } finally {
       setIsLoading(false)
     }
@@ -231,17 +184,12 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
 
   const isStepValid = () => {
     switch (currentStep) {
-      case 1:
-        return tripTitle.trim() && (destination !== 'Other' ? destination : customDestination.trim())
-      case 2:
-        return (currentCountry !== 'Other' ? currentCountry : customCurrentCountry.trim()) && 
-               (destinationCountry !== 'Other' ? destinationCountry : customDestinationCountry.trim())
-      case 3:
-        return flightCost && accommodationCost && visaCost && miscellaneousAmount
-      case 4:
-        return autoSaveAmount && autoSaveFrequency
-      default:
-        return false
+      case 1: return tripType && goalType
+      case 2: return destination.trim() && currentCountry.trim() && targetDate && duration
+      case 3: return destinationData && selectedTier && miscellaneousAmount
+      case 4: return autoSaveAmount && autoSaveFrequency
+      case 5: return true
+      default: return false
     }
   }
 
@@ -256,155 +204,72 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="space-y-4 sm:space-y-6"
+            className="space-y-6"
           >
             <Card>
               <CardHeader>
-                <h3 className="text-lg font-semibold flex items-center gap-2">
-                  <MapPin className="w-4 w-4 sm:w-5 sm:h-5" />
-                  Basic Trip Information
-                </h3>
+                <h3 className="text-lg font-semibold">What type of trip are you planning?</h3>
               </CardHeader>
-              <CardContent className="space-y-4 sm:space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                  <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                      Trip Title
-                    </label>
-                    <input
-                      type="text"
-                      value={tripTitle}
-                      onChange={(e) => setTripTitle(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
-                      placeholder="e.g., Summer Vacation to Paris"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                      Destination
-                    </label>
-                    <select
-                      value={destination}
-                      onChange={(e) => setDestination(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                  {tripTypes.map((type) => (
+                    <button
+                      key={type.id}
+                      onClick={() => setTripType(type.id)}
+                      className={`p-4 rounded-lg border-2 transition-all text-center ${
+                        tripType === type.id
+                          ? 'border-black bg-black text-white'
+                          : 'border-gray-200 hover:border-gray-300'
+                      }`}
                     >
-                      <option value="">Select destination</option>
-                      {destinations.map((dest) => (
-                        <option key={dest} value={dest}>{dest}</option>
-                      ))}
-                    </select>
-                    {destination === 'Other' && (
-                      <input
-                        type="text"
-                        value={customDestination}
-                        onChange={(e) => setCustomDestination(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black mt-2 text-sm"
-                        placeholder="Enter custom destination"
-                      />
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                      Target Date
-                    </label>
-                    <input
-                      type="date"
-                      value={targetDate}
-                      onChange={(e) => setTargetDate(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
-                      min={new Date().toISOString().split('T')[0]}
-                    />
-                  </div>
-
-                  <div></div>
+                      <div className="text-2xl mb-2">{type.icon}</div>
+                      <div className="font-medium text-sm">{type.label}</div>
+                      <div className="text-xs opacity-75 mt-1">{type.description}</div>
+                    </button>
+                  ))}
                 </div>
 
-                <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-3">
-                    Trip Type
-                  </label>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-                    <div
-                      onClick={() => setTripType('solo')}
-                      className={`p-3 sm:p-4 border-2 rounded-lg cursor-pointer transition-all ${
-                        tripType === 'solo'
+                <h4 className="text-base font-semibold mb-4">Trip Style</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {goalTypes.map((type) => (
+                    <button
+                      key={type.id}
+                      onClick={() => setGoalType(type.id as any)}
+                      disabled={type.id === 'agency' && user?.user_metadata?.user_type !== 'agency'}
+                      className={`p-4 rounded-lg border-2 transition-all text-left relative ${
+                        goalType === type.id
                           ? 'border-black bg-black text-white'
                           : 'border-gray-200 hover:border-gray-300'
-                      }`}
+                      } ${type.id === 'agency' && user?.user_metadata?.user_type !== 'agency' ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
-                      <div className="flex items-center gap-2 sm:gap-3">
-                        <Users className="w-4 h-4 sm:w-5 sm:h-5" />
+                      <div className="flex items-center gap-3">
+                        <div className="text-2xl">{type.icon}</div>
                         <div>
-                          <h3 className="font-medium text-sm sm:text-base">Solo Trip</h3>
-                          <p className="text-xs sm:text-sm opacity-75">Plan your personal adventure</p>
+                          <div className="font-medium">{type.label}</div>
+                          <div className="text-sm opacity-75">{type.description}</div>
                         </div>
                       </div>
-                    </div>
-
-                    <div
-                      onClick={() => setTripType('group')}
-                      className={`p-3 sm:p-4 border-2 rounded-lg cursor-pointer transition-all ${
-                        tripType === 'group'
-                          ? 'border-black bg-black text-white'
-                          : 'border-gray-200 hover:border-gray-300'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 sm:gap-3">
-                        <Users className="w-4 h-4 sm:w-5 sm:h-5" />
-                        <div>
-                          <h3 className="font-medium text-sm sm:text-base">Group Trip</h3>
-                          <p className="text-xs sm:text-sm opacity-75">Save together with friends</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div
-                      className={`p-3 sm:p-4 border-2 rounded-lg transition-all relative ${
-                        user?.user_metadata?.user_type === 'agency'
-                          ? 'border-gray-200 hover:border-gray-300 cursor-pointer'
-                          : 'border-gray-100 bg-gray-50 cursor-not-allowed'
-                      }`}
-                      onClick={() => {
-                        if (user?.user_metadata?.user_type === 'agency') {
-                          setTripType('agency')
-                        }
-                      }}
-                    >
-                      <div className="flex items-center gap-2 sm:gap-3">
-                        <Plane className="w-4 h-4 sm:w-5 sm:h-5" />
-                        <div>
-                          <h3 className="font-medium text-sm sm:text-base">Guided Tour</h3>
-                          <p className="text-xs sm:text-sm opacity-75">
-                            {user?.user_metadata?.user_type === 'agency' 
-                              ? 'Create guided tour packages'
-                              : 'Coming Soon'
-                            }
-                          </p>
-                        </div>
-                      </div>
-                      {user?.user_metadata?.user_type !== 'agency' && (
+                      {type.id === 'agency' && user?.user_metadata?.user_type !== 'agency' && (
                         <div className="absolute inset-0 bg-gray-100 bg-opacity-50 rounded-lg flex items-center justify-center">
-                          <span className="bg-gray-600 text-white px-2 py-1 rounded text-xs sm:text-sm">
-                            Coming Soon
+                          <span className="bg-gray-600 text-white px-2 py-1 rounded text-xs">
+                            Agency Only
                           </span>
                         </div>
                       )}
-                    </div>
-                  </div>
+                    </button>
+                  ))}
                 </div>
 
-                {tripType === 'group' && (
-                  <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                {goalType === 'group' && (
+                  <div className="mt-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
                       Group Size
                     </label>
                     <input
                       type="number"
                       value={groupSize}
                       onChange={(e) => setGroupSize(parseInt(e.target.value) || 2)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
                       min="2"
                       max="20"
                     />
@@ -422,101 +287,69 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="space-y-4 sm:space-y-6"
+            className="space-y-6"
           >
             <Card>
               <CardHeader>
                 <h3 className="text-lg font-semibold flex items-center gap-2">
-                  <Globe className="w-4 h-4 sm:w-5 sm:h-5" />
-                  Trip Details
+                  <Search className="w-5 h-5" />
+                  Search Your Destination
                 </h3>
               </CardHeader>
-              <CardContent className="space-y-4 sm:space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                      Current Country
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Where are you going?
                     </label>
-                    <select
+                    <input
+                      type="text"
+                      value={destination}
+                      onChange={(e) => setDestination(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                      placeholder="e.g., Paris, London, Tokyo"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Where are you traveling from?
+                    </label>
+                    <input
+                      type="text"
                       value={currentCountry}
                       onChange={(e) => setCurrentCountry(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
-                    >
-                      <option value="">Select current country</option>
-                      {countries.map((country) => (
-                        <option key={country} value={country}>{country}</option>
-                      ))}
-                    </select>
-                    {currentCountry === 'Other' && (
-                      <input
-                        type="text"
-                        value={customCurrentCountry}
-                        onChange={(e) => setCustomCurrentCountry(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black mt-2 text-sm"
-                        placeholder="Enter current country"
-                      />
-                    )}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                      placeholder="e.g., Nigeria, Ghana, Kenya"
+                    />
                   </div>
 
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                      Destination Country
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Target Travel Date
                     </label>
-                    <select
-                      value={destinationCountry}
-                      onChange={(e) => setDestinationCountry(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
-                    >
-                      <option value="">Select destination country</option>
-                      {countries.map((country) => (
-                        <option key={country} value={country}>{country}</option>
-                      ))}
-                    </select>
-                    {destinationCountry === 'Other' && (
-                      <input
-                        type="text"
-                        value={customDestinationCountry}
-                        onChange={(e) => setCustomDestinationCountry(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black mt-2 text-sm"
-                        placeholder="Enter destination country"
-                      />
-                    )}
+                    <input
+                      type="date"
+                      value={targetDate}
+                      onChange={(e) => setTargetDate(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                      min={new Date().toISOString().split('T')[0]}
+                    />
                   </div>
-                </div>
 
-                <div>
-                  <h3 className="text-base sm:text-lg font-medium text-gray-900 mb-3 sm:mb-4">Plan Your Activities</h3>
-                  <TripItinerary
-                    trip={{
-                      id: 'temp',
-                      user_id: user?.id || '',
-                      title: tripTitle,
-                      description: '',
-                      target_amount: 0,
-                      current_amount: 0,
-                      goal_type: tripType,
-                      category: destination === 'Other' ? customDestination : destination,
-                      target_date: targetDate,
-                      status: 'active',
-                      auto_save_amount: null,
-                      auto_save_frequency: null,
-                      created_at: '',
-                      updated_at: '',
-                      selected_activities: null
-                    }}
-                    onActivitySelect={(activity, isSelected) => {
-                      if (isSelected) {
-                        setSelectedActivities(prev => [...prev, activity])
-                        setActivitiesTotal(prev => prev + (activity.price || 0))
-                      } else {
-                        setSelectedActivities(prev => prev.filter(a => a.name !== activity.name))
-                        setActivitiesTotal(prev => prev - (activity.price || 0))
-                      }
-                    }}
-                    currency={currency}
-                    isPlanning={true}
-                    selectedActivities={selectedActivities}
-                  />
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Duration (days)
+                    </label>
+                    <input
+                      type="number"
+                      value={duration}
+                      onChange={(e) => setDuration(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                      placeholder="How many days?"
+                      min="1"
+                    />
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -530,137 +363,91 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="space-y-4 sm:space-y-6"
+            className="space-y-6"
           >
-            <Card>
-              <CardHeader>
-                <h3 className="text-lg font-semibold flex items-center gap-2">
-                  <DollarSign className="w-4 h-4 sm:w-5 sm:h-5" />
-                  Budget Planning
-                </h3>
-              </CardHeader>
-              <CardContent className="space-y-4 sm:space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                  <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                      Flight Cost
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
-                        {getCurrencySymbol(currency)}
-                      </span>
-                      <input
-                        type="number"
-                        value={flightCost}
-                        onChange={(e) => setFlightCost(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
-                        placeholder="0.00"
-                        min="0"
-                      />
-                    </div>
-                  </div>
+            <DestinationResearch
+              destination={destination}
+              currentCountry={currentCountry}
+              travelDate={targetDate}
+              duration={parseInt(duration) || 7}
+              onBudgetCalculated={setDestinationData}
+              currency={currency}
+            />
 
-                  <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                      Accommodation Cost
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
-                        {getCurrencySymbol(currency)}
-                      </span>
-                      <input
-                        type="number"
-                        value={accommodationCost}
-                        onChange={(e) => setAccommodationCost(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
-                        placeholder="0.00"
-                        min="0"
-                      />
+            {destinationData && (
+              <Card>
+                <CardHeader>
+                  <h3 className="text-lg font-semibold">Select Activities & Add Miscellaneous</h3>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div>
+                      <h4 className="font-medium mb-3">Popular Activities</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {destinationData.popularActivities?.slice(0, 6).map((activity: string, index: number) => {
+                          const activityPrice = Math.round((50 + index * 25) * 1520) // Mock prices in NGN
+                          const isSelected = selectedActivities.some(a => a.name === activity)
+                          
+                          return (
+                            <button
+                              key={activity}
+                              onClick={() => {
+                                if (isSelected) {
+                                  setSelectedActivities(prev => prev.filter(a => a.name !== activity))
+                                } else {
+                                  setSelectedActivities(prev => [...prev, { name: activity, price: activityPrice }])
+                                }
+                              }}
+                              className={`p-3 rounded-lg border-2 text-left transition-all ${
+                                isSelected
+                                  ? 'border-green-500 bg-green-50'
+                                  : 'border-gray-200 hover:border-gray-300'
+                              }`}
+                            >
+                              <div className="flex justify-between items-center">
+                                <span className="font-medium text-sm">{activity}</span>
+                                <span className="text-sm text-purple-600">
+                                  {getCurrencySymbol(currency)}{formatAmount(activityPrice)}
+                                </span>
+                              </div>
+                            </button>
+                          )
+                        })}
+                      </div>
                     </div>
-                  </div>
 
-                  <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                      Visa Cost
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
-                        {getCurrencySymbol(currency)}
-                      </span>
-                      <input
-                        type="number"
-                        value={visaCost}
-                        onChange={(e) => setVisaCost(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
-                        placeholder="0.00"
-                        min="0"
-                      />
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Miscellaneous Amount
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+                          {getCurrencySymbol(currency)}
+                        </span>
+                        <input
+                          type="number"
+                          value={miscellaneousAmount}
+                          onChange={(e) => setMiscellaneousAmount(e.target.value)}
+                          className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                          placeholder="0.00"
+                          min="0"
+                        />
+                      </div>
+                      <p className="text-sm text-gray-500 mt-1">
+                        Shopping, emergencies, or unexpected expenses
+                      </p>
                     </div>
-                  </div>
 
-                  <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                      Miscellaneous Amount
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
-                        {getCurrencySymbol(currency)}
-                      </span>
-                      <input
-                        type="number"
-                        value={miscellaneousAmount}
-                        onChange={(e) => handleMiscellaneousChange(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
-                        placeholder="0.00"
-                        min="0"
-                      />
-                    </div>
-                    <p className="text-xs sm:text-sm text-gray-500 mt-1">
-                      Add extra budget for shopping, emergencies, or unexpected expenses
-                    </p>
-                  </div>
-                </div>
-
-                {activitiesTotal > 0 && (
-                  <div className="p-3 sm:p-4 bg-blue-50 rounded-lg border border-blue-200">
-                    <h4 className="font-medium text-blue-900 mb-2 text-sm sm:text-base">Selected Activities</h4>
-                    <p className="text-blue-800 text-sm">
-                      Activities Total: {getCurrencySymbol(currency)}{formatAmount(activitiesTotal)}
-                    </p>
-                  </div>
-                )}
-
-                <div className="p-3 sm:p-4 bg-gray-50 rounded-lg border border-gray-200">
-                  <h4 className="font-medium text-gray-900 mb-2 text-sm sm:text-base">Budget Summary</h4>
-                  <div className="space-y-2 text-xs sm:text-sm">
-                    <div className="flex justify-between">
-                      <span>Flight:</span>
-                      <span>{getCurrencySymbol(currency)}{formatAmount(parseFloat(flightCost) || 0)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Accommodation:</span>
-                      <span>{getCurrencySymbol(currency)}{formatAmount(parseFloat(accommodationCost) || 0)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Visa:</span>
-                      <span>{getCurrencySymbol(currency)}{formatAmount(parseFloat(visaCost) || 0)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Activities:</span>
-                      <span>{getCurrencySymbol(currency)}{formatAmount(activitiesTotal)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Miscellaneous:</span>
-                      <span>{getCurrencySymbol(currency)}{formatAmount(parseFloat(miscellaneousAmount) || 0)}</span>
-                    </div>
-                    <div className="border-t pt-2 flex justify-between font-medium">
-                      <span>Total Target:</span>
-                      <span>{getCurrencySymbol(currency)}{formatAmount(calculateTargetAmount())}</span>
+                    <div className="p-4 bg-blue-50 rounded-lg">
+                      <h4 className="font-medium text-blue-900 mb-2">Total Trip Budget</h4>
+                      <div className="text-2xl font-bold text-blue-900">
+                        {getCurrencySymbol(currency)}{formatAmount(calculateTargetAmount())}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            )}
           </motion.div>
         )
 
@@ -671,60 +458,30 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="space-y-4 sm:space-y-6"
+            className="space-y-6"
           >
             <Card>
               <CardHeader>
                 <h3 className="text-lg font-semibold flex items-center gap-2">
-                  <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <Clock className="w-5 h-5" />
                   Auto-save Settings
                 </h3>
               </CardHeader>
-              <CardContent className="space-y-4 sm:space-y-6">
-                <div className="p-3 sm:p-4 bg-blue-50 rounded-lg border border-blue-200 mb-4 sm:mb-6">
-                  <h4 className="font-medium text-blue-900 mb-2 text-sm sm:text-base">Complete Budget Breakdown</h4>
-                  <div className="space-y-2 text-xs sm:text-sm text-blue-800">
-                    <div className="flex justify-between">
-                      <span>Flight Cost:</span>
-                      <span>{getCurrencySymbol(currency)}{formatAmount(parseFloat(flightCost) || 0)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Accommodation:</span>
-                      <span>{getCurrencySymbol(currency)}{formatAmount(parseFloat(accommodationCost) || 0)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Visa Cost:</span>
-                      <span>{getCurrencySymbol(currency)}{formatAmount(parseFloat(visaCost) || 0)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Selected Activities:</span>
-                      <span>{getCurrencySymbol(currency)}{formatAmount(activitiesTotal)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Miscellaneous:</span>
-                      <span>{getCurrencySymbol(currency)}{formatAmount(parseFloat(miscellaneousAmount) || 0)}</span>
-                    </div>
-                    <div className="border-t pt-2 flex justify-between font-bold text-blue-900">
-                      <span>Total Savings Target:</span>
-                      <span>{getCurrencySymbol(currency)}{formatAmount(calculateTargetAmount())}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+              <CardContent className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
                       Auto-save Amount
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
+                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
                         {getCurrencySymbol(currency)}
                       </span>
                       <input
                         type="number"
                         value={autoSaveAmount}
                         onChange={(e) => setAutoSaveAmount(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
+                        className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
                         placeholder="0.00"
                         min="0"
                       />
@@ -732,13 +489,13 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
                   </div>
 
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                      Auto-save Frequency
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Frequency
                     </label>
                     <select
                       value={autoSaveFrequency}
-                      onChange={(e) => setAutoSaveFrequency(e.target.value as 'daily' | 'weekly' | 'monthly')}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black text-sm"
+                      onChange={(e) => setAutoSaveFrequency(e.target.value as any)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
                     >
                       <option value="daily">Daily</option>
                       <option value="weekly">Weekly</option>
@@ -748,23 +505,18 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
                 </div>
 
                 {timeToTargetInfo && (
-                  <div className="space-y-3">
-                    <div className={`p-3 rounded-lg border ${timeToTargetInfo.willMeetTarget ? 'bg-green-50 border-green-200' : 'bg-orange-50 border-orange-200'}`}>
-                      <div className="space-y-2">
-                        <div className="flex items-start gap-2">
-                          <Lightbulb className={`w-4 h-4 mt-0.5 ${timeToTargetInfo.willMeetTarget ? 'text-green-600' : 'text-orange-600'}`} />
-                          <p className={`text-sm ${timeToTargetInfo.willMeetTarget ? 'text-green-800' : 'text-orange-800'}`}>
-                            💡 At {getCurrencySymbol(currency)}{formatAmount(parseFloat(autoSaveAmount))} per {autoSaveFrequency.slice(0, -2)}, 
-                            you'll reach your goal in <strong>{timeToTargetInfo.timeToTarget} {timeToTargetInfo.timeUnit}</strong>
-                          </p>
-                        </div>
+                  <div className={`p-4 rounded-lg border ${timeToTargetInfo.willMeetTarget ? 'bg-green-50 border-green-200' : 'bg-orange-50 border-orange-200'}`}>
+                    <div className="flex items-start gap-2">
+                      <Lightbulb className={`w-5 h-5 mt-0.5 ${timeToTargetInfo.willMeetTarget ? 'text-green-600' : 'text-orange-600'}`} />
+                      <div>
+                        <p className={`text-sm ${timeToTargetInfo.willMeetTarget ? 'text-green-800' : 'text-orange-800'}`}>
+                          At {getCurrencySymbol(currency)}{formatAmount(parseFloat(autoSaveAmount))} per {autoSaveFrequency.slice(0, -2)}, 
+                          you'll reach your goal in <strong>{timeToTargetInfo.timeToTarget} {timeToTargetInfo.timeUnit}</strong>
+                        </p>
                         {!timeToTargetInfo.willMeetTarget && (
-                          <div className="flex items-start gap-2">
-                            <AlertTriangle className="w-4 h-4 text-orange-600 mt-0.5" />
-                            <p className="text-orange-800 text-sm">
-                              ⚠️ You might not reach your goal in time
-                            </p>
-                          </div>
+                          <p className="text-orange-800 text-sm mt-1">
+                            ⚠️ You might not reach your goal by {targetDate}
+                          </p>
                         )}
                       </div>
                     </div>
@@ -775,9 +527,126 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
           </motion.div>
         )
 
+      case 5:
+        return (
+          <motion.div
+            key="step5"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            className="space-y-6"
+          >
+            <Card>
+              <CardHeader>
+                <h3 className="text-lg font-semibold">Trip Summary</h3>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-gray-600">Trip Type:</span>
+                      <div className="font-medium">{tripType.charAt(0).toUpperCase() + tripType.slice(1)}</div>
+                    </div>
+                    <div>
+                      <span className="text-gray-600">Goal Type:</span>
+                      <div className="font-medium">{goalType.charAt(0).toUpperCase() + goalType.slice(1)}</div>
+                    </div>
+                    <div>
+                      <span className="text-gray-600">Destination:</span>
+                      <div className="font-medium">{destination}</div>
+                    </div>
+                    <div>
+                      <span className="text-gray-600">Duration:</span>
+                      <div className="font-medium">{duration} days</div>
+                    </div>
+                    <div>
+                      <span className="text-gray-600">Travel Date:</span>
+                      <div className="font-medium">{new Date(targetDate).toLocaleDateString()}</div>
+                    </div>
+                    <div>
+                      <span className="text-gray-600">Auto-save:</span>
+                      <div className="font-medium">
+                        {getCurrencySymbol(currency)}{formatAmount(parseFloat(autoSaveAmount))} {autoSaveFrequency}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-4">
+                    <div className="flex justify-between items-center text-lg font-bold">
+                      <span>Total Budget:</span>
+                      <span className="text-purple-600">
+                        {getCurrencySymbol(currency)}{formatAmount(calculateTargetAmount())}
+                      </span>
+                    </div>
+                  </div>
+
+                  {selectedActivities.length > 0 && (
+                    <div>
+                      <h4 className="font-medium mb-2">Selected Activities:</h4>
+                      <ul className="text-sm space-y-1">
+                        {selectedActivities.map((activity, index) => (
+                          <li key={index} className="flex justify-between">
+                            <span>{activity.name}</span>
+                            <span>{getCurrencySymbol(currency)}{formatAmount(activity.price)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )
+
       default:
         return null
     }
+  }
+
+  // Bank Connection Modal
+  if (showBankConnection) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <h3 className="text-lg font-semibold flex items-center gap-2">
+              <CreditCard className="w-5 h-5" />
+              Connect Your Bank Account
+            </h3>
+            <p className="text-gray-600 text-sm">
+              First-time trip planners need to connect a bank account for automatic savings.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <KudaBankIntegration
+              onBalanceUpdate={() => {}}
+              onTransaction={() => {}}
+              currency={currency}
+              showAddFunds={false}
+            />
+            <div className="mt-4 flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setShowBankConnection(false)}
+                className="flex-1"
+              >
+                Skip for Now
+              </Button>
+              <Button
+                onClick={() => {
+                  setIsBankConnected(true)
+                  setShowBankConnection(false)
+                }}
+                className="flex-1 bg-black hover:bg-gray-800"
+              >
+                Continue
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   return (
@@ -794,10 +663,10 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
           </button>
           <div className="flex items-center gap-4">
             <div className="hidden sm:flex items-center gap-2">
-              {[1, 2, 3, 4].map((step) => (
+              {[1, 2, 3, 4, 5].map((step) => (
                 <div
                   key={step}
-                  className={`w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-medium ${
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
                     step === currentStep
                       ? 'bg-black text-white'
                       : step < currentStep
@@ -810,26 +679,28 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
               ))}
             </div>
             <div className="sm:hidden text-sm text-gray-600">
-              Step {currentStep} of 4
+              Step {currentStep} of 5
             </div>
           </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-4 py-6 sm:py-8 pb-20 sm:pb-24">
-        <div className="mb-6 sm:mb-8">
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">
-            {currentStep === 1 && 'Basic Information'}
-            {currentStep === 2 && 'Trip Details'}
-            {currentStep === 3 && 'Budget Planning'}
+      <main className="max-w-4xl mx-auto px-4 py-8 pb-24">
+        <div className="mb-8">
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            {currentStep === 1 && 'Trip Type & Style'}
+            {currentStep === 2 && 'Destination & Travel Details'}
+            {currentStep === 3 && 'AI Research & Budget Planning'}
             {currentStep === 4 && 'Auto-save Settings'}
+            {currentStep === 5 && 'Review & Confirm'}
           </h1>
-          <p className="text-sm sm:text-base text-gray-600">
-            {currentStep === 1 && 'Tell us about your trip destination and preferences'}
-            {currentStep === 2 && 'Plan your activities and travel details'}
-            {currentStep === 3 && 'Set up your budget for different trip components'}
+          <p className="text-gray-600">
+            {currentStep === 1 && 'Choose your trip type and travel style'}
+            {currentStep === 2 && 'Search for your destination and set travel details'}
+            {currentStep === 3 && 'AI-powered research and activity selection'}
             {currentStep === 4 && 'Configure your automatic savings plan'}
+            {currentStep === 5 && 'Review your trip plan before creating'}
           </p>
         </div>
 
@@ -845,30 +716,29 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
             variant="outline"
             onClick={handleBack}
             disabled={currentStep === 1}
-            className="flex items-center gap-2 text-sm px-3 py-2"
+            className="flex items-center gap-2"
           >
-            <ArrowLeft className="w-3 w-3 sm:w-4 sm:h-4" />
-            <span className="hidden sm:inline">Back</span>
+            <ArrowLeft className="w-4 h-4" />
+            Back
           </Button>
 
-          {currentStep < 4 ? (
+          {currentStep < 5 ? (
             <Button
               onClick={handleNext}
               disabled={!isStepValid()}
-              className="flex items-center gap-2 bg-black hover:bg-gray-800 text-sm px-3 py-2"
+              className="flex items-center gap-2 bg-black hover:bg-gray-800"
             >
-              <span className="hidden sm:inline">Continue</span>
-              <span className="sm:hidden">Next</span>
-              <ArrowRight className="w-3 w-3 sm:w-4 sm:h-4" />
+              Continue
+              <ArrowRight className="w-4 h-4" />
             </Button>
           ) : (
             <Button
               onClick={handleSubmit}
               disabled={!isStepValid() || isLoading}
-              className="flex items-center gap-2 bg-black hover:bg-gray-800 text-sm px-3 py-2"
+              className="flex items-center gap-2 bg-black hover:bg-gray-800"
             >
-              {isLoading ? 'Creating...' : 'Create'}
-              <ArrowRight className="w-3 w-3 sm:w-4 sm:h-4" />
+              {isLoading ? 'Creating...' : 'Create Trip Plan'}
+              <ArrowRight className="w-4 h-4" />
             </Button>
           )}
         </div>
