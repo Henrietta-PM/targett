@@ -10,10 +10,10 @@ type Trip = Database['public']['Tables']['goals']['Row']
 interface TripItineraryProps {
   trip: Trip
   currency?: string
-  onActivitySelect?: (activity: string, cost: number) => void
+  onActivitySelect?: (activity: Activity, isSelected: boolean) => void
   showItineraryAndActivities?: boolean
   isPlanning?: boolean
-  selectedActivities?: string[]
+  selectedActivities?: Activity[]
 }
 
 interface Activity {
@@ -87,8 +87,9 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
     : activities.filter(activity => activity.category === selectedCategory)
 
   const handleActivitySelect = (activity: Activity) => {
+    const isSelected = selectedActivities.some(a => a.name === activity.name)
     if (onActivitySelect) {
-      onActivitySelect(activity.name, activity.price)
+      onActivitySelect(activity, !isSelected)
     }
   }
 

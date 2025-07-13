@@ -507,10 +507,10 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
                     onActivitySelect={(activity, isSelected) => {
                       if (isSelected) {
                         setSelectedActivities(prev => [...prev, activity])
-                        setActivitiesTotal(prev => prev + activity.cost)
+                        setActivitiesTotal(prev => prev + (activity.price || 0))
                       } else {
-                        setSelectedActivities(prev => prev.filter(a => a.id !== activity.id))
-                        setActivitiesTotal(prev => prev - activity.cost)
+                        setSelectedActivities(prev => prev.filter(a => a.name !== activity.name))
+                        setActivitiesTotal(prev => prev - (activity.price || 0))
                       }
                     }}
                     currency={currency}

@@ -266,11 +266,7 @@ export const KudaBankIntegration: React.FC<KudaBankIntegrationProps> = ({
           </div>
           
           <div className="grid grid-cols-2 gap-2 sm:gap-3">
-            <div className="col-span-2 text-center p-4">
-              <p className="text-sm text-gray-600">
-                Use the account details below to transfer funds to your trip savings
-              </p>
-            </div>
+            {/* Removed withdrawal options - only show add funds info */}
           </div>
           
           <div className="pt-3 sm:pt-4 border-t border-gray-200">

@@ -25,6 +25,9 @@ serve(async (req) => {
     // Get API key from Supabase secrets
     const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY')
     
+    console.log('GEMINI_API_KEY status:', GEMINI_API_KEY ? 'Found' : 'Not found')
+    console.log('Environment variables available:', Object.keys(Deno.env.toObject()))
+    
     if (!GEMINI_API_KEY) {
       console.error('GEMINI_API_KEY not found in Supabase secrets. Please set it using: supabase secrets set GEMINI_API_KEY=your_key_here')
       
