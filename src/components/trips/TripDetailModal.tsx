@@ -177,9 +177,12 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
       // Money debited from Kuda account - add to trip fund
       try {
         await addTransaction(trip.id, amount, 'deposit', `Kuda transfer: ${description}`)
-        toast.success(`${formatAmount(amount)} transferred to trip fund from Kuda`)
-      } catch (error: any) {
-        toast.error('Failed to transfer to trip fund')
+        // Only show success if email actually sent
+        const result = await EmailNotificationService.sendTripCompletionEmail(trip.title, user.email!)
+        if (result.success) {
+          toast.success('Completion email sent!')
+        console.warn('Email service unavailable:', error)
+        // Don't show error toast or throw error - email is optional
       }
     }
   }
