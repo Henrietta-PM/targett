@@ -52,6 +52,7 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [showBankConnection, setShowBankConnection] = useState(false)
   const [isBankConnected, setIsBankConnected] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
 
   // Step 1: Trip Type & Goal Type
   const [tripType, setTripType] = useState('')
