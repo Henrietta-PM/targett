@@ -39,7 +39,11 @@ export const Dashboard: React.FC = () => {
     window.addEventListener('resize', checkMobile)
     
     const extendSession = () => {
-      localStorage.setItem('sessionExpiry', (Date.now() + 24 * 60 * 60 * 1000).toString())
+      const expiryTime = Date.now() + 7 * 24 * 60 * 60 * 1000 // 7 days
+      localStorage.setItem('targett_session_expiry', expiryTime.toString())
+      if (user) {
+        localStorage.setItem('targett_session_data', JSON.stringify(user))
+      }
     }
     
     // Extend session on mount and user activity
@@ -55,7 +59,7 @@ export const Dashboard: React.FC = () => {
       })
       window.removeEventListener('resize', checkMobile)
     }
-  }, [])
+  }, [user])
 
   const getCurrencySymbol = (curr: string) => {
     const symbols: { [key: string]: string } = {

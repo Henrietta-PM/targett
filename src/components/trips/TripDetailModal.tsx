@@ -30,10 +30,8 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
   const [description, setDescription] = useState('')
   const [loading, setLoading] = useState(false)
   const [activeTab, setActiveTab] = useState<'overview' | 'checklist' | 'banking' | 'group' | 'activities'>(openTab || 'overview')
-  const [emailSent, setEmailSent] = useState(() => {
-    // Check if email was already sent for this trip
-    return localStorage.getItem(`email-sent-${trip.id}`) === 'true'
-  })
+  const [emailSent, setEmailSent] = useState(false)
+  const [toastShown, setToastShown] = useState(false)
   const { addTransaction, updateTrip, deleteTrip } = useTrips()
   const { user } = useAuth()
 
@@ -61,11 +59,26 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
   const remaining = trip.target_amount - trip.current_amount
 
   useEffect(() => {
-    // Only send completion email when trip becomes fully funded (not every time modal opens)
-    if (isCompleted && !emailSent && user && progress >= 100 && trip.current_amount >= trip.target_amount) {
-      sendCompletionEmail()
+    // Check if trip is completed and show toast/send email every time modal opens
+    if (isCompleted && user && !toastShown) {
+      // Show toast every time modal opens for completed trip
+      toast.success('🎉 Trip fully funded! Check your email for next steps.')
+      setToastShown(true)
+      
+      // Check if email was already sent for this trip
+      const emailAlreadySent = localStorage.getItem(`email-sent-${trip.id}`) === 'true'
+      if (!emailAlreadySent) {
+        sendCompletionEmail()
+      }
     }
-  }, [trip.current_amount, trip.target_amount, emailSent, user])
+  }, [isCompleted, user, toastShown])
+
+  // Reset toast shown when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      setToastShown(false)
+    }
+  }, [isOpen])
 
   const sendCompletionEmail = async () => {
     if (!user?.email) return
@@ -83,19 +96,17 @@ export const TripDetailModal: React.FC<TripDetailModalProps> = ({ trip, isOpen, 
       if (result.success) {
         setEmailSent(true)
         localStorage.setItem(`email-sent-${trip.id}`, 'true')
-        toast.success('🎉 Trip completion email sent! Check your inbox for next steps.')
+        console.log('Trip completion email sent successfully')
       } else if (result.rateLimited) {
         // Don't show error for rate limiting, just log it
         console.log('Email rate limited, will be sent later')
         setEmailSent(true)
-        localStorage.setItem(`email-sent-${trip.id}`, 'true') // Prevent repeated attempts
+        localStorage.setItem(`email-sent-${trip.id}`, 'true')
       } else {
         console.error('Failed to send completion email:', result.error)
-        // Don't show error toast to user for email failures
       }
     } catch (error) {
       console.error('Failed to send completion email:', error)
-      // Don't show error toast to user for email failures
     }
   }
 

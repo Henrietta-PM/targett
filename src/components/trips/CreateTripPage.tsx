@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader } from '../ui/Card'
 import { Button } from '../ui/Button'
 import { DestinationResearch } from './DestinationResearch'
 import { KudaBankIntegration } from './KudaBankIntegration'
+import { LocationSearch } from '../ui/LocationSearch'
 import { useAuth } from '../../hooks/useAuth'
 import { useTrips } from '../../hooks/useTrips'
 import toast from 'react-hot-toast'
@@ -576,12 +577,11 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Where are you going? *
                     </label>
-                    <input
-                      type="text"
+                    <LocationSearch
                       value={destination}
                       onChange={(e) => setDestination(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
                       placeholder="e.g., Paris, London, Tokyo"
+                      error={errors.destination}
                     />
                   </div>
 
@@ -589,12 +589,11 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Where are you traveling from? *
                     </label>
-                    <input
-                      type="text"
+                    <LocationSearch
                       value={currentCountry}
                       onChange={(e) => setCurrentCountry(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
                       placeholder="e.g., Nigeria, Ghana, Kenya"
+                      error={errors.currentCountry}
                     />
                   </div>
 

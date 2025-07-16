@@ -211,10 +211,12 @@ export class EmailNotificationService {
         <style>
           body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
           .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-          .header { background: linear-gradient(135deg, #000, #333); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .header { background: linear-gradient(135deg, #9333ea, #a855f7); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
           .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
-          .button { display: inline-block; background: #000; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 10px 5px; }
+          .button { display: inline-block; background: #9333ea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 10px 5px; }
           .footer { text-align: center; margin-top: 30px; color: #666; font-size: 14px; }
+          .feature-list { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; }
+          .feature-list li { margin: 8px 0; color: #374151; }
         </style>
       </head>
       <body>
@@ -227,7 +229,7 @@ export class EmailNotificationService {
           <div class="content">
             <h2>Ready to Turn Your Travel Dreams Into Reality?</h2>
             <p>With Targett, you can:</p>
-            <ul>
+            <ul class="feature-list">
               <li>🎯 Set smart savings goals for your dream destinations</li>
               <li>💰 Track your progress with automated savings plans</li>
               <li>👥 Join group trips or create your own</li>
