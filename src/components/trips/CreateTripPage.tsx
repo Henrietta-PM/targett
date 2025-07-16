@@ -481,7 +481,13 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
 
                 <h4 className="text-base font-semibold mb-4">Trip Style</h4>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {goalTypes.map((type) => (
+                  {goalTypes.filter(type => {
+                    // Filter out solo trips for agencies
+                    if (user?.user_metadata?.user_type === 'agency' && type.id === 'solo') {
+                      return false
+                    }
+                    return true
+                  }).map((type) => (
                     <button
                       key={type.id}
                       onClick={() => setGoalType(type.id as any)}

@@ -29,6 +29,11 @@ export const Dashboard: React.FC = () => {
   const { trips, loading, deleteTrip } = useTrips()
   const { user, signOut } = useAuth()
 
+  // Show agency dashboard for agency users
+  if (user?.user_metadata?.user_type === 'agency') {
+    return <AgencyDashboard />
+  }
+
   // Session management - extend session for 24 hours on activity
   useEffect(() => {
     // Check if mobile
