@@ -586,7 +586,7 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
                     </label>
                     <LocationSearch
                       value={destination}
-                      onChange={(e) => setDestination(e.target.value)}
+                      onChange={(value) => setDestination(value)}
                       placeholder="e.g., Paris, London, Tokyo"
                       error={errors.destination}
                     />
@@ -598,7 +598,7 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
                     </label>
                     <LocationSearch
                       value={currentCountry}
-                      onChange={(e) => setCurrentCountry(e.target.value)}
+                      onChange={(value) => setCurrentCountry(value)}
                       placeholder="e.g., Nigeria, Ghana, Kenya"
                       error={errors.currentCountry}
                     />

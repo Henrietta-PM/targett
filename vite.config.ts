@@ -8,12 +8,7 @@ export default defineConfig({
     exclude: ['lucide-react'],
   },
   server: {
-    proxy: {
-      '/api': {
-        target: 'http://localhost:54321/functions/v1',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ''),
-      },
-    },
+    // Removed proxy configuration to avoid connection issues
+    // LocationSearch now uses direct Supabase function calls
   },
 });

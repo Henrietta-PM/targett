@@ -51,31 +51,6 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
     }
 
     setLoading(true)
-    try {
-      const response = await fetch('/api/places-autocomplete', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ input: query }),
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        setPredictions(data.predictions || [])
-      } else {
-        // Fallback to mock data if API fails
-        const mockPredictions = getMockPredictions(query)
-        setPredictions(mockPredictions)
-      }
-    } catch (error) {
-      console.error('Places API error:', error)
-      // Fallback to mock data
-      const mockPredictions = getMockPredictions(query)
-      setPredictions(mockPredictions)
-    } finally {
-      setLoading(false)
-    }
   }
 
   const getMockPredictions = (query: string): GooglePlacePrediction[] => {
