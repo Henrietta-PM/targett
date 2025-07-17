@@ -54,7 +54,7 @@ serve(async (req) => {
     const { to, subject, html, type, data }: EmailRequest = await req.json()
 
     // Get Resend API key from Supabase secrets
-    const RESEND_API_KEY = Deno.env.get('RESEND_KEY')
+    const RESEND_KEY = Deno.env.get('RESEND_KEY')
     
     if (!RESEND_API_KEY) {
       console.error('RESEND_KEY not found in Supabase secrets. Please set it using: supabase secrets set RESEND_KEY=your_key_here')
