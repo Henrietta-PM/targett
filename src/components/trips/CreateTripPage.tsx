@@ -423,7 +423,7 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
 
       if (error) throw error
 
-      toast.success('Trip plan created successfully! 🎉')
+      console.warn('Using fallback activities:', error)
       onBack()
     } catch (error: any) {
       toast.error('Failed to create trip: ' + error.message)

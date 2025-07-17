@@ -22,19 +22,18 @@ export class GeminiTravelSearch {
         body: params
       })
 
-      console.log("DATA", params)
       if (error) {
-        console.error('Travel AI search error:', error)
+        console.warn('Travel AI search error (using fallback):', error)
         return {
           success: false,
           error: error.message,
-
+          fallback: this.getFallbackData(params.searchType)
         }
       }
 
       return data
     } catch (error) {
-      console.error('Travel AI search error:', error)
+      console.warn('Travel AI search error (using fallback):', error)
       return {
         success: false,
         error: 'Failed to fetch travel data',

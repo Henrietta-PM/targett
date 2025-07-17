@@ -105,7 +105,6 @@ export const DestinationResearch: React.FC<DestinationResearchProps> = ({
     try {
       // Use GeminiTravelSearch for real-time data
       const result = await GeminiTravelSearch.searchTravelData(
-        
         {
           destination,
           origin: currentCountry,
@@ -115,7 +114,7 @@ export const DestinationResearch: React.FC<DestinationResearchProps> = ({
         }
       );
 
-      console.log("RESULLT", result);
+      console.log("Travel search result:", result);
 
       if (result.success && result.data) {
         const convertedData = await convertAIDataToDestinationData(
@@ -128,11 +127,24 @@ export const DestinationResearch: React.FC<DestinationResearchProps> = ({
         setDestinationData(convertedData);
         onBudgetCalculated(convertedData);
       } else {
-        throw new Error("GeminiTravelSearch failed");
+        // Use fallback data if available
+        if (result.fallback) {
+          const convertedData = await convertAIDataToDestinationData(
+            result.fallback,
+            destination,
+            currentCountry,
+            travelDate,
+            duration
+          );
+          setDestinationData(convertedData);
+          onBudgetCalculated(convertedData);
+        } else {
+          throw new Error("GeminiTravelSearch failed");
+        }
       }
     } catch (error) {
-      console.error(
-        "Failed to fetch GeminiTravelSearch data, using fallback:",
+      console.warn(
+        "Using fallback travel data:",
         error
       );
       // Fallback to existing calculation method

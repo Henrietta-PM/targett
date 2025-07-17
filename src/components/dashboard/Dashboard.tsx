@@ -17,6 +17,9 @@ import toast from 'react-hot-toast'
 type Trip = Database['public']['Tables']['goals']['Row']
 
 export const Dashboard: React.FC = () => {
+  const { user, signOut } = useAuth()
+  const { trips, loading, deleteTrip } = useTrips()
+  
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [showProfileMenu, setShowProfileMenu] = useState(false)
@@ -27,13 +30,6 @@ export const Dashboard: React.FC = () => {
   const [activeTripsTab, setActiveTripsTab] = useState<'active' | 'completed'>('active')
   const [tripFilter, setTripFilter] = useState<'all' | 'action-needed'>('all')
   const [isMobile, setIsMobile] = useState(false)
-  const { trips, loading, deleteTrip } = useTrips()
-  const { user, signOut } = useAuth()
-
-  // Show agency dashboard for agency users
-  if (user?.user_metadata?.user_type === 'agency') {
-    return <AgencyDashboard />
-  }
 
   // Session management - extend session for 24 hours on activity
   useEffect(() => {
@@ -66,6 +62,11 @@ export const Dashboard: React.FC = () => {
       window.removeEventListener('resize', checkMobile)
     }
   }, [user])
+
+  // Show agency dashboard for agency users - after all hooks are called
+  if (user?.user_metadata?.user_type === 'agency') {
+    return <AgencyDashboard />
+  }
 
   const getCurrencySymbol = (curr: string) => {
     const symbols: { [key: string]: string } = {
