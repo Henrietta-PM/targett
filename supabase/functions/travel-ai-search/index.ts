@@ -23,13 +23,13 @@ serve(async (req) => {
     const { destination, origin, travelDate, duration, searchType }: TravelSearchRequest = await req.json()
     
     // Get API key from Supabase secrets
-    const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY')
+    const GEMINI_KEY = Deno.env.get('GEMINI_KEY')
     
-    console.log('GEMINI_API_KEY status:', GEMINI_API_KEY ? 'Found' : 'Not found')
+    console.log('GEMINI_KEY status:', GEMINI_KEY ? 'Found' : 'Not found')
     console.log('Environment variables available:', Object.keys(Deno.env.toObject()))
     
-    if (!GEMINI_API_KEY) {
-      console.error('GEMINI_API_KEY not found in Supabase secrets. Please set it using: supabase secrets set GEMINI_API_KEY=your_key_here')
+    if (!GEMINI_KEY) {
+      console.error('GEMINI_KEY not found in Supabase secrets. Please set it using: supabase secrets set GEMINI_KEY=your_key_here')
       
       // Return fallback data instead of throwing error
       const fallbackData = getFallbackData(searchType, destination, origin)
@@ -56,7 +56,7 @@ serve(async (req) => {
 
     let prompt = generatePrompt(searchType, destination, origin, travelDate, duration)
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${GEMINI_API_KEY}`
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${GEMINI_KEY}`
     console.log('Making request to Gemini API...')
     
     const response = await fetch(geminiUrl, {
