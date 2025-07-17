@@ -12,6 +12,7 @@ export const AgencyDashboard: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [currency, setCurrency] = useState('NGN')
   const [activeTab, setActiveTab] = useState<'tours' | 'bookings' | 'analytics'>('tours')
+  const [isCreatingTour, setIsCreatingTour] = useState(false)
   const { user, signOut } = useAuth()
 
   // Mock data for agency dashboard
@@ -110,6 +111,7 @@ export const AgencyDashboard: React.FC = () => {
               <Button
                 className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white"
                 size="sm"
+                onClick={() => setIsCreatingTour(true)}
               >
                 <Plus className="h-4 w-4" />
                 <span className="hidden sm:inline">Create Tour</span>
@@ -139,10 +141,9 @@ export const AgencyDashboard: React.FC = () => {
                       Settings
                     </button>
                     <button
-                      onClick={async () => {
-                        await signOut()
+                      onClick={() => {
                         setShowProfileMenu(false)
-                        toast.success('Signed out successfully')
+                        handleSignOut()
                       }}
                       className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
                     >
@@ -229,6 +230,7 @@ export const AgencyDashboard: React.FC = () => {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Your Tour Packages</h2>
               <Button className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white">
+                onClick={() => setIsCreatingTour(true)}
                 <Plus className="h-4 w-4" />
                 Create New Tour
               </Button>
@@ -341,6 +343,120 @@ export const AgencyDashboard: React.FC = () => {
         )}
       </main>
 
+      {/* Create Tour Modal */}
+      {isCreatingTour && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="w-full max-w-2xl bg-white rounded-xl shadow-xl"
+          >
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-gray-900">Create New Tour Package</h2>
+                <button
+                  onClick={() => setIsCreatingTour(false)}
+                  className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Tour Title
+                  </label>
+                  <input
+                    type="text"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                    placeholder="e.g., Ultimate Safari Adventure"
+                  />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Destination
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                      placeholder="e.g., Kenya"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Duration (days)
+                    </label>
+                    <input
+                      type="number"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                      placeholder="7"
+                    />
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Price per Person
+                    </label>
+                    <input
+                      type="number"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                      placeholder="2500000"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Max Group Size
+                    </label>
+                    <input
+                      type="number"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                      placeholder="12"
+                    />
+                  </div>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Description
+                  </label>
+                  <textarea
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                    rows={4}
+                    placeholder="Describe your tour package..."
+                  />
+                </div>
+                
+                <div className="flex gap-3 pt-4">
+                  <Button
+                    variant="outline"
+                    onClick={() => setIsCreatingTour(false)}
+                    className="flex-1"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      toast.success('Tour package created successfully!')
+                      setIsCreatingTour(false)
+                    }}
+                    className="flex-1 bg-black hover:bg-gray-800 text-white"
+                  >
+                    Create Tour
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
       <SettingsPage
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
@@ -349,4 +465,13 @@ export const AgencyDashboard: React.FC = () => {
       />
     </div>
   )
+
+  const handleSignOut = async () => {
+    try {
+      await signOut()
+      toast.success('Signed out successfully')
+    } catch (error) {
+      toast.error('Failed to sign out')
+    }
+  }
 }

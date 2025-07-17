@@ -32,10 +32,7 @@ function App() {
               background: '#fff',
               color: '#374151',
               boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
-              position: 'relative',
-              paddingRight: '40px',
-              position: 'relative',
-              paddingRight: '40px',
+              paddingRight: '40px'
             },
             success: {
               iconTheme: {
@@ -43,45 +40,20 @@ function App() {
                 secondary: '#fff',
               },
             },
-            // Add close button to all toasts
-            custom: (t) => (
-              <div className="relative">
-                {t.message}
-                <button
-                  onClick={() => toast.dismiss(t.id)}
-                  className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
-                >
-                  ×
-                </button>
-              </div>
-            ),
           }}
-          // Add close button component
-          children={(t) => (
-            <div className="relative">
-              <div>{t.message}</div>
+        >
+          {(t) => (
+            <div className="relative bg-white rounded-lg shadow-lg border border-gray-200 p-4 max-w-md">
+              <div className="pr-8">{t.message}</div>
               <button
                 onClick={() => toast.dismiss(t.id)}
-                className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 text-lg leading-none"
-                style={{ lineHeight: '1' }}
+                className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 text-xl leading-none w-6 h-6 flex items-center justify-center"
               >
                 ×
               </button>
             </div>
           )}
-          // Add close button component
-          children={(t) => (
-            <div className="relative">
-              <div>{t.message}</div>
-              <button
-                onClick={() => toast.dismiss(t.id)}
-                className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 text-lg leading-none"
-                style={{ lineHeight: '1' }}
-              >
-                ×
-              </button>
-            </div>
-          )}
+        </Toaster>
         />
       </>
     )
@@ -97,6 +69,7 @@ function App() {
             background: '#fff',
             color: '#374151',
             boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+            paddingRight: '40px'
           },
           success: {
             iconTheme: {
@@ -105,7 +78,19 @@ function App() {
             },
           },
         }}
-      />
+      >
+        {(t) => (
+          <div className="relative bg-white rounded-lg shadow-lg border border-gray-200 p-4 max-w-md">
+            <div className="pr-8">{t.message}</div>
+            <button
+              onClick={() => toast.dismiss(t.id)}
+              className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 text-xl leading-none w-6 h-6 flex items-center justify-center"
+            >
+              ×
+            </button>
+          </div>
+        )}
+      </Toaster>
     </>
   )
 }
