@@ -15,11 +15,16 @@ import {
   CreditCard,
   Download,
   Trash2,
-  HelpCircle
+  HelpCircle,
+  Upload,
+  X,
+  Send,
+  Check
 } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { useAuth } from '../../hooks/useAuth'
+import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 
 interface SettingsPageProps {
@@ -35,15 +40,25 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
     const saved = localStorage.getItem('theme')
     return (saved as 'light' | 'dark' | 'system') || 'light'
   })
-  const [notifications, setNotifications] = useState({
-    email: true,
-    push: false,
-    tripReminders: true,
-    goalAchieved: true,
-    weeklyReports: false
+  const [notifications, setNotifications] = useState(() => {
+    const saved = localStorage.getItem('notification_preferences')
+    return saved ? JSON.parse(saved) : {
+      email: true,
+      push: false,
+      tripReminders: true,
+      goalAchieved: true,
+      weeklyReports: false
+    }
   })
   const [bugReport, setBugReport] = useState('')
   const [feedback, setFeedback] = useState('')
+  const [bugImage, setBugImage] = useState<File | null>(null)
+  const [feedbackImage, setFeedbackImage] = useState<File | null>(null)
+  const [submittingBug, setSubmittingBug] = useState(false)
+  const [submittingFeedback, setSubmittingFeedback] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [changingPassword, setChangingPassword] = useState(false)
   const { user, signOut } = useAuth()
 
   // Apply theme changes
@@ -66,6 +81,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
     
     localStorage.setItem('theme', theme)
   }, [theme])
+
+  // Save notification preferences
+  React.useEffect(() => {
+    localStorage.setItem('notification_preferences', JSON.stringify(notifications))
+  }, [notifications])
 
   const currencies = [
     { code: 'NGN', name: 'Nigerian Naira', symbol: '₦' },
@@ -96,23 +116,143 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
     }
   }
 
+  const handleNotificationToggle = (key: string) => {
+    setNotifications((prev: any) => {
+      const newNotifications = {
+        ...prev,
+        [key]: !prev[key]
+      }
+      
+      // Show toast based on the setting
+      const notificationLabels: { [key: string]: string } = {
+        email: 'Email Notifications',
+        push: 'Push Notifications',
+        tripReminders: 'Trip Reminders',
+        goalAchieved: 'Goal Achievement Notifications',
+        weeklyReports: 'Weekly Reports'
+      }
+      
+      const label = notificationLabels[key]
+      if (newNotifications[key]) {
+        toast.success(`${label} enabled`, { id: `notification-${key}` })
+      } else {
+        toast.success(`${label} disabled`, { id: `notification-${key}` })
+      }
+      
+      return newNotifications
+    })
+  }
+
+  const handleChangePassword = async () => {
+    if (!newPassword || !confirmPassword) {
+      toast.error('Please fill in all password fields')
+      return
+    }
+
+    if (newPassword !== confirmPassword) {
+      toast.error('Passwords do not match')
+      return
+    }
+
+    if (newPassword.length < 6) {
+      toast.error('Password must be at least 6 characters long')
+      return
+    }
+
+    setChangingPassword(true)
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword
+      })
+
+      if (error) throw error
+
+      toast.success('Password changed successfully')
+      setNewPassword('')
+      setConfirmPassword('')
+    } catch (error: any) {
+      toast.error('Failed to change password: ' + error.message)
+    } finally {
+      setChangingPassword(false)
+    }
+  }
+
   const handleBugReport = async () => {
     if (!bugReport.trim()) {
       toast.error('Please describe the bug')
       return
     }
 
-    // In a real implementation, this would send to your bug tracking system
-    console.log('Bug report:', {
-      user: user?.email,
-      report: bugReport,
-      timestamp: new Date().toISOString(),
-      userAgent: navigator.userAgent,
-      url: window.location.href
-    })
+    setSubmittingBug(true)
+    
+    try {
+      // Convert image to base64 if present
+      let imageData = null
+      if (bugImage) {
+        const reader = new FileReader()
+        imageData = await new Promise((resolve) => {
+          reader.onload = () => resolve(reader.result)
+          reader.readAsDataURL(bugImage)
+        })
+      }
 
-    toast.success('Bug report submitted! Thank you for helping us improve.')
-    setBugReport('')
+      // Send bug report email
+      const { error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: 'support@targett.app',
+          subject: `Bug Report from ${user?.email}`,
+          html: `
+            <h2>Bug Report</h2>
+            <p><strong>User:</strong> ${user?.email}</p>
+            <p><strong>Name:</strong> ${user?.user_metadata?.full_name || 'Not provided'}</p>
+            <p><strong>Report:</strong></p>
+            <p>${bugReport.replace(/\n/g, '<br>')}</p>
+            <p><strong>Timestamp:</strong> ${new Date().toISOString()}</p>
+            <p><strong>User Agent:</strong> ${navigator.userAgent}</p>
+            <p><strong>URL:</strong> ${window.location.href}</p>
+            ${imageData ? `<p><strong>Screenshot:</strong></p><img src="${imageData}" style="max-width: 600px;" />` : ''}
+          `,
+          type: 'bug-report',
+          data: { 
+            userEmail: user?.email, 
+            report: bugReport,
+            hasImage: !!bugImage
+          }
+        }
+      })
+
+      if (error) throw error
+
+      // Send confirmation email to user
+      await supabase.functions.invoke('send-email', {
+        body: {
+          to: user?.email,
+          subject: 'Bug Report Received - Targett Support',
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #9333ea;">Bug Report Received</h2>
+              <p>Hi ${user?.user_metadata?.full_name || 'there'},</p>
+              <p>Thank you for reporting a bug! We've received your report and our team will investigate it promptly.</p>
+              <div style="background: #f3f4f6; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                <h3 style="margin: 0 0 10px 0;">Your Report:</h3>
+                <p style="margin: 0;">${bugReport.replace(/\n/g, '<br>')}</p>
+              </div>
+              <p>We'll get back to you if we need any additional information.</p>
+              <p>Best regards,<br>Targett Support Team</p>
+            </div>
+          `,
+          type: 'bug-confirmation'
+        }
+      })
+
+      toast.success('Bug report submitted successfully! Confirmation email sent.')
+      setBugReport('')
+      setBugImage(null)
+    } catch (error: any) {
+      toast.error('Failed to submit bug report: ' + error.message)
+    } finally {
+      setSubmittingBug(false)
+    }
   }
 
   const handleFeedback = async () => {
@@ -121,15 +261,74 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
       return
     }
 
-    // In a real implementation, this would send to your feedback system
-    console.log('Feedback:', {
-      user: user?.email,
-      feedback: feedback,
-      timestamp: new Date().toISOString()
-    })
+    setSubmittingFeedback(true)
+    
+    try {
+      // Convert image to base64 if present
+      let imageData = null
+      if (feedbackImage) {
+        const reader = new FileReader()
+        imageData = await new Promise((resolve) => {
+          reader.onload = () => resolve(reader.result)
+          reader.readAsDataURL(feedbackImage)
+        })
+      }
 
-    toast.success('Feedback submitted! We appreciate your input.')
-    setFeedback('')
+      // Send feedback email
+      const { error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: 'support@targett.app',
+          subject: `Feedback from ${user?.email}`,
+          html: `
+            <h2>User Feedback</h2>
+            <p><strong>User:</strong> ${user?.email}</p>
+            <p><strong>Name:</strong> ${user?.user_metadata?.full_name || 'Not provided'}</p>
+            <p><strong>Feedback:</strong></p>
+            <p>${feedback.replace(/\n/g, '<br>')}</p>
+            <p><strong>Timestamp:</strong> ${new Date().toISOString()}</p>
+            ${imageData ? `<p><strong>Screenshot:</strong></p><img src="${imageData}" style="max-width: 600px;" />` : ''}
+          `,
+          type: 'feedback',
+          data: { 
+            userEmail: user?.email, 
+            feedback: feedback,
+            hasImage: !!feedbackImage
+          }
+        }
+      })
+
+      if (error) throw error
+
+      // Send confirmation email to user
+      await supabase.functions.invoke('send-email', {
+        body: {
+          to: user?.email,
+          subject: 'Feedback Received - Targett Support',
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #9333ea;">Feedback Received</h2>
+              <p>Hi ${user?.user_metadata?.full_name || 'there'},</p>
+              <p>Thank you for your valuable feedback! We appreciate you taking the time to help us improve Targett.</p>
+              <div style="background: #f3f4f6; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                <h3 style="margin: 0 0 10px 0;">Your Feedback:</h3>
+                <p style="margin: 0;">${feedback.replace(/\n/g, '<br>')}</p>
+              </div>
+              <p>Your input helps us make Targett better for everyone.</p>
+              <p>Best regards,<br>Targett Support Team</p>
+            </div>
+          `,
+          type: 'feedback-confirmation'
+        }
+      })
+
+      toast.success('Feedback submitted successfully! Confirmation email sent.')
+      setFeedback('')
+      setFeedbackImage(null)
+    } catch (error: any) {
+      toast.error('Failed to submit feedback: ' + error.message)
+    } finally {
+      setSubmittingFeedback(false)
+    }
   }
 
   const exportData = async () => {
@@ -177,6 +376,25 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
       toast.error('Failed to delete account')
     }
   }
+
+  const handleImageUpload = (file: File, type: 'bug' | 'feedback') => {
+    if (file.size > 5 * 1024 * 1024) { // 5MB limit
+      toast.error('Image size must be less than 5MB')
+      return
+    }
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload an image file')
+      return
+    }
+
+    if (type === 'bug') {
+      setBugImage(file)
+    } else {
+      setFeedbackImage(file)
+    }
+  }
+
   // Currency conversion rates (mock - in real app, fetch from API)
   const conversionRates: { [key: string]: number } = {
     'NGN': 1,
@@ -216,7 +434,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
                 onClick={onClose}
                 className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
               >
-                ×
+                <X className="h-4 w-4 sm:h-5 sm:w-5" />
               </button>
             </div>
 
@@ -385,19 +603,16 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
                           <div className="text-xs sm:text-sm text-gray-600">{notification.description}</div>
                         </div>
                         <button
-                          onClick={() => setNotifications(prev => ({
-                            ...prev,
-                            [notification.key]: !prev[notification.key as keyof typeof notifications]
-                          }))}
+                          onClick={() => handleNotificationToggle(notification.key)}
                           className={`relative inline-flex h-5 w-9 sm:h-6 sm:w-11 items-center rounded-full transition-colors ${
-                            notifications[notification.key as keyof typeof notifications]
+                            notifications[notification.key]
                               ? 'bg-purple-600'
                               : 'bg-gray-300'
                           }`}
                         >
                           <span
                             className={`inline-block h-3 w-3 sm:h-4 sm:w-4 transform rounded-full bg-white transition-transform ${
-                              notifications[notification.key as keyof typeof notifications]
+                              notifications[notification.key]
                                 ? 'translate-x-5 sm:translate-x-6'
                                 : 'translate-x-1'
                             }`}
@@ -414,12 +629,47 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
               <div className="space-y-4 sm:space-y-6">
                 <div>
                   <h3 className="text-base sm:text-lg font-semibold mb-4">Security & Privacy</h3>
+                  
+                  {/* Change Password */}
+                  <div className="mb-6 p-4 bg-gray-50 rounded-lg">
+                    <h4 className="font-medium text-gray-900 mb-3">Change Password</h4>
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          New Password
+                        </label>
+                        <input
+                          type="password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          placeholder="Enter new password"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Confirm Password
+                        </label>
+                        <input
+                          type="password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          placeholder="Confirm new password"
+                        />
+                      </div>
+                      <Button
+                        onClick={handleChangePassword}
+                        isLoading={changingPassword}
+                        disabled={!newPassword || !confirmPassword}
+                        className="bg-purple-600 hover:bg-purple-700"
+                      >
+                        Change Password
+                      </Button>
+                    </div>
+                  </div>
+
                   <div className="space-y-3 sm:space-y-4">
-                    <Button variant="outline" className="w-full justify-start text-sm">
-                      <Shield className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
-                      Change Password
-                    </Button>
-                    
                     <Button variant="outline" className="w-full justify-start text-sm">
                       <CreditCard className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
                       Manage Connected Accounts
@@ -465,7 +715,45 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
                       rows={4}
                       placeholder="Describe the bug you encountered..."
                     />
-                    <Button onClick={handleBugReport} className="flex items-center gap-2 text-sm">
+                    
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Upload Screenshot (optional)
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => e.target.files?.[0] && handleImageUpload(e.target.files[0], 'bug')}
+                          className="hidden"
+                          id="bug-image-upload"
+                        />
+                        <label
+                          htmlFor="bug-image-upload"
+                          className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50"
+                        >
+                          <Upload className="h-4 w-4" />
+                          Choose Image
+                        </label>
+                        {bugImage && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-green-600">{bugImage.name}</span>
+                            <button
+                              onClick={() => setBugImage(null)}
+                              className="text-red-500 hover:text-red-700"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <Button 
+                      onClick={handleBugReport} 
+                      isLoading={submittingBug}
+                      className="flex items-center gap-2 text-sm"
+                    >
                       <Bug className="h-3 w-3 sm:h-4 sm:w-4" />
                       Submit Bug Report
                     </Button>
@@ -482,8 +770,46 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
                       rows={4}
                       placeholder="Share your thoughts and suggestions..."
                     />
-                    <Button onClick={handleFeedback} className="flex items-center gap-2 text-sm">
-                      <Mail className="h-3 w-3 sm:h-4 sm:w-4" />
+                    
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Upload Screenshot (optional)
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => e.target.files?.[0] && handleImageUpload(e.target.files[0], 'feedback')}
+                          className="hidden"
+                          id="feedback-image-upload"
+                        />
+                        <label
+                          htmlFor="feedback-image-upload"
+                          className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50"
+                        >
+                          <Upload className="h-4 w-4" />
+                          Choose Image
+                        </label>
+                        {feedbackImage && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-green-600">{feedbackImage.name}</span>
+                            <button
+                              onClick={() => setFeedbackImage(null)}
+                              className="text-red-500 hover:text-red-700"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <Button 
+                      onClick={handleFeedback} 
+                      isLoading={submittingFeedback}
+                      className="flex items-center gap-2 text-sm"
+                    >
+                      <Send className="h-3 w-3 sm:h-4 sm:w-4" />
                       Send Feedback
                     </Button>
                   </div>

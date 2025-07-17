@@ -45,12 +45,44 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
   }, [])
 
   const searchPlaces = async (query: string) => {
-    if (!query || query.length < 3) {
+    if (!query || query.length < 2) {
       setPredictions([])
+      setLoading(false)
       return
     }
 
     setLoading(true)
+    
+    try {
+      console.log('Searching for places:', query)
+      
+      // Call Supabase function for Google Places API
+      const { data, error } = await supabase.functions.invoke('places-autocomplete', {
+        body: { input: query }
+      })
+
+      console.log('Places API response:', data, error)
+
+      if (error) {
+        console.error('Places API error:', error)
+        // Use fallback mock data
+        const mockPredictions = getMockPredictions(query)
+        setPredictions(mockPredictions)
+      } else if (data && data.predictions) {
+        setPredictions(data.predictions)
+      } else {
+        // Use fallback mock data
+        const mockPredictions = getMockPredictions(query)
+        setPredictions(mockPredictions)
+      }
+    } catch (error) {
+      console.error('Places search error:', error)
+      // Use fallback mock data
+      const mockPredictions = getMockPredictions(query)
+      setPredictions(mockPredictions)
+    } finally {
+      setLoading(false)
+    }
   }
 
   const getMockPredictions = (query: string): GooglePlacePrediction[] => {
@@ -72,7 +104,19 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
       { main: 'Lagos', secondary: 'Nigeria', country: 'Nigeria' },
       { main: 'Accra', secondary: 'Ghana', country: 'Ghana' },
       { main: 'Cape Town', secondary: 'South Africa', country: 'South Africa' },
-      { main: 'Nairobi', secondary: 'Kenya', country: 'Kenya' }
+      { main: 'Nairobi', secondary: 'Kenya', country: 'Kenya' },
+      { main: 'Marrakech', secondary: 'Morocco', country: 'Morocco' },
+      { main: 'Casablanca', secondary: 'Morocco', country: 'Morocco' },
+      { main: 'Abuja', secondary: 'Nigeria', country: 'Nigeria' },
+      { main: 'Kano', secondary: 'Nigeria', country: 'Nigeria' },
+      { main: 'Port Harcourt', secondary: 'Nigeria', country: 'Nigeria' },
+      { main: 'Ibadan', secondary: 'Nigeria', country: 'Nigeria' },
+      { main: 'Kumasi', secondary: 'Ghana', country: 'Ghana' },
+      { main: 'Tamale', secondary: 'Ghana', country: 'Ghana' },
+      { main: 'Mombasa', secondary: 'Kenya', country: 'Kenya' },
+      { main: 'Kisumu', secondary: 'Kenya', country: 'Kenya' },
+      { main: 'Dar es Salaam', secondary: 'Tanzania', country: 'Tanzania' },
+      { main: 'Kampala', secondary: 'Uganda', country: 'Uganda' }
     ]
 
     return mockLocations
@@ -81,7 +125,7 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
         location.secondary.toLowerCase().includes(query.toLowerCase()) ||
         location.country.toLowerCase().includes(query.toLowerCase())
       )
-      .slice(0, 5)
+      .slice(0, 8)
       .map((location, index) => ({
         place_id: `mock_${index}`,
         description: `${location.main}, ${location.secondary}`,
@@ -125,7 +169,12 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
           type="text"
           value={displayValue}
           onChange={handleInputChange}
-          onFocus={() => setIsOpen(true)}
+          onFocus={() => {
+            setIsOpen(true)
+            if (searchTerm && predictions.length === 0) {
+              searchPlaces(searchTerm)
+            }
+          }}
           className={`w-full pl-10 pr-10 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base ${
             error ? 'border-red-500' : 'border-gray-300'
           }`}
@@ -142,27 +191,38 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
         </p>
       )}
 
-      {isOpen && predictions.length > 0 && (
+      {isOpen && (searchTerm.length >= 2 || predictions.length > 0) && (
         <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-          {predictions.map((prediction) => (
-            <button
-              key={prediction.place_id}
-              onClick={() => handleSelect(prediction)}
-              className="w-full px-3 py-3 text-left hover:bg-purple-50 focus:bg-purple-50 focus:outline-none border-b border-gray-100 last:border-b-0"
-            >
-              <div className="flex items-center gap-3">
-                <MapPin className="h-4 w-4 text-gray-400 flex-shrink-0" />
-                <div>
-                  <div className="font-medium text-gray-900 text-sm">
-                    {prediction.structured_formatting.main_text}
-                  </div>
-                  <div className="text-xs text-gray-500">
-                    {prediction.structured_formatting.secondary_text}
+          {loading && predictions.length === 0 ? (
+            <div className="px-3 py-4 text-center text-gray-500 text-sm">
+              <Loader2 className="h-4 w-4 animate-spin mx-auto mb-2" />
+              Searching locations...
+            </div>
+          ) : predictions.length === 0 && searchTerm.length >= 2 ? (
+            <div className="px-3 py-4 text-center text-gray-500 text-sm">
+              No locations found for "{searchTerm}"
+            </div>
+          ) : (
+            predictions.map((prediction) => (
+              <button
+                key={prediction.place_id}
+                onClick={() => handleSelect(prediction)}
+                className="w-full px-3 py-3 text-left hover:bg-purple-50 focus:bg-purple-50 focus:outline-none border-b border-gray-100 last:border-b-0"
+              >
+                <div className="flex items-center gap-3">
+                  <MapPin className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                  <div>
+                    <div className="font-medium text-gray-900 text-sm">
+                      {prediction.structured_formatting.main_text}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      {prediction.structured_formatting.secondary_text}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </button>
-          ))}
+              </button>
+            ))
+          )}
         </div>
       )}
     </div>
