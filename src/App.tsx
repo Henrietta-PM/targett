@@ -53,7 +53,6 @@ function App() {
               </button>
             </div>
           )}
-        </Toaster>
         />
       </>
     )
