@@ -92,10 +92,12 @@ export const AgencyDashboard: React.FC = () => {
 
   const handleSignOut = async () => {
     try {
+       setShowProfileMenu(false)
       await signOut()
       toast.success('Signed out successfully')
     } catch (error) {
-      toast.error('Failed to sign out')
+       console.error('Sign out error:', error)
+       toast.error('Failed to sign out: ' + (error as any)?.message || 'Unknown error')
     }
   }
 
@@ -118,11 +120,12 @@ export const AgencyDashboard: React.FC = () => {
             </div>
             <div className="flex items-center gap-2 sm:gap-4">
               <Button
+               onClick={() => setIsCreatingTour(true)}
                 className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white"
-                size="sm"
-                onClick={() => setIsCreatingTour(true)}
-              >
-                <Plus className="h-4 w-4" />
+             >
+               <Plus className="h-4 w-4" />
+               Create New Tour
+             </Button>
                 <span className="hidden sm:inline">Create Tour</span>
                 <span className="sm:hidden">Create</span>
               </Button>
@@ -151,7 +154,6 @@ export const AgencyDashboard: React.FC = () => {
                     </button>
                     <button
                       onClick={() => {
-                        setShowProfileMenu(false)
                         handleSignOut()
                       }}
                       className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
