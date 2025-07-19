@@ -121,9 +121,8 @@ export const AgencyDashboard: React.FC = () => {
             <div className="flex items-center gap-2 sm:gap-4">
               <Button
                onClick={() => setIsCreatingTour(true)}
-             >
                 className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white"
-             >
+              >
                <Plus className="h-4 w-4" />
                <span className="hidden sm:inline">Create Tour</span>
                <span className="sm:hidden">Create</span>
