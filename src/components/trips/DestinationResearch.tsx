@@ -14,7 +14,7 @@ import { Button } from "../ui/Button";
 import { Card, CardContent, CardHeader } from "../ui/Card";
 import { supabase } from "../../lib/supabase";
 import { GeminiTravelSearch } from "../../lib/geminiTravelSearch";
-import { AmadeusFlightSearch } from '../../lib/amadeusFlightSearch'
+import { SkyscannerFlightSearch } from '../../lib/skyscannerFlightSearch'
 
 interface DestinationData {
   destination: string;
@@ -104,19 +104,19 @@ export const DestinationResearch: React.FC<DestinationResearchProps> = ({
     setLoading(true);
 
     try {
-      // Try Amadeus API first for real flight data
-      const flightResult = await AmadeusFlightSearch.getFlightPrices(
+      // Try Skyscanner API first for real flight data
+      const flightResult = await SkyscannerFlightSearch.getFlightPrices(
         'LOS', // Lagos airport code
-        getAirportCode(destination),
+        SkyscannerFlightSearch.getAirportCode(destination),
         travelDate || new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
       )
 
       if (flightResult.economy && !flightResult.error) {
-        console.log('Using Amadeus flight data:', flightResult.economy)
+        console.log('Using Skyscanner flight data:', flightResult.economy)
         return flightResult.economy
       }
 
-      // Fallback to Gemini if Amadeus fails
+      // Fallback to Gemini if Skyscanner fails
       // Use GeminiTravelSearch for real-time data
       const result = await GeminiTravelSearch.searchTravelData(
         {
@@ -158,7 +158,7 @@ export const DestinationResearch: React.FC<DestinationResearchProps> = ({
       }
     } catch (error) {
       console.warn(
-        "Using fallback travel data:",
+        "Skyscanner API failed, using fallback travel data:",
         error
       );
       // Fallback to existing calculation method
@@ -740,36 +740,6 @@ export const DestinationResearch: React.FC<DestinationResearchProps> = ({
 
   const getAirportCode = (destination: string): string => {
     const airportCodes: { [key: string]: string } = {
-      'London': 'LHR',
-      'Paris': 'CDG',
-      'Dubai': 'DXB',
-      'New York': 'JFK',
-      'Tokyo': 'NRT',
-      'Bangkok': 'BKK',
-      'Sydney': 'SYD',
-      'Rome': 'FCO',
-      'Barcelona': 'BCN',
-      'Amsterdam': 'AMS',
-      'Singapore': 'SIN',
-      'Istanbul': 'IST',
-      'Cairo': 'CAI',
-      'Mumbai': 'BOM',
-      'Cape Town': 'CPT',
-      'Nairobi': 'NBO',
-      'Accra': 'ACC',
-      'Lagos': 'LOS',
-      'Abuja': 'ABV'
-    }
-
-    const destKey = Object.keys(airportCodes).find(key => 
-      destination.toLowerCase().includes(key.toLowerCase())
-    )
-    
-    return airportCodes[destKey || 'LHR'] || 'LHR' // Default to London Heathrow
-  }
-
-  if (!destinationData) return null;
-
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Destination Overview */}

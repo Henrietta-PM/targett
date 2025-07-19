@@ -139,7 +139,7 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value
     setSearchTerm(newValue)
-    onChange(newValue) // Update the parent component immediately
+    onChange(newValue)
     setIsOpen(true)
 
     // Clear existing timeout
@@ -155,12 +155,12 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
 
   const handleSelect = (prediction: GooglePlacePrediction) => {
     onChange(prediction.description)
-    setSearchTerm('')
+    setSearchTerm(prediction.description)
     setIsOpen(false)
     setPredictions([])
   }
 
-  const displayValue = searchTerm || value
+  const displayValue = isOpen && searchTerm ? searchTerm : value
 
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
@@ -172,18 +172,9 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
           onChange={handleInputChange}
           onFocus={() => {
             setIsOpen(true)
-            setSearchTerm(value) // Set search term to current value when focused
-            if (searchTerm && predictions.length === 0) {
-              searchPlaces(searchTerm)
+            if (value && predictions.length === 0) {
+              searchPlaces(value)
             }
-          }}
-          onBlur={() => {
-            // Allow time for selection before closing
-            setTimeout(() => {
-              if (!searchTerm && value) {
-                setSearchTerm('')
-              }
-            }, 200)
           }}
           className={`w-full pl-10 pr-10 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base ${
             error ? 'border-red-500' : 'border-gray-300'
@@ -197,18 +188,19 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
 
       {error && (
         <p className="text-red-500 text-xs mt-1 flex items-center gap-1">
+          <AlertCircle className="h-3 w-3" />
           {error}
         </p>
       )}
 
-      {isOpen && (searchTerm.length >= 2 || predictions.length > 0) && (
+      {isOpen && ((searchTerm && searchTerm.length >= 2) || predictions.length > 0) && (
         <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-          {loading && predictions.length === 0 ? (
+          {loading && predictions.length === 0 && searchTerm && searchTerm.length >= 2 ? (
             <div className="px-3 py-4 text-center text-gray-500 text-sm">
               <Loader2 className="h-4 w-4 animate-spin mx-auto mb-2" />
               Searching locations...
             </div>
-          ) : predictions.length === 0 && searchTerm.length >= 2 ? (
+          ) : predictions.length === 0 && searchTerm && searchTerm.length >= 2 ? (
             <div className="px-3 py-4 text-center text-gray-500 text-sm">
               No locations found for "{searchTerm}"
             </div>
