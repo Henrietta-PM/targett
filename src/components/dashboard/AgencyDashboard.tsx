@@ -90,6 +90,15 @@ export const AgencyDashboard: React.FC = () => {
     return `₦${amount.toLocaleString()}`
   }
 
+  const handleSignOut = async () => {
+    try {
+      await signOut()
+      toast.success('Signed out successfully')
+    } catch (error) {
+      toast.error('Failed to sign out')
+    }
+  }
+
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
@@ -465,13 +474,4 @@ export const AgencyDashboard: React.FC = () => {
       />
     </div>
   )
-
-  const handleSignOut = async () => {
-    try {
-      await signOut()
-      toast.success('Signed out successfully')
-    } catch (error) {
-      toast.error('Failed to sign out')
-    }
-  }
 }
