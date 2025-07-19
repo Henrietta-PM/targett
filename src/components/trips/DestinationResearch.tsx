@@ -14,6 +14,7 @@ import { Button } from "../ui/Button";
 import { Card, CardContent, CardHeader } from "../ui/Card";
 import { supabase } from "../../lib/supabase";
 import { GeminiTravelSearch } from "../../lib/geminiTravelSearch";
+import { AmadeusFlightSearch } from '../../lib/amadeusFlightSearch'
 
 interface DestinationData {
   destination: string;
@@ -103,6 +104,19 @@ export const DestinationResearch: React.FC<DestinationResearchProps> = ({
     setLoading(true);
 
     try {
+      // Try Amadeus API first for real flight data
+      const flightResult = await AmadeusFlightSearch.getFlightPrices(
+        'LOS', // Lagos airport code
+        getAirportCode(destination),
+        travelDate || new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      )
+
+      if (flightResult.economy && !flightResult.error) {
+        console.log('Using Amadeus flight data:', flightResult.economy)
+        return flightResult.economy
+      }
+
+      // Fallback to Gemini if Amadeus fails
       // Use GeminiTravelSearch for real-time data
       const result = await GeminiTravelSearch.searchTravelData(
         {
@@ -722,6 +736,36 @@ export const DestinationResearch: React.FC<DestinationResearchProps> = ({
         </CardContent>
       </Card>
     );
+  }
+
+  const getAirportCode = (destination: string): string => {
+    const airportCodes: { [key: string]: string } = {
+      'London': 'LHR',
+      'Paris': 'CDG',
+      'Dubai': 'DXB',
+      'New York': 'JFK',
+      'Tokyo': 'NRT',
+      'Bangkok': 'BKK',
+      'Sydney': 'SYD',
+      'Rome': 'FCO',
+      'Barcelona': 'BCN',
+      'Amsterdam': 'AMS',
+      'Singapore': 'SIN',
+      'Istanbul': 'IST',
+      'Cairo': 'CAI',
+      'Mumbai': 'BOM',
+      'Cape Town': 'CPT',
+      'Nairobi': 'NBO',
+      'Accra': 'ACC',
+      'Lagos': 'LOS',
+      'Abuja': 'ABV'
+    }
+
+    const destKey = Object.keys(airportCodes).find(key => 
+      destination.toLowerCase().includes(key.toLowerCase())
+    )
+    
+    return airportCodes[destKey || 'LHR'] || 'LHR' // Default to London Heathrow
   }
 
   if (!destinationData) return null;

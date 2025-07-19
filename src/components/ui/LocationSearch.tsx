@@ -139,6 +139,7 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value
     setSearchTerm(newValue)
+    onChange(newValue) // Update the parent component immediately
     setIsOpen(true)
 
     // Clear existing timeout
@@ -159,7 +160,7 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
     setPredictions([])
   }
 
-  const displayValue = value || searchTerm
+  const displayValue = searchTerm || value
 
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
@@ -171,9 +172,18 @@ export const LocationSearch: React.FC<LocationSearchProps> = ({
           onChange={handleInputChange}
           onFocus={() => {
             setIsOpen(true)
+            setSearchTerm(value) // Set search term to current value when focused
             if (searchTerm && predictions.length === 0) {
               searchPlaces(searchTerm)
             }
+          }}
+          onBlur={() => {
+            // Allow time for selection before closing
+            setTimeout(() => {
+              if (!searchTerm && value) {
+                setSearchTerm('')
+              }
+            }, 200)
           }}
           className={`w-full pl-10 pr-10 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm sm:text-base ${
             error ? 'border-red-500' : 'border-gray-300'
