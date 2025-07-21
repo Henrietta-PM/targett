@@ -31,7 +31,6 @@ export const Dashboard: React.FC = () => {
   const [tripFilter, setTripFilter] = useState<'all' | 'action-needed'>('all')
   const [isMobile, setIsMobile] = useState(false)
 
-  // Session management - extend session for 24 hours on activity
   useEffect(() => {
     // Check if mobile
     const checkMobile = () => {
@@ -39,29 +38,10 @@ export const Dashboard: React.FC = () => {
     }
     checkMobile()
     window.addEventListener('resize', checkMobile)
-    
-    const extendSession = () => {
-      const expiryTime = Date.now() + 7 * 24 * 60 * 60 * 1000 // 7 days
-      localStorage.setItem('targett_session_expiry', expiryTime.toString())
-      if (user) {
-        localStorage.setItem('targett_session_data', JSON.stringify(user))
-      }
-    }
-    
-    // Extend session on mount and user activity
-    extendSession()
-    const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart']
-    events.forEach(event => {
-      document.addEventListener(event, extendSession, true)
-    })
-    
     return () => {
-      events.forEach(event => {
-        document.removeEventListener(event, extendSession, true)
-      })
       window.removeEventListener('resize', checkMobile)
     }
-  }, [user])
+  }, [])
 
   // Show agency dashboard for agency users - after all hooks are called
   if (user?.user_metadata?.user_type === 'agency') {
