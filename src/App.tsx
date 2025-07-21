@@ -3,9 +3,20 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { AuthForm } from './components/auth/AuthForm';
 import { useAuth } from './hooks/useAuth';
+import { TripReminderService } from './components/trips/TripReminderService';
+import { WeeklyReportService } from './components/trips/WeeklyReportService';
+import { useEffect } from 'react';
 
 function App() {
   const { user, loading } = useAuth();
+
+  useEffect(() => {
+    // Initialize notification services when user is authenticated
+    if (user) {
+      TripReminderService.initializeReminderService()
+      WeeklyReportService.initializeWeeklyReportService()
+    }
+  }, [user])
 
   if (loading) {
     return (

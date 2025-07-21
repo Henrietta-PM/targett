@@ -51,7 +51,7 @@ serve(async (req) => {
   }
 
   try {
-    const { to, subject, html, type, data }: EmailRequest = await req.json()
+    const { to, subject, html, type, attachment, data }: EmailRequest = await req.json()
 
     // Get Resend API key from Supabase secrets
     const RESEND_KEY = Deno.env.get('RESEND_KEY')
@@ -74,18 +74,29 @@ serve(async (req) => {
 
     // Function to send email with Resend API
     const sendEmail = async () => {
+      const emailBody: any = {
+        from: 'Targett <hello@targett.app>',
+        to: [to],
+        subject: subject,
+        html: html,
+      }
+      
+      // Add attachment if provided
+      if (attachment) {
+        emailBody.attachments = [{
+          filename: attachment.filename,
+          content: attachment.content.split(',')[1], // Remove data:image/jpeg;base64, prefix
+          type: attachment.type
+        }]
+      }
+      
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${RESEND_KEY}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          from: 'Targett <hello@targett.app>',
-          to: [to],
-          subject: subject,
-          html: html,
-        }),
+        body: JSON.stringify(emailBody),
       })
 
       if (!response.ok) {

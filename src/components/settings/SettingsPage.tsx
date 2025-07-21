@@ -685,6 +685,27 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
                       Manage Connected Accounts
                     </Button>
                     
+                    <div className="bg-blue-50 p-3 sm:p-4 rounded-lg border border-blue-200">
+                      <h4 className="font-medium text-blue-900 mb-2 text-sm sm:text-base">💡 Connected Accounts</h4>
+                      <p className="text-xs sm:text-sm text-blue-800 mb-3">
+                        Connect your bank accounts for seamless savings transfers and automatic funding.
+                      </p>
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between p-2 bg-white rounded border">
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 bg-green-500 rounded flex items-center justify-center">
+                              <span className="text-white text-xs font-bold">K</span>
+                            </div>
+                            <span className="text-sm font-medium">Kuda Bank</span>
+                          </div>
+                          <span className="text-xs text-green-600 bg-green-100 px-2 py-1 rounded">Connected</span>
+                        </div>
+                        <button className="w-full p-2 border-2 border-dashed border-gray-300 rounded text-sm text-gray-500 hover:border-gray-400 transition-colors">
+                          + Add Another Bank Account
+                        </button>
+                      </div>
+                    </div>
+                    
                     <Button variant="outline" onClick={exportData} className="w-full justify-start text-sm">
                       <Download className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
                       Export My Data
