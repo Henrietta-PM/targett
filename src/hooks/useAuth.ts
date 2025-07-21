@@ -116,10 +116,15 @@ export const useAuth = () => {
   }
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut()
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) throw error
+    } catch (error) {
+      console.error('Sign out error:', error)
+      throw error
+    }
     localStorage.removeItem('targett_session_expiry')
     localStorage.removeItem('targett_session_data')
-    return { error }
   }
 
   return {

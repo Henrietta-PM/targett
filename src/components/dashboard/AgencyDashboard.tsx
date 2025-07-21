@@ -92,12 +92,12 @@ export const AgencyDashboard: React.FC = () => {
 
   const handleSignOut = async () => {
     try {
-       setShowProfileMenu(false)
+      setShowProfileMenu(false)
       await signOut()
       toast.success('Signed out successfully')
     } catch (error) {
-       console.error('Sign out error:', error)
-       toast.error('Failed to sign out: ' + (error as any)?.message || 'Unknown error')
+      console.error('Sign out error:', error)
+      toast.error('Failed to sign out: ' + (error as any)?.message || 'Unknown error')
     }
   }
 

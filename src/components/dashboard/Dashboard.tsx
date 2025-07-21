@@ -255,9 +255,14 @@ export const Dashboard: React.FC = () => {
                     </button>
                     <button
                       onClick={async () => {
-                        await signOut()
-                        setShowProfileMenu(false)
-                        toast.success('Signed out successfully')
+                        try {
+                          setShowProfileMenu(false)
+                          await signOut()
+                          toast.success('Signed out successfully')
+                        } catch (error) {
+                          console.error('Sign out error:', error)
+                          toast.error('Failed to sign out')
+                        }
                       }}
                       className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
                     >
