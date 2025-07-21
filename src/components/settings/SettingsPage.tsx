@@ -213,6 +213,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
             ${imageData ? `<p><strong>Screenshot:</strong></p><img src="${imageData}" style="max-width: 600px;" />` : ''}
           `,
           type: 'bug-report',
+          attachment: imageData ? {
+            filename: bugImage.name,
+            content: imageData,
+            type: bugImage.type
+          } : null,
           data: { 
             userEmail: user?.email, 
             report: bugReport,
@@ -245,7 +250,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
         }
       })
 
-      toast.success('Bug report submitted successfully! Confirmation email sent.')
+      toast.success('Bug report submitted successfully! 🐛 Our team will investigate this issue.')
       setBugReport('')
       setBugImage(null)
     } catch (error: any) {
@@ -289,6 +294,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
             ${imageData ? `<p><strong>Screenshot:</strong></p><img src="${imageData}" style="max-width: 600px;" />` : ''}
           `,
           type: 'feedback',
+          attachment: imageData ? {
+            filename: feedbackImage.name,
+            content: imageData,
+            type: feedbackImage.type
+          } : null,
           data: { 
             userEmail: user?.email, 
             feedback: feedback,
@@ -321,7 +331,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
         }
       })
 
-      toast.success('Feedback submitted successfully! Confirmation email sent.')
+      toast.success('Feedback submitted successfully! 💬 Thank you for helping us improve.')
       setFeedback('')
       setFeedbackImage(null)
     } catch (error: any) {

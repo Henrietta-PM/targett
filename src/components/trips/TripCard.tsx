@@ -37,6 +37,7 @@ interface TripCardProps {
   onAddFunds: (trip: Database['public']['Tables']['goals']['Row']) => void;
   isFullyFunded?: boolean;
   isCompleted?: boolean;
+  duration?: number;
 }
 
 export const TripCard: React.FC<TripCardProps> = ({
@@ -47,6 +48,7 @@ export const TripCard: React.FC<TripCardProps> = ({
   onAddFunds,
   isFullyFunded = false,
   isCompleted = false,
+  duration,
 }) => {
   const {
     id,
@@ -231,6 +233,13 @@ export const TripCard: React.FC<TripCardProps> = ({
               <div className="flex items-center gap-1 text-sm text-gray-600">
                 <Users className="w-4 h-4" />
                 <span>{memberCount} member{memberCount !== 1 ? 's' : ''}</span>
+              </div>
+            )}
+
+            {duration && (
+              <div className="flex items-center gap-1 text-sm text-gray-600">
+                <Clock className="w-4 h-4" />
+                <span>{duration} day{duration !== 1 ? 's' : ''}</span>
               </div>
             )}
           </div>

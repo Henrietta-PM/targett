@@ -124,6 +124,31 @@ export const Dashboard: React.FC = () => {
     setCurrentModalTab('checklist')
   }
 
+  const getDurationFromTrip = (trip: Trip): number | undefined => {
+    // Try to extract duration from description
+    if (trip.description) {
+      const durationMatch = trip.description.match(/(\d+)\s*days?/i)
+      if (durationMatch) {
+        return parseInt(durationMatch[1])
+      }
+    }
+    
+    // Calculate from target date if available
+    if (trip.target_date) {
+      const today = new Date()
+      const targetDate = new Date(trip.target_date)
+      const diffTime = targetDate.getTime() - today.getTime()
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+      
+      // Assume a typical trip duration based on time until travel
+      if (diffDays > 0 && diffDays < 365) {
+        return Math.min(14, Math.max(3, Math.floor(diffDays / 30) + 3)) // 3-14 days based on planning time
+      }
+    }
+    
+    return undefined
+  }
+
   const stats = [
     {
       title: 'Total Saved',
@@ -532,6 +557,7 @@ export const Dashboard: React.FC = () => {
                                   currency={currency}
                                   isFullyFunded={isFullyFunded}
                                   isCompleted={activeTripsTab === 'completed'}
+                                  duration={getDurationFromTrip(trip)}
                                 />
                                 
                                 <Button
@@ -579,6 +605,7 @@ export const Dashboard: React.FC = () => {
                               currency={currency}
                               isFullyFunded={isFullyFunded}
                               isCompleted={activeTripsTab === 'completed'}
+                              duration={getDurationFromTrip(trip)}
                             />
                             
                             <Button

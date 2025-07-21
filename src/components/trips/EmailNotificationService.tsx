@@ -92,6 +92,146 @@ export class EmailNotificationService {
     }
   }
 
+  static async sendFirstTripEmail(userEmail: string, userName: string, tripTitle: string, destination: string, targetAmount: number, travelDate: string | null) {
+    try {
+      console.log('Sending first trip email to:', userEmail)
+      const emailContent = this.generateFirstTripEmailContent(userName, tripTitle, destination, targetAmount, travelDate)
+      
+      const { error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: userEmail,
+          subject: `🎉 Your first trip plan is ready - ${tripTitle}!`,
+          html: emailContent,
+          type: 'first-trip',
+          data: { userEmail, userName, tripTitle, destination, targetAmount, travelDate }
+        }
+      })
+
+      if (error) {
+        console.error('First trip email sending failed:', error)
+        return { success: false, error: error.error || error.message || 'Failed to send email' }
+      }
+
+      console.log('First trip email sent successfully')
+      return { success: true }
+    } catch (error) {
+      console.error('First trip email service error:', error)
+      return { success: false, error }
+    }
+  }
+
+  static async sendNewTripEmail(userEmail: string, userName: string, tripTitle: string, destination: string, targetAmount: number, travelDate: string | null) {
+    try {
+      console.log('Sending new trip email to:', userEmail)
+      const emailContent = this.generateNewTripEmailContent(userName, tripTitle, destination, targetAmount, travelDate)
+      
+      const { error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: userEmail,
+          subject: `✈️ New trip planned - ${tripTitle}!`,
+          html: emailContent,
+          type: 'new-trip',
+          data: { userEmail, userName, tripTitle, destination, targetAmount, travelDate }
+        }
+      })
+
+      if (error) {
+        console.error('New trip email sending failed:', error)
+        return { success: false, error: error.error || error.message || 'Failed to send email' }
+      }
+
+      console.log('New trip email sent successfully')
+      return { success: true }
+    } catch (error) {
+      console.error('New trip email service error:', error)
+      return { success: false, error }
+    }
+  }
+
+  static async sendFundingEmail(userEmail: string, userName: string, tripTitle: string, amount: number, currentAmount: number, targetAmount: number) {
+    try {
+      console.log('Sending funding email to:', userEmail)
+      const emailContent = this.generateFundingEmailContent(userName, tripTitle, amount, currentAmount, targetAmount)
+      
+      const { error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: userEmail,
+          subject: `💰 ₦${amount.toLocaleString()} added to ${tripTitle}!`,
+          html: emailContent,
+          type: 'funding',
+          data: { userEmail, userName, tripTitle, amount, currentAmount, targetAmount }
+        }
+      })
+
+      if (error) {
+        console.error('Funding email sending failed:', error)
+        return { success: false, error: error.error || error.message || 'Failed to send email' }
+      }
+
+      console.log('Funding email sent successfully')
+      return { success: true }
+    } catch (error) {
+      console.error('Funding email service error:', error)
+      return { success: false, error }
+    }
+  }
+
+  static async sendWeeklyReport(userEmail: string, userName: string, weeklyData: any) {
+    try {
+      console.log('Sending weekly report to:', userEmail)
+      const emailContent = this.generateWeeklyReportContent(userName, weeklyData)
+      
+      const { error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: userEmail,
+          subject: `📊 Your weekly travel savings report`,
+          html: emailContent,
+          type: 'weekly-report',
+          data: { userEmail, userName, weeklyData }
+        }
+      })
+
+      if (error) {
+        console.error('Weekly report email sending failed:', error)
+        return { success: false, error: error.error || error.message || 'Failed to send email' }
+      }
+
+      console.log('Weekly report email sent successfully')
+      return { success: true }
+    } catch (error) {
+      console.error('Weekly report email service error:', error)
+      return { success: false, error }
+    }
+  }
+
+  static async sendTripReminderEmail(userEmail: string, userName: string, tripTitle: string, destination: string, daysUntil: number, currentAmount: number, targetAmount: number, travelDate: string) {
+    try {
+      console.log('Sending trip reminder email to:', userEmail)
+      const emailContent = this.generateTripReminderContent(userName, tripTitle, destination, daysUntil, currentAmount, targetAmount, travelDate)
+      
+      const { error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: userEmail,
+          subject: `⏰ ${daysUntil} day${daysUntil !== 1 ? 's' : ''} until your ${tripTitle}!`,
+          html: emailContent,
+          type: 'trip-reminder',
+          data: { userEmail, userName, tripTitle, destination, daysUntil, currentAmount, targetAmount, travelDate }
+        }
+      })
+
+      if (error) {
+        console.error('Trip reminder email sending failed:', error)
+        return { success: false, error: error.error || error.message || 'Failed to send email' }
+      }
+
+      console.log('Trip reminder email sent successfully')
+      return { success: true }
+    } catch (error) {
+      console.error('Trip reminder email service error:', error)
+      return { success: false, error }
+    }
+  }
+
   static async sendGoalMilestoneEmail(userEmail: string, userName: string, tripTitle: string, percentage: number, currentAmount: number, targetAmount: number) {
     try {
       console.log('Sending milestone email to:', userEmail)
@@ -304,13 +444,305 @@ export class EmailNotificationService {
             <p>You're making excellent progress! Keep up the momentum and you'll be traveling soon.</p>
             
             <div style="text-align: center; margin: 30px 0;">
-              <a href="https://targett.app/dashboard" class="button">Add More Funds</a>
+              <a href="${this.getBaseUrl()}/dashboard" class="button">Add More Funds</a>
             </div>
           </div>
         </div>
       </body>
       </html>
     `
+  }
+
+  private static generateFirstTripEmailContent(userName: string, tripTitle: string, destination: string, targetAmount: number, travelDate: string | null): string {
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Your First Trip Plan!</title>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #9333ea, #a855f7); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .button { display: inline-block; background: #9333ea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 10px 5px; }
+          .trip-details { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>🎉 Congratulations ${userName}!</h1>
+            <h2>You've planned your first trip with Targett!</h2>
+          </div>
+          
+          <div class="content">
+            <p>Welcome to the exciting world of systematic travel savings! You've just taken the first step towards making your travel dreams a reality.</p>
+            
+            <div class="trip-details">
+              <h3>Your Trip Details:</h3>
+              <ul>
+                <li><strong>Destination:</strong> ${destination}</li>
+                <li><strong>Trip Name:</strong> ${tripTitle}</li>
+                <li><strong>Target Amount:</strong> ₦${targetAmount.toLocaleString()}</li>
+                ${travelDate ? `<li><strong>Travel Date:</strong> ${new Date(travelDate).toLocaleDateString()}</li>` : ''}
+              </ul>
+            </div>
+            
+            <h3>What's Next?</h3>
+            <ul>
+              <li>Start adding funds to your trip savings</li>
+              <li>Set up automatic savings if you haven't already</li>
+              <li>Explore the trip checklist for planning guidance</li>
+              <li>Track your progress on the dashboard</li>
+            </ul>
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${this.getBaseUrl()}/dashboard" class="button">View Your Trip Dashboard</a>
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  }
+
+  private static generateNewTripEmailContent(userName: string, tripTitle: string, destination: string, targetAmount: number, travelDate: string | null): string {
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>New Trip Planned!</title>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #9333ea, #a855f7); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .button { display: inline-block; background: #9333ea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 10px 5px; }
+          .trip-details { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>✈️ New Adventure Planned!</h1>
+            <h2>Another trip added to your journey, ${userName}!</h2>
+          </div>
+          
+          <div class="content">
+            <p>Great job on planning another amazing trip! You're building quite the travel portfolio.</p>
+            
+            <div class="trip-details">
+              <h3>Your New Trip:</h3>
+              <ul>
+                <li><strong>Destination:</strong> ${destination}</li>
+                <li><strong>Trip Name:</strong> ${tripTitle}</li>
+                <li><strong>Target Amount:</strong> ₦${targetAmount.toLocaleString()}</li>
+                ${travelDate ? `<li><strong>Travel Date:</strong> ${new Date(travelDate).toLocaleDateString()}</li>` : ''}
+              </ul>
+            </div>
+            
+            <p>Start saving for this new adventure and watch your travel dreams multiply!</p>
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${this.getBaseUrl()}/dashboard" class="button">Manage All Your Trips</a>
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  }
+
+  private static generateFundingEmailContent(userName: string, tripTitle: string, amount: number, currentAmount: number, targetAmount: number): string {
+    const progress = Math.round((currentAmount / targetAmount) * 100)
+    const remaining = targetAmount - currentAmount
+    
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Funds Added!</title>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .button { display: inline-block; background: #10b981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 10px 5px; }
+          .progress-bar { background: #e5e7eb; height: 20px; border-radius: 10px; overflow: hidden; margin: 20px 0; }
+          .progress-fill { background: linear-gradient(90deg, #10b981, #059669); height: 100%; transition: width 0.3s ease; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>💰 Funds Added Successfully!</h1>
+            <h2>₦${amount.toLocaleString()} added to ${tripTitle}</h2>
+          </div>
+          
+          <div class="content">
+            <p>Great job, ${userName}! You're one step closer to your ${tripTitle} adventure.</p>
+            
+            <div class="progress-bar">
+              <div class="progress-fill" style="width: ${Math.min(progress, 100)}%"></div>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; margin: 20px 0;">
+              <div style="text-align: center;">
+                <h3>₦${currentAmount.toLocaleString()}</h3>
+                <p>Current Savings</p>
+              </div>
+              <div style="text-align: center;">
+                <h3>${progress}%</h3>
+                <p>Progress</p>
+              </div>
+              <div style="text-align: center;">
+                <h3>₦${remaining.toLocaleString()}</h3>
+                <p>Remaining</p>
+              </div>
+            </div>
+            
+            ${progress >= 100 ? 
+              '<p style="color: #10b981; font-weight: bold;">🎉 Congratulations! Your trip is fully funded!</p>' :
+              '<p>Keep up the great work! Every contribution brings you closer to your travel goals.</p>'
+            }
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${this.getBaseUrl()}/dashboard" class="button">View Trip Progress</a>
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  }
+
+  private static generateWeeklyReportContent(userName: string, weeklyData: any): string {
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Weekly Savings Report</title>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .button { display: inline-block; background: #3b82f6; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 10px 5px; }
+          .stat-card { background: white; padding: 15px; border-radius: 8px; margin: 10px 0; text-align: center; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>📊 Weekly Savings Report</h1>
+            <h2>Your travel progress this week, ${userName}</h2>
+          </div>
+          
+          <div class="content">
+            <p>Here's a summary of your travel savings progress for this week:</p>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0;">
+              <div class="stat-card">
+                <h3>₦${(weeklyData?.totalSaved || 0).toLocaleString()}</h3>
+                <p>Total Saved This Week</p>
+              </div>
+              <div class="stat-card">
+                <h3>${weeklyData?.activeTrips || 0}</h3>
+                <p>Active Trips</p>
+              </div>
+            </div>
+            
+            <p>Keep up the excellent work! Consistent saving is the key to achieving your travel dreams.</p>
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${this.getBaseUrl()}/dashboard" class="button">View Full Dashboard</a>
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  }
+
+  private static generateTripReminderContent(userName: string, tripTitle: string, destination: string, daysUntil: number, currentAmount: number, targetAmount: number, travelDate: string): string {
+    const progress = Math.round((currentAmount / targetAmount) * 100)
+    const remaining = targetAmount - currentAmount
+    const isUnderfunded = progress < 100
+    
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Trip Reminder</title>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .button { display: inline-block; background: #f59e0b; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 10px 5px; }
+          .urgent { background: #fef2f2; border: 2px solid #fca5a5; padding: 15px; border-radius: 8px; margin: 20px 0; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>⏰ Trip Reminder</h1>
+            <h2>${daysUntil} day${daysUntil !== 1 ? 's' : ''} until your ${tripTitle}!</h2>
+          </div>
+          
+          <div class="content">
+            <p>Hi ${userName},</p>
+            <p>Your trip to ${destination} is coming up on ${new Date(travelDate).toLocaleDateString()}!</p>
+            
+            ${isUnderfunded ? `
+              <div class="urgent">
+                <h3>⚠️ Action Needed</h3>
+                <p>Your trip is only ${progress}% funded. You still need ₦${remaining.toLocaleString()} to reach your target.</p>
+                <p><strong>Consider:</strong></p>
+                <ul>
+                  <li>Adding more funds to your trip savings</li>
+                  <li>Adjusting your trip budget if needed</li>
+                  <li>Looking for alternative accommodation or activities</li>
+                </ul>
+              </div>
+            ` : `
+              <div style="background: #f0fdf4; border: 2px solid #86efac; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                <h3>✅ You're All Set!</h3>
+                <p>Your trip is ${progress}% funded. Time to finalize your bookings and get excited!</p>
+              </div>
+            `}
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${this.getBaseUrl()}/dashboard" class="button">${isUnderfunded ? 'Add Funds Now' : 'View Trip Details'}</a>
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  }
+
+  private static getBaseUrl(): string {
+    // Check if we're in production
+    if (typeof window !== 'undefined') {
+      const hostname = window.location.hostname
+      if (hostname === 'targett.app' || hostname === 'www.targett.app') {
+        return 'https://www.targett.app'
+      }
+    }
+    
+    // For development or other environments
+    return typeof window !== 'undefined' ? window.location.origin : 'https://www.targett.app'
   }
 
   private static generateNextSteps(destination: string, travelDate: string | null) {

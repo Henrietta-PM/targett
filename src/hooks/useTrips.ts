@@ -86,6 +86,35 @@ export const useTrips = () => {
       // Real-time subscription will handle the update automatically
       // But we can also update locally for immediate feedback
       setTrips(prev => [data, ...prev])
+      
+      // Send trip creation email
+      try {
+        const { EmailNotificationService } = await import('../components/trips/EmailNotificationService')
+        const isFirstTrip = trips.length === 0
+        
+        if (isFirstTrip) {
+          await EmailNotificationService.sendFirstTripEmail(
+            user.email!,
+            user.user_metadata?.full_name || 'Traveler',
+            data.title,
+            data.category,
+            data.target_amount,
+            data.target_date
+          )
+        } else {
+          await EmailNotificationService.sendNewTripEmail(
+            user.email!,
+            user.user_metadata?.full_name || 'Traveler',
+            data.title,
+            data.category,
+            data.target_amount,
+            data.target_date
+          )
+        }
+      } catch (emailError) {
+        console.error('Failed to send trip creation email:', emailError)
+        // Don't fail trip creation if email fails
+      }
     }
 
     return { data, error }
@@ -132,6 +161,24 @@ export const useTrips = () => {
         : trip.current_amount - amount
 
       await updateTrip(tripId, { current_amount: Math.max(0, newAmount) })
+      
+      // Send funding email for deposits
+      if (type === 'deposit') {
+        try {
+          const { EmailNotificationService } = await import('../components/trips/EmailNotificationService')
+          await EmailNotificationService.sendFundingEmail(
+            user.email!,
+            user.user_metadata?.full_name || 'Traveler',
+            trip.title,
+            amount,
+            newAmount,
+            trip.target_amount
+          )
+        } catch (emailError) {
+          console.error('Failed to send funding email:', emailError)
+          // Don't fail transaction if email fails
+        }
+      }
     }
 
     return { error: null }
