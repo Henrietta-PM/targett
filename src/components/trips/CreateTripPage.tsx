@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, ArrowRight, MapPin, Calendar, DollarSign, Users, Plane, Globe, Clock, AlertTriangle, Lightbulb, Search, CreditCard, Star, ExternalLink } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MapPin, Calendar, DollarSign, Users, Plane, Globe, Clock, AlertTriangle, Lightbulb, Search, CreditCard, Star, ExternalLink, GripVertical, Trash2 } from 'lucide-react'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { Button } from '../ui/Button'
-import { DestinationResearch } from './DestinationResearch'
 import { KudaBankIntegration } from './KudaBankIntegration'
 import { LocationSearch } from '../ui/LocationSearch'
 import { useAuth } from '../../hooks/useAuth'
 import { useTrips } from '../../hooks/useTrips'
+import { GeminiTravelSearch } from '../../lib/geminiTravelSearch'
 import toast from 'react-hot-toast'
 
 interface CreateTripPageProps {
@@ -67,14 +67,21 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
   const [tripTitle, setTripTitle] = useState('')
   const [tripDescription, setTripDescription] = useState('')
 
-  // Step 3: AI Research Results + Curated Activities
+  // Step 3: AI Research Results + Budget Selection
   const [destinationData, setDestinationData] = useState<any>(null)
   const [selectedTier, setSelectedTier] = useState<'budget' | 'midRange' | 'luxury'>('midRange')
-  const [curatedActivities, setCuratedActivities] = useState<Activity[]>([])
-  const [selectedActivities, setSelectedActivities] = useState<Activity[]>([])
   const [miscellaneousAmount, setMiscellaneousAmount] = useState('')
+  const [researchLoading, setResearchLoading] = useState(false)
 
-  // Step 4: Auto-save Settings
+  // Step 4: Activity Selection & Itinerary
+  const [availableActivities, setAvailableActivities] = useState<Activity[]>([])
+  const [selectedActivities, setSelectedActivities] = useState<Activity[]>([])
+  const [activitiesLoading, setActivitiesLoading] = useState(false)
+  const [showMoreActivities, setShowMoreActivities] = useState(false)
+  const [draggedActivity, setDraggedActivity] = useState<Activity | null>(null)
+  const [dragOverDay, setDragOverDay] = useState<number | null>(null)
+
+  // Step 5: Auto-save Settings
   const [autoSaveAmount, setAutoSaveAmount] = useState('')
   const [autoSaveFrequency, setAutoSaveFrequency] = useState<'daily' | 'weekly' | 'monthly'>('monthly')
 
@@ -102,19 +109,110 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
     }
   }, [])
 
-  // Generate curated activities based on destination and duration
+  // Load activities when step 4 is reached
   useEffect(() => {
-    if (destination && duration) {
-      const activities = generateCuratedActivities(destination, parseInt(duration))
-      setCuratedActivities(activities)
+    if (currentStep === 4 && destination && duration && availableActivities.length === 0) {
+      loadActivities()
     }
-  }, [destination, duration])
+  }, [currentStep, destination, duration])
 
-  const generateCuratedActivities = (dest: string, days: number): Activity[] => {
+  const loadActivities = async () => {
+    setActivitiesLoading(true)
+    try {
+      const activities = await generateActivitiesForDestination(destination, parseInt(duration) || 7)
+      setAvailableActivities(activities)
+    } catch (error) {
+      console.error('Failed to load activities:', error)
+      toast.error('Failed to load activities')
+    } finally {
+      setActivitiesLoading(false)
+    }
+  }
+
+  const loadMoreActivities = async () => {
+    setActivitiesLoading(true)
+    try {
+      const moreActivities = await generateMoreActivities(destination, availableActivities.length)
+      setAvailableActivities(prev => [...prev, ...moreActivities])
+      toast.success('More activities loaded!')
+    } catch (error) {
+      toast.error('Failed to load more activities')
+    } finally {
+      setActivitiesLoading(false)
+    }
+  }
+
+  const generateActivitiesForDestination = async (dest: string, days: number): Promise<Activity[]> => {
+    // Try to get activities from Gemini API first
+    try {
+      const result = await GeminiTravelSearch.getActivities(dest)
+      if (result && result.length > 0) {
+        return result.slice(0, Math.min(days * 3, 12)).map((activity: any, index: number) => ({
+          id: `gemini-${index}`,
+          name: activity.name,
+          description: activity.description,
+          price: activity.price * 1520, // Convert USD to NGN
+          duration: '2-3 hours',
+          category: 'sightseeing',
+          rating: 4.5,
+          image: getDestinationImage(dest),
+          bookingUrl: activity.bookingUrl || 'https://www.viator.com/',
+          day: Math.floor(index / 2) + 1
+        }))
+      }
+    } catch (error) {
+      console.warn('Gemini activities failed, using fallback:', error)
+    }
+
+    // Fallback to mock activities
+    return getMockActivities(dest, days)
+  }
+
+  const generateMoreActivities = async (dest: string, currentCount: number): Promise<Activity[]> => {
+    const moreActivities = [
+      {
+        id: `more-${currentCount + 1}`,
+        name: 'Adventure Experience',
+        description: 'Exciting outdoor adventure activity',
+        price: 35000,
+        duration: '4 hours',
+        category: 'adventure',
+        rating: 4.6,
+        image: getDestinationImage(dest),
+        bookingUrl: 'https://www.viator.com/'
+      },
+      {
+        id: `more-${currentCount + 2}`,
+        name: 'Local Market Tour',
+        description: 'Explore bustling local markets',
+        price: 18000,
+        duration: '2.5 hours',
+        category: 'culture',
+        rating: 4.3,
+        image: getDestinationImage(dest),
+        bookingUrl: 'https://www.viator.com/'
+      },
+      {
+        id: `more-${currentCount + 3}`,
+        name: 'Photography Workshop',
+        description: 'Learn photography with local experts',
+        price: 42000,
+        duration: '3 hours',
+        category: 'culture',
+        rating: 4.7,
+        image: getDestinationImage(dest),
+        bookingUrl: 'https://www.viator.com/'
+      }
+    ]
+    
+    return moreActivities
+  }
+
+  const getMockActivities = (dest: string, days: number): Activity[] => {
     const activityTemplates: { [key: string]: Activity[] } = {
       'London': [
         {
-          id: '1',
+          id: 'london-1',
           name: 'London Eye Experience',
           description: 'Iconic observation wheel with stunning 360° views of London',
           price: 35000,
@@ -126,7 +224,7 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
           day: 1
         },
         {
-          id: '2',
+          id: 'london-2',
           name: 'Tower of London Tour',
           description: 'Historic castle housing the Crown Jewels and centuries of history',
           price: 40000,
@@ -138,7 +236,7 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
           day: 1
         },
         {
-          id: '3',
+          id: 'london-3',
           name: 'West End Theatre Show',
           description: 'World-class musical or play in London\'s famous theatre district',
           price: 60000,
@@ -150,7 +248,7 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
           day: 2
         },
         {
-          id: '4',
+          id: 'london-4',
           name: 'Thames River Cruise',
           description: 'Scenic boat tour along the historic Thames with commentary',
           price: 25000,
@@ -160,123 +258,11 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
           image: 'https://images.pexels.com/photos/672532/pexels-photo-672532.jpeg?auto=compress&cs=tinysrgb&w=400',
           bookingUrl: 'https://www.thamesclippers.com/',
           day: 2
-        },
-        {
-          id: '5',
-          name: 'British Museum Visit',
-          description: 'World-famous museum with artifacts from around the globe',
-          price: 0,
-          duration: '2-3 hours',
-          category: 'culture',
-          rating: 4.7,
-          image: 'https://images.pexels.com/photos/1004584/pexels-photo-1004584.jpeg?auto=compress&cs=tinysrgb&w=400',
-          bookingUrl: 'https://www.britishmuseum.org/',
-          day: 3
-        },
-        {
-          id: '6',
-          name: 'Traditional Pub Experience',
-          description: 'Authentic British pub crawl with local food and ales',
-          price: 45000,
-          duration: '3 hours',
-          category: 'food',
-          rating: 4.5,
-          image: 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=400',
-          bookingUrl: 'https://www.viator.com/London-tours/Pub-Crawls/d737-g6',
-          day: 3
-        }
-      ],
-      'Paris': [
-        {
-          id: '7',
-          name: 'Eiffel Tower Summit',
-          description: 'Ascend to the top of Paris\'s most iconic landmark',
-          price: 30000,
-          duration: '2 hours',
-          category: 'sightseeing',
-          rating: 4.7,
-          image: 'https://images.pexels.com/photos/338515/pexels-photo-338515.jpeg?auto=compress&cs=tinysrgb&w=400',
-          bookingUrl: 'https://www.toureiffel.paris/en/rates-opening-times',
-          day: 1
-        },
-        {
-          id: '8',
-          name: 'Louvre Museum Tour',
-          description: 'Guided tour of the world\'s largest art museum',
-          price: 20000,
-          duration: '3 hours',
-          category: 'culture',
-          rating: 4.8,
-          image: 'https://images.pexels.com/photos/2675266/pexels-photo-2675266.jpeg?auto=compress&cs=tinysrgb&w=400',
-          bookingUrl: 'https://www.louvre.fr/en/visit/tickets',
-          day: 1
-        },
-        {
-          id: '9',
-          name: 'Seine River Dinner Cruise',
-          description: 'Romantic evening cruise with French cuisine',
-          price: 80000,
-          duration: '2.5 hours',
-          category: 'food',
-          rating: 4.6,
-          image: 'https://images.pexels.com/photos/1530259/pexels-photo-1530259.jpeg?auto=compress&cs=tinysrgb&w=400',
-          bookingUrl: 'https://www.bateaux-parisiens.com/',
-          day: 2
-        },
-        {
-          id: '10',
-          name: 'Versailles Palace Day Trip',
-          description: 'Full day exploring the opulent palace and gardens',
-          price: 35000,
-          duration: 'Full day',
-          category: 'culture',
-          rating: 4.9,
-          image: 'https://images.pexels.com/photos/2363/france-landmark-lights-night.jpg?auto=compress&cs=tinysrgb&w=400',
-          bookingUrl: 'https://www.chateauversailles.fr/',
-          day: 3
-        }
-      ],
-      'Dubai': [
-        {
-          id: '11',
-          name: 'Burj Khalifa Observation Deck',
-          description: 'Visit the world\'s tallest building\'s observation deck',
-          price: 45000,
-          duration: '1.5 hours',
-          category: 'sightseeing',
-          rating: 4.8,
-          image: 'https://images.pexels.com/photos/1470502/pexels-photo-1470502.jpeg?auto=compress&cs=tinysrgb&w=400',
-          bookingUrl: 'https://www.burjkhalifa.ae/en/',
-          day: 1
-        },
-        {
-          id: '12',
-          name: 'Desert Safari Adventure',
-          description: 'Thrilling dune bashing, camel rides, and BBQ dinner',
-          price: 55000,
-          duration: '6 hours',
-          category: 'adventure',
-          rating: 4.7,
-          image: 'https://images.pexels.com/photos/3889855/pexels-photo-3889855.jpeg?auto=compress&cs=tinysrgb&w=400',
-          bookingUrl: 'https://www.viator.com/Dubai-tours/Desert-Safari/d828-g23',
-          day: 2
-        },
-        {
-          id: '13',
-          name: 'Dubai Mall & Aquarium',
-          description: 'Shopping and underwater tunnel aquarium experience',
-          price: 25000,
-          duration: '3 hours',
-          category: 'sightseeing',
-          rating: 4.6,
-          image: 'https://images.pexels.com/photos/3889742/pexels-photo-3889742.jpeg?auto=compress&cs=tinysrgb&w=400',
-          bookingUrl: 'https://www.thedubaiaquarium.com/',
-          day: 3
         }
       ],
       'default': [
         {
-          id: '14',
+          id: 'default-1',
           name: 'City Walking Tour',
           description: 'Guided exploration of local highlights and hidden gems',
           price: 15000,
@@ -288,7 +274,7 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
           day: 1
         },
         {
-          id: '15',
+          id: 'default-2',
           name: 'Local Food Tour',
           description: 'Taste authentic regional cuisine and street food',
           price: 25000,
@@ -313,6 +299,119 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
       ...activity,
       day: Math.floor(index / 2) + 1
     }))
+  }
+
+  const getDestinationImage = (destination: string) => {
+    const images: { [key: string]: string } = {
+      'London': 'https://images.pexels.com/photos/460672/pexels-photo-460672.jpeg?auto=compress&cs=tinysrgb&w=400',
+      'Paris': 'https://images.pexels.com/photos/338515/pexels-photo-338515.jpeg?auto=compress&cs=tinysrgb&w=400',
+      'Dubai': 'https://images.pexels.com/photos/1470502/pexels-photo-1470502.jpeg?auto=compress&cs=tinysrgb&w=400',
+      'Tokyo': 'https://images.pexels.com/photos/2506923/pexels-photo-2506923.jpeg?auto=compress&cs=tinysrgb&w=400',
+      'default': 'https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=400'
+    }
+    
+    const key = Object.keys(images).find(k => destination.toLowerCase().includes(k.toLowerCase()))
+    return images[key || 'default']
+  }
+
+  const performAIResearch = async () => {
+    setResearchLoading(true)
+    try {
+      const result = await GeminiTravelSearch.getComprehensiveTravelData(
+        currentCountry,
+        destination,
+        targetDate,
+        parseInt(duration) || 7
+      )
+
+      if (result) {
+        // Convert USD to NGN and structure the data
+        const convertedData = {
+          destination,
+          flights: {
+            budget: result.flights.economy * 1520,
+            midRange: result.flights.business * 1520,
+            luxury: result.flights.firstClass * 1520
+          },
+          accommodation: {
+            budget: result.accommodation.budget * 1520 * parseInt(duration),
+            midRange: result.accommodation.midRange * 1520 * parseInt(duration),
+            luxury: result.accommodation.luxury * 1520 * parseInt(duration)
+          },
+          dailyExpenses: {
+            budget: result.dailyExpenses.budget * 1520 * parseInt(duration),
+            midRange: result.dailyExpenses.midRange * 1520 * parseInt(duration),
+            luxury: result.dailyExpenses.luxury * 1520 * parseInt(duration)
+          },
+          visa: {
+            cost: result.visa.cost * 1520
+          },
+          insurance: result.insurance * 1520,
+          estimatedTotal: {
+            budget: (result.flights.economy + result.accommodation.budget * parseInt(duration) + result.dailyExpenses.budget * parseInt(duration) + result.visa.cost + result.insurance) * 1520,
+            midRange: (result.flights.business + result.accommodation.midRange * parseInt(duration) + result.dailyExpenses.midRange * parseInt(duration) + result.visa.cost + result.insurance) * 1520,
+            luxury: (result.flights.firstClass + result.accommodation.luxury * parseInt(duration) + result.dailyExpenses.luxury * parseInt(duration) + result.visa.cost + result.insurance) * 1520
+          }
+        }
+        setDestinationData(convertedData)
+      } else {
+        throw new Error('No data received')
+      }
+    } catch (error) {
+      console.warn('AI research failed, using fallback data:', error)
+      // Generate fallback data
+      const fallbackData = generateFallbackData()
+      setDestinationData(fallbackData)
+    } finally {
+      setResearchLoading(false)
+    }
+  }
+
+  const generateFallbackData = () => {
+    const days = parseInt(duration) || 7
+    const baseMultiplier = getDestinationMultiplier(destination)
+    
+    return {
+      destination,
+      flights: {
+        budget: 450000 * baseMultiplier,
+        midRange: 800000 * baseMultiplier,
+        luxury: 1500000 * baseMultiplier
+      },
+      accommodation: {
+        budget: 25000 * days * baseMultiplier,
+        midRange: 60000 * days * baseMultiplier,
+        luxury: 150000 * days * baseMultiplier
+      },
+      dailyExpenses: {
+        budget: 15000 * days * baseMultiplier,
+        midRange: 35000 * days * baseMultiplier,
+        luxury: 80000 * days * baseMultiplier
+      },
+      visa: {
+        cost: 50000 * baseMultiplier
+      },
+      insurance: 25000,
+      estimatedTotal: {
+        budget: (450000 + 25000 * days + 15000 * days + 50000 + 25000) * baseMultiplier,
+        midRange: (800000 + 60000 * days + 35000 * days + 50000 + 25000) * baseMultiplier,
+        luxury: (1500000 + 150000 * days + 80000 * days + 50000 + 25000) * baseMultiplier
+      }
+    }
+  }
+
+  const getDestinationMultiplier = (dest: string) => {
+    const multipliers: { [key: string]: number } = {
+      'london': 1.3,
+      'paris': 1.2,
+      'dubai': 1.1,
+      'tokyo': 1.4,
+      'new york': 1.5,
+      'default': 1.0
+    }
+    
+    const key = Object.keys(multipliers).find(k => dest.toLowerCase().includes(k))
+    return multipliers[key || 'default']
   }
 
   const calculateTargetAmount = () => {
@@ -391,7 +490,12 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
       return
     }
     
-    if (currentStep < 5) {
+    if (currentStep === 3 && !destinationData) {
+      performAIResearch()
+      return
+    }
+    
+    if (currentStep < 6) {
       setCurrentStep(currentStep + 1)
     }
   }
@@ -400,6 +504,56 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1)
     }
+  }
+
+  const handleActivitySelect = (activity: Activity) => {
+    const isSelected = selectedActivities.some(a => a.id === activity.id)
+    if (isSelected) {
+      setSelectedActivities(prev => prev.filter(a => a.id !== activity.id))
+      toast.success(`Removed ${activity.name} from itinerary`)
+    } else {
+      const newActivity = { ...activity, day: 1 }
+      setSelectedActivities(prev => [...prev, newActivity])
+      toast.success(`Added ${activity.name} to itinerary`)
+    }
+  }
+
+  const handleActivityRemove = (activityId: string) => {
+    setSelectedActivities(prev => prev.filter(a => a.id !== activityId))
+    toast.success('Activity removed from itinerary')
+  }
+
+  const handleDayChange = (activityId: string, newDay: number) => {
+    setSelectedActivities(prev => prev.map(a => 
+      a.id === activityId ? { ...a, day: newDay } : a
+    ))
+  }
+
+  const handleDragStart = (activity: Activity) => {
+    setDraggedActivity(activity)
+  }
+
+  const handleDragOver = (e: React.DragEvent, day: number) => {
+    e.preventDefault()
+    setDragOverDay(day)
+  }
+
+  const handleDrop = (e: React.DragEvent, day: number) => {
+    e.preventDefault()
+    if (draggedActivity) {
+      handleDayChange(draggedActivity.id, day)
+      setDraggedActivity(null)
+      setDragOverDay(null)
+    }
+  }
+
+  const getDaysArray = () => {
+    const days = parseInt(duration) || 7
+    return Array.from({ length: days }, (_, i) => i + 1)
+  }
+
+  const getActivitiesForDay = (day: number) => {
+    return selectedActivities.filter(activity => activity.day === day)
   }
 
   const handleSubmit = async () => {
@@ -423,7 +577,7 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
 
       if (error) throw error
 
-      console.warn('Using fallback activities:', error)
+      toast.success('Trip created successfully!')
       onBack()
     } catch (error: any) {
       toast.error('Failed to create trip: ' + error.message)
@@ -436,9 +590,10 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
     switch (currentStep) {
       case 1: return tripType && goalType
       case 2: return destination.trim() && currentCountry.trim() && targetDate && duration && tripTitle.trim()
-      case 3: return destinationData && selectedTier && miscellaneousAmount
-      case 4: return autoSaveAmount && autoSaveFrequency
-      case 5: return true
+      case 3: return destinationData && selectedTier && miscellaneousAmount !== undefined
+      case 4: return true // Activities are optional
+      case 5: return autoSaveAmount && autoSaveFrequency
+      case 6: return true
       default: return false
     }
   }
@@ -482,7 +637,6 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
                 <h4 className="text-base font-semibold mb-4">Trip Style</h4>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {goalTypes.filter(type => {
-                    // Filter out solo trips for agencies
                     if (user?.user_metadata?.user_type === 'agency' && type.id === 'solo') {
                       return false
                     }
@@ -645,135 +799,107 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
             exit={{ opacity: 0, x: -20 }}
             className="space-y-6"
           >
-            <DestinationResearch
-              destination={destination}
-              currentCountry={currentCountry}
-              travelDate={targetDate}
-              duration={parseInt(duration) || 7}
-              onBudgetCalculated={setDestinationData}
-              currency={currency}
-            />
-
-            {/* Curated Activities Section */}
-            {curatedActivities.length > 0 && (
+            {researchLoading ? (
               <Card>
-                <CardHeader>
-                  <h3 className="text-lg font-semibold">Curated Activities for Your Trip</h3>
-                  <p className="text-gray-600 text-sm">
-                    Select activities you'd like to include in your {duration}-day itinerary
-                  </p>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                    {curatedActivities.map((activity) => {
-                      const isSelected = selectedActivities.some(a => a.id === activity.id)
-                      
-                      return (
-                        <motion.div
-                          key={activity.id}
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          className={`border-2 rounded-lg overflow-hidden transition-all cursor-pointer ${
-                            isSelected 
-                              ? 'border-green-500 bg-green-50' 
+                <CardContent className="p-8 text-center">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+                  <h3 className="text-lg font-semibold mb-2">Researching {destination}...</h3>
+                  <p className="text-gray-600">Getting real-time pricing and travel information</p>
+                </CardContent>
+              </Card>
+            ) : destinationData ? (
+              <>
+                <Card>
+                  <CardHeader>
+                    <h3 className="text-lg font-semibold">AI Research Results for {destination}</h3>
+                    <p className="text-gray-600">Choose your comfort level and budget</p>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                      {(['budget', 'midRange', 'luxury'] as const).map((tier) => (
+                        <button
+                          key={tier}
+                          onClick={() => setSelectedTier(tier)}
+                          className={`p-4 border-2 rounded-lg transition-all ${
+                            selectedTier === tier
+                              ? 'border-purple-500 bg-purple-50'
                               : 'border-gray-200 hover:border-gray-300'
                           }`}
-                          onClick={() => {
-                            if (isSelected) {
-                              setSelectedActivities(prev => prev.filter(a => a.id !== activity.id))
-                            } else {
-                              setSelectedActivities(prev => [...prev, activity])
-                            }
-                          }}
                         >
-                          <div className="relative h-32">
-                            <img
-                              src={activity.image}
-                              alt={activity.name}
-                              className="w-full h-full object-cover"
-                            />
-                            <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm rounded-lg px-2 py-1">
-                              <div className="flex items-center gap-1">
-                                <Star className="h-3 w-3 text-yellow-500 fill-current" />
-                                <span className="text-xs font-medium">{activity.rating}</span>
-                              </div>
-                            </div>
-                            <div className="absolute top-2 left-2 bg-purple-600 text-white rounded-full px-2 py-1 text-xs font-medium">
-                              Day {activity.day}
-                            </div>
-                            {isSelected && (
-                              <div className="absolute inset-0 bg-green-500/20 flex items-center justify-center">
-                                <div className="bg-green-500 text-white rounded-full p-2">
-                                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                  </svg>
-                                </div>
-                              </div>
-                            )}
+                          <h4 className="font-semibold text-gray-900 mb-2 capitalize">
+                            {tier === 'midRange' ? 'Mid-Range' : tier}
+                          </h4>
+                          <div className="text-2xl font-bold text-purple-600 mb-4">
+                            {getCurrencySymbol(currency)}{formatAmount(destinationData.estimatedTotal[tier])}
                           </div>
-                          
-                          <div className="p-3">
-                            <div className="flex justify-between items-start mb-2">
-                              <h4 className="font-semibold text-sm">{activity.name}</h4>
-                              <span className="text-purple-600 font-bold text-sm">
-                                {getCurrencySymbol(currency)}{formatAmount(activity.price)}
-                              </span>
+                          <div className="space-y-2 text-sm text-left">
+                            <div className="flex justify-between">
+                              <span>Flights:</span>
+                              <span>{getCurrencySymbol(currency)}{formatAmount(destinationData.flights[tier])}</span>
                             </div>
-                            <p className="text-gray-600 text-xs mb-2 line-clamp-2">
-                              {activity.description}
-                            </p>
-                            <div className="flex items-center justify-between text-xs text-gray-500">
-                              <span>{activity.duration}</span>
-                              <a
-                                href={activity.bookingUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex items-center gap-1 text-blue-600 hover:text-blue-700"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                View Details
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
+                            <div className="flex justify-between">
+                              <span>Hotels:</span>
+                              <span>{getCurrencySymbol(currency)}{formatAmount(destinationData.accommodation[tier])}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Daily Expenses:</span>
+                              <span>{getCurrencySymbol(currency)}{formatAmount(destinationData.dailyExpenses[tier])}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Visa:</span>
+                              <span>{getCurrencySymbol(currency)}{formatAmount(destinationData.visa.cost)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Insurance:</span>
+                              <span>{getCurrencySymbol(currency)}{formatAmount(destinationData.insurance)}</span>
                             </div>
                           </div>
-                        </motion.div>
-                      )
-                    })}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Miscellaneous Amount
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
-                        {getCurrencySymbol(currency)}
-                      </span>
-                      <input
-                        type="number"
-                        value={miscellaneousAmount}
-                        onChange={(e) => setMiscellaneousAmount(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
-                        placeholder="0.00"
-                        min="0"
-                      />
+                        </button>
+                      ))}
                     </div>
-                    <p className="text-sm text-gray-500 mt-1">
-                      Shopping, emergencies, or unexpected expenses
-                    </p>
-                  </div>
 
-                  <div className="mt-4 p-4 bg-blue-50 rounded-lg">
-                    <h4 className="font-medium text-blue-900 mb-2">Total Trip Budget</h4>
-                    <div className="text-2xl font-bold text-blue-900">
-                      {getCurrencySymbol(currency)}{formatAmount(calculateTargetAmount())}
-                    </div>
-                    {selectedActivities.length > 0 && (
-                      <div className="mt-2 text-sm text-blue-800">
-                        Including {selectedActivities.length} selected activities
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Miscellaneous Amount
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+                          {getCurrencySymbol(currency)}
+                        </span>
+                        <input
+                          type="number"
+                          value={miscellaneousAmount}
+                          onChange={(e) => setMiscellaneousAmount(e.target.value)}
+                          className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                          placeholder="0"
+                          min="0"
+                        />
                       </div>
-                    )}
-                  </div>
+                      <p className="text-sm text-gray-500 mt-1">
+                        Shopping, emergencies, or unexpected expenses
+                      </p>
+                    </div>
+
+                    <div className="mt-4 p-4 bg-blue-50 rounded-lg">
+                      <h4 className="font-medium text-blue-900 mb-2">Total Trip Budget</h4>
+                      <div className="text-2xl font-bold text-blue-900">
+                        {getCurrencySymbol(currency)}{formatAmount(calculateTargetAmount())}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </>
+            ) : (
+              <Card>
+                <CardContent className="p-8 text-center">
+                  <Globe className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">Ready to Research {destination}?</h3>
+                  <p className="text-gray-600 mb-4">
+                    Get AI-powered insights on costs, requirements, and recommendations
+                  </p>
+                  <Button onClick={performAIResearch} className="bg-purple-600 hover:bg-purple-700">
+                    Start AI Research
+                  </Button>
                 </CardContent>
               </Card>
             )}
@@ -784,6 +910,196 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
         return (
           <motion.div
             key="step4"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            className="space-y-6"
+          >
+            <Card>
+              <CardHeader>
+                <h3 className="text-lg font-semibold">Plan Your Itinerary (Optional)</h3>
+                <p className="text-gray-600">Select activities for your {duration}-day trip to {destination}</p>
+              </CardHeader>
+              <CardContent>
+                {/* Selected Activities Itinerary */}
+                {selectedActivities.length > 0 && (
+                  <div className="mb-8">
+                    <h4 className="text-base font-semibold mb-4">Your Itinerary</h4>
+                    <div className="grid gap-4">
+                      {getDaysArray().map(day => {
+                        const dayActivities = getActivitiesForDay(day)
+                        return (
+                          <div key={day} className="border rounded-lg overflow-hidden">
+                            <div className="bg-gray-50 px-4 py-2 border-b">
+                              <h5 className="font-semibold text-gray-900">Day {day}</h5>
+                            </div>
+                            <div 
+                              className={`min-h-[80px] p-4 ${dragOverDay === day ? 'bg-purple-50 border-purple-300' : ''}`}
+                              onDragOver={(e) => handleDragOver(e, day)}
+                              onDrop={(e) => handleDrop(e, day)}
+                            >
+                              {dayActivities.length === 0 ? (
+                                <div className="flex items-center justify-center h-12 text-gray-500 text-sm border-2 border-dashed border-gray-300 rounded-lg">
+                                  Drop activities here
+                                </div>
+                              ) : (
+                                <div className="space-y-2">
+                                  {dayActivities.map((activity) => (
+                                    <div
+                                      key={activity.id}
+                                      className="bg-white border border-gray-200 rounded-lg p-3 cursor-move hover:shadow-md transition-shadow flex items-center gap-3"
+                                      draggable
+                                      onDragStart={() => handleDragStart(activity)}
+                                    >
+                                      <GripVertical className="h-4 w-4 text-gray-400" />
+                                      <div className="flex-1">
+                                        <div className="flex items-center justify-between">
+                                          <h6 className="font-medium text-gray-900 text-sm">{activity.name}</h6>
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-purple-600 font-semibold text-sm">
+                                              {getCurrencySymbol(currency)}{formatAmount(activity.price)}
+                                            </span>
+                                            <a
+                                              href={activity.bookingUrl}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="text-blue-600 hover:text-blue-700 text-xs px-2 py-1 border border-blue-300 rounded"
+                                            >
+                                              Book
+                                            </a>
+                                            <button
+                                              onClick={() => handleActivityRemove(activity.id)}
+                                              className="text-red-500 hover:text-red-700 p-1"
+                                            >
+                                              <Trash2 className="h-3 w-3" />
+                                            </button>
+                                          </div>
+                                        </div>
+                                        <p className="text-gray-600 text-xs">{activity.description}</p>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Available Activities */}
+                <div>
+                  <h4 className="text-base font-semibold mb-4">
+                    {selectedActivities.length > 0 ? 'More Activities' : 'Available Activities'}
+                  </h4>
+                  
+                  {activitiesLoading ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {Array.from({ length: 4 }).map((_, i) => (
+                        <div key={i} className="animate-pulse bg-gray-200 rounded-lg h-48"></div>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        {availableActivities.map((activity) => {
+                          const isSelected = selectedActivities.some(a => a.id === activity.id)
+                          
+                          return (
+                            <div
+                              key={activity.id}
+                              className={`border-2 rounded-lg overflow-hidden transition-all cursor-pointer ${
+                                isSelected 
+                                  ? 'border-green-500 bg-green-50' 
+                                  : 'border-gray-200 hover:border-gray-300'
+                              }`}
+                              onClick={() => handleActivitySelect(activity)}
+                            >
+                              <div className="relative h-32">
+                                <img
+                                  src={activity.image}
+                                  alt={activity.name}
+                                  className="w-full h-full object-cover"
+                                />
+                                <div className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm rounded-lg px-2 py-1">
+                                  <div className="flex items-center gap-1">
+                                    <Star className="h-3 w-3 text-yellow-500 fill-current" />
+                                    <span className="text-xs font-medium">{activity.rating}</span>
+                                  </div>
+                                </div>
+                                {isSelected && (
+                                  <div className="absolute inset-0 bg-green-500/20 flex items-center justify-center">
+                                    <div className="bg-green-500 text-white rounded-full p-2">
+                                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                      </svg>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                              
+                              <div className="p-3">
+                                <div className="flex justify-between items-start mb-2">
+                                  <h4 className="font-semibold text-sm">{activity.name}</h4>
+                                  <span className="text-purple-600 font-bold text-sm">
+                                    {getCurrencySymbol(currency)}{formatAmount(activity.price)}
+                                  </span>
+                                </div>
+                                <p className="text-gray-600 text-xs mb-2 line-clamp-2">
+                                  {activity.description}
+                                </p>
+                                <div className="flex items-center justify-between text-xs text-gray-500">
+                                  <span>{activity.duration}</span>
+                                  <a
+                                    href={activity.bookingUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center gap-1 text-blue-600 hover:text-blue-700"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    View Details
+                                    <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                </div>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+
+                      <div className="text-center">
+                        <Button
+                          onClick={loadMoreActivities}
+                          variant="outline"
+                          disabled={activitiesLoading}
+                          className="flex items-center gap-2"
+                        >
+                          {activitiesLoading ? 'Loading...' : 'Load More Activities'}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {selectedActivities.length > 0 && (
+                  <div className="mt-6 p-4 bg-purple-50 rounded-lg">
+                    <h4 className="font-medium text-purple-900 mb-2">Selected Activities Summary</h4>
+                    <div className="text-sm text-purple-800">
+                      {selectedActivities.length} activities selected • Total cost: {getCurrencySymbol(currency)}{formatAmount(selectedActivities.reduce((sum, a) => sum + a.price, 0))}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </motion.div>
+        )
+
+      case 5:
+        return (
+          <motion.div
+            key="step5"
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
@@ -848,7 +1164,6 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
                           </p>
                         )}
                         
-                        {/* Savings Breakdown */}
                         <div className="mt-3 grid grid-cols-3 gap-4 text-sm">
                           <div className="text-center p-2 bg-white rounded">
                             <div className="font-semibold">{getCurrencySymbol(currency)}{formatAmount(timeToTargetInfo.dailyAmount)}</div>
@@ -872,10 +1187,10 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
           </motion.div>
         )
 
-      case 5:
+      case 6:
         return (
           <motion.div
-            key="step5"
+            key="step6"
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
@@ -1022,7 +1337,7 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
           </button>
           <div className="flex items-center gap-4">
             <div className="hidden sm:flex items-center gap-2">
-              {[1, 2, 3, 4, 5].map((step) => (
+              {[1, 2, 3, 4, 5, 6].map((step) => (
                 <div
                   key={step}
                   className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
@@ -1038,7 +1353,7 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
               ))}
             </div>
             <div className="sm:hidden text-sm text-gray-600">
-              Step {currentStep} of 5
+              Step {currentStep} of 6
             </div>
           </div>
         </div>
@@ -1050,16 +1365,18 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
           <h1 className="text-2xl font-bold text-gray-900 mb-2">
             {currentStep === 1 && 'Trip Type & Style'}
             {currentStep === 2 && 'Trip Details & Information'}
-            {currentStep === 3 && 'AI Research & Activity Selection'}
-            {currentStep === 4 && 'Auto-save Settings'}
-            {currentStep === 5 && 'Review & Confirm'}
+            {currentStep === 3 && 'AI Research & Budget Planning'}
+            {currentStep === 4 && 'Activities & Itinerary (Optional)'}
+            {currentStep === 5 && 'Auto-save Settings'}
+            {currentStep === 6 && 'Review & Confirm'}
           </h1>
           <p className="text-gray-600">
             {currentStep === 1 && 'Choose your trip type and travel style'}
             {currentStep === 2 && 'Add trip details and travel information'}
-            {currentStep === 3 && 'AI-powered research and curated activity selection'}
-            {currentStep === 4 && 'Configure your automatic savings plan'}
-            {currentStep === 5 && 'Review your trip plan before creating'}
+            {currentStep === 3 && 'AI-powered research and budget planning with miscellaneous costs'}
+            {currentStep === 4 && 'Plan your daily activities and create your itinerary'}
+            {currentStep === 5 && 'Configure your automatic savings plan'}
+            {currentStep === 6 && 'Review your trip plan before creating'}
           </p>
         </div>
 
@@ -1081,7 +1398,7 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
             Back
           </Button>
 
-          {currentStep < 5 ? (
+          {currentStep < 6 ? (
             <Button
               onClick={handleNext}
               disabled={!isStepValid()}
