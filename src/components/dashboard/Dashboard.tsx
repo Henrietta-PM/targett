@@ -223,7 +223,7 @@ export const Dashboard: React.FC = () => {
             <div className="flex items-center gap-2 sm:gap-4">
               <Button
                 onClick={() => setCurrentPage('create-trip')}
-                className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white"
+                className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
                 size="sm"
               >
                 <Plus className="h-4 w-4" />

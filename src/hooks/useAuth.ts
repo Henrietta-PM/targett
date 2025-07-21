@@ -119,12 +119,17 @@ export const useAuth = () => {
     try {
       const { error } = await supabase.auth.signOut()
       if (error) throw error
+      
+      // Clear all local storage and force redirect
+      localStorage.removeItem('targett_session_expiry')
+      localStorage.removeItem('targett_session_data')
+      
+      // Force page reload to ensure clean state
+      window.location.reload()
     } catch (error) {
       console.error('Sign out error:', error)
       throw error
     }
-    localStorage.removeItem('targett_session_expiry')
-    localStorage.removeItem('targett_session_data')
   }
 
   return {

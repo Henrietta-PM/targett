@@ -61,14 +61,16 @@ function App() {
     <>
       <AuthForm />
       <Toaster 
-        position="top-right"
+        position="top-center"
         toastOptions={{
           duration: 4000,
           style: {
             background: '#fff',
             color: '#374151',
             boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
-            paddingRight: '40px'
+            paddingRight: '40px',
+            marginTop: '20px'
+            marginTop: '20px'
           },
           success: {
             iconTheme: {
@@ -77,21 +79,4 @@ function App() {
             },
           },
         }}
-      >
-        {(t) => (
-          <div className="relative bg-white rounded-lg shadow-lg border border-gray-200 p-4 max-w-md">
-            <div className="pr-8">{t.message}</div>
-            <button
-              onClick={() => toast.dismiss(t.id)}
-              className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 text-xl leading-none w-6 h-6 flex items-center justify-center"
-            >
-              ×
-            </button>
-          </div>
-        )}
-      </Toaster>
-    </>
-  )
-}
-
-export default App
+      />

@@ -121,10 +121,10 @@ export const AgencyDashboard: React.FC = () => {
             <div className="flex items-center gap-2 sm:gap-4">
               <Button
                onClick={() => setIsCreatingTour(true)}
-                className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white"
+                className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white"
               >
                <Plus className="h-4 w-4" />
-               <span className="hidden sm:inline">Create Tour</span>
+               <span className="hidden sm:inline">+ Create New Tour</span>
                <span className="sm:hidden">Create</span>
               </Button>
               <div className="relative">
@@ -239,9 +239,8 @@ export const AgencyDashboard: React.FC = () => {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Your Tour Packages</h2>
               <Button className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white">
-                onClick={() => setIsCreatingTour(true)}
                 <Plus className="h-4 w-4" />
-                Create New Tour
+                + Create New Tour
               </Button>
             </div>
             
