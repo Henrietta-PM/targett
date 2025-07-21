@@ -56,7 +56,7 @@ serve(async (req) => {
     // Get Resend API key from Supabase secrets
     const RESEND_KEY = Deno.env.get('RESEND_KEY')
     
-    if (!RESEND_API_KEY) {
+    if (!RESEND_KEY) {
       console.error('RESEND_KEY not found in Supabase secrets. Please set it using: supabase secrets set RESEND_KEY=your_key_here')
       return new Response(
         JSON.stringify({ 
@@ -77,7 +77,7 @@ serve(async (req) => {
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${RESEND_API_KEY}`,
+          'Authorization': `Bearer ${RESEND_KEY}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
