@@ -595,6 +595,73 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isOpen, onClose, cur
               </div>
             )}
 
+            {activeTab === 'accounts' && (
+              <div className="space-y-4 sm:space-y-6">
+                <div>
+                  <h3 className="text-base sm:text-lg font-semibold mb-4">Connected Bank Accounts</h3>
+                  <p className="text-gray-600 mb-4 text-sm sm:text-base">
+                    Manage your connected bank accounts for seamless savings transfers.
+                  </p>
+                  
+                  <div className="space-y-4">
+                    {/* Connected Accounts List */}
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-green-500 rounded-lg flex items-center justify-center">
+                            <span className="text-white font-bold text-sm">K</span>
+                          </div>
+                          <div>
+                            <h4 className="font-medium text-gray-900">Kuda Bank</h4>
+                            <p className="text-sm text-gray-600">••••••••••1234</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-green-600 bg-green-100 px-2 py-1 rounded-full">Connected</span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-red-600 border-red-300 hover:bg-red-50"
+                          >
+                            Disconnect
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="text-sm text-gray-600">
+                        <p>Last sync: 2 minutes ago</p>
+                        <p>Auto-save enabled: Yes</p>
+                      </div>
+                    </div>
+                    
+                    {/* Add New Account */}
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
+                      <CreditCard className="h-8 w-8 text-gray-400 mx-auto mb-3" />
+                      <h4 className="font-medium text-gray-900 mb-2">Connect Another Bank Account</h4>
+                      <p className="text-sm text-gray-600 mb-4">
+                        Add more bank accounts for flexible savings options
+                      </p>
+                      <Button className="bg-purple-600 hover:bg-purple-700">
+                        + Add Bank Account
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                  <h4 className="font-medium text-blue-900 mb-2 flex items-center gap-2">
+                    <Shield className="h-4 w-4" />
+                    Security & Privacy
+                  </h4>
+                  <ul className="text-sm text-blue-800 space-y-1">
+                    <li>• Bank-level encryption for all transactions</li>
+                    <li>• Read-only access to account balances</li>
+                    <li>• No storage of sensitive banking credentials</li>
+                    <li>• Disconnect accounts anytime</li>
+                  </ul>
+                </div>
+              </div>
+            )}
+
             {activeTab === 'notifications' && (
               <div className="space-y-4 sm:space-y-6">
                 <div>

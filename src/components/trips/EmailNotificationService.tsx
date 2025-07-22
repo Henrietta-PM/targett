@@ -733,16 +733,8 @@ export class EmailNotificationService {
   }
 
   private static getBaseUrl(): string {
-    // Check if we're in production
-    if (typeof window !== 'undefined') {
-      const hostname = window.location.hostname
-      if (hostname === 'targett.app' || hostname === 'www.targett.app') {
-        return 'https://www.targett.app'
-      }
-    }
-    
-    // For development or other environments
-    return typeof window !== 'undefined' ? window.location.origin : 'https://www.targett.app'
+    // Always use production URL for email links
+    return 'https://www.targett.app'
   }
 
   private static generateNextSteps(destination: string, travelDate: string | null) {

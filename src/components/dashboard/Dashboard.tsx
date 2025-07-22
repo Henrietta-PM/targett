@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader } from '../ui/Card'
 import { TripCard } from '../trips/TripCard'
 import { TripDetailModal } from '../trips/TripDetailModal'
 import { SettingsPage } from '../settings/SettingsPage'
+import { SettingsPageFull } from '../settings/SettingsPageFull'
+import { TripDetailPage } from '../trips/TripDetailPage'
 import { ExplorePage } from './ExplorePage'
 import { AgencyDashboard } from './AgencyDashboard'
 import { CreateTripPage } from '../trips/CreateTripPage'
@@ -635,21 +637,13 @@ export const Dashboard: React.FC = () => {
       </main>
 
       {selectedTrip && (
-        <TripDetailModal
+        <TripDetailPage
           trip={selectedTrip}
-          isOpen={!!selectedTrip}
-          onClose={() => setSelectedTrip(null)}
+          onBack={() => setSelectedTrip(null)}
           currency={currency}
-          openTab={currentModalTab}
         />
       )}
 
-      <SettingsPage
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        currency={currency}
-        onCurrencyChange={setCurrency}
-      />
     </div>
   )
 }

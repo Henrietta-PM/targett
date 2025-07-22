@@ -229,6 +229,14 @@ export const TripCard: React.FC<TripCardProps> = ({
               </div>
             )}
 
+            {/* Move duration to more visible location - right after target date */}
+            {duration && targetDate && (
+              <div className="flex items-center gap-1 text-sm font-medium text-purple-600 bg-purple-50 px-2 py-1 rounded-full">
+                <Clock className="w-4 h-4" />
+                <span>{duration} day{duration !== 1 ? 's' : ''}</span>
+              </div>
+            )}
+
             {goalType !== 'solo' && memberCount && (
               <div className="flex items-center gap-1 text-sm text-gray-600">
                 <Users className="w-4 h-4" />
@@ -239,7 +247,7 @@ export const TripCard: React.FC<TripCardProps> = ({
             {duration && (
               <div className="flex items-center gap-1 text-sm text-gray-600">
                 <Clock className="w-4 h-4" />
-                <span>{duration} day{duration !== 1 ? 's' : ''}</span>
+                <span>{duration} day{duration !== 1 ? 's' : ''} trip</span>
               </div>
             )}
           </div>
