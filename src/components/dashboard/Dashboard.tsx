@@ -644,6 +644,13 @@ export const Dashboard: React.FC = () => {
         />
       )}
 
+      {isSettingsOpen && (
+        <SettingsPageFull
+          onBack={() => setIsSettingsOpen(false)}
+          currency={currency}
+          onCurrencyChange={setCurrency}
+        />
+      )}
     </div>
   )
 }

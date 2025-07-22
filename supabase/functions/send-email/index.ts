@@ -83,11 +83,26 @@ serve(async (req) => {
       
       // Add attachment if provided
       if (attachment) {
-        emailBody.attachments = [{
-          filename: attachment.filename,
-          content: attachment.content.split(',')[1], // Remove data:image/jpeg;base64, prefix
-          type: attachment.type
-        }]
+        try {
+          const base64Content = attachment.content.includes(',') 
+            ? attachment.content.split(',')[1] 
+            : attachment.content
+          
+          emailBody.attachments = [{
+            filename: attachment.filename,
+            content: base64Content,
+            type: attachment.type
+          }]
+          
+          console.log('Attachment added to email:', {
+            filename: attachment.filename,
+            type: attachment.type,
+            contentLength: base64Content.length
+          })
+        } catch (error) {
+          console.error('Error processing attachment:', error)
+          // Continue without attachment if there's an error
+        }
       }
       
       const response = await fetch('https://api.resend.com/emails', {

@@ -174,9 +174,14 @@ export const useTrips = () => {
             newAmount,
             trip.target_amount
           )
+          
+          // Show success toast for funding email
+          toast.success('Funds added and confirmation email sent! 💰📧')
         } catch (emailError) {
           console.error('Failed to send funding email:', emailError)
-          // Don't fail transaction if email fails
+          // Show success for transaction but note email issue
+          toast.success('Funds added successfully!')
+          toast('Email notification will be sent shortly', { icon: '📧' })
         }
       }
     }

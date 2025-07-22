@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { AuthForm } from './components/auth/AuthForm';
 import { useAuth } from './hooks/useAuth';
@@ -34,6 +34,11 @@ function App() {
     <Router>
       <div className="min-h-screen bg-gray-50">
         <Routes>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/settings" element={<Dashboard />} />
+          <Route path="/trip/:tripId" element={<Dashboard />} />
+          <Route path="/explore" element={<Dashboard />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/*" element={<Dashboard />} />
         </Routes>
       </div>
