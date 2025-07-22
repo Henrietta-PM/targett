@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Calendar, Users, DollarSign, Target, Crown, UserCheck } from 'lucide-react';
+import { MapPin, Calendar, Users, DollarSign, Target, Crown, UserCheck, Clock } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { ProgressRing } from '../ui/ProgressRing';
