@@ -229,6 +229,13 @@ export const TripCard: React.FC<TripCardProps> = ({
               </div>
             )}
 
+            {/* Move duration to more visible location - right after target date */}
+            {duration && targetDate && (
+              <div className="flex items-center gap-1 text-sm font-medium text-purple-600 bg-purple-50 px-2 py-1 rounded-full">
+                <Clock className="w-4 h-4" />
+                <span>{duration} day{duration !== 1 ? 's' : ''}</span>
+              </div>
+            )}
 
             {goalType !== 'solo' && memberCount && (
               <div className="flex items-center gap-1 text-sm text-gray-600">
@@ -241,23 +248,6 @@ export const TripCard: React.FC<TripCardProps> = ({
               <div className="flex items-center gap-1 text-sm text-gray-600">
                 <Clock className="w-4 h-4" />
                 <span>{duration} day{duration !== 1 ? 's' : ''} trip</span>
-              </div>
-            )}
-            
-            {/* Status Badge below progress circle */}
-            <div className="flex justify-center">
-              <div className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor()}`}>
-                {status}
-              </div>
-            </div>
-            
-            {/* Duration badge below status */}
-            {duration && (
-              <div className="flex justify-center">
-                <div className="flex items-center gap-1 text-sm font-medium text-purple-600 bg-purple-50 px-3 py-1 rounded-full">
-                  <Clock className="w-4 h-4" />
-                  <span>{duration} day{duration !== 1 ? 's' : ''}</span>
-                </div>
               </div>
             )}
           </div>

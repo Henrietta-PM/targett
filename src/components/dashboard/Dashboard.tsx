@@ -113,14 +113,17 @@ export const Dashboard: React.FC = () => {
 
   const handleViewDetails = (trip: Trip) => {
     setSelectedTrip(trip)
+    setCurrentModalTab('overview')
   }
 
   const handleAddFunds = (trip: Trip) => {
     setSelectedTrip(trip)
+    setCurrentModalTab('banking')
   }
   
   const handleCrossChecklist = (trip: Trip) => {
     setSelectedTrip(trip)
+    setCurrentModalTab('checklist')
   }
 
   const getDurationFromTrip = (trip: Trip): number | undefined => {
