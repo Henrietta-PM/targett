@@ -8,79 +8,28 @@ interface FlightSearchParams {
   adults?: number
   children?: number
   infants?: number
-  cabinClass?: 'economy' | 'premium_economy' | 'business' | 'first'
+  cabinClass?: 'ECONOMY' | 'PREMIUM_ECONOMY' | 'BUSINESS' | 'FIRST'
   currency?: string
 }
 
 interface FlightSearchResponse {
   success: boolean
-  data?: {
-    flights: FlightOffer[]
-    summary: {
-      cheapest: number
-      average: number
-      mostExpensive: number
-      totalResults: number
-    }
-    searchParams: FlightSearchParams
-    timestamp: string
-  }
+  data?: any
   error?: string
+  fallback?: any
 }
 
-interface FlightOffer {
-  id: string
-  price: {
-    total: number
-    currency: string
-    originalPrice: number
-    originalCurrency: string
-  }
-  outbound: {
-    departure: {
-      airport: string
-      time: string
-      name: string
-    }
-    arrival: {
-      airport: string
-      time: string
-      name: string
-    }
-    duration: number
-    stops: number
-    airline: string
-    segments: any[]
-  }
-  return?: {
-    departure: {
-      airport: string
-      time: string
-      name: string
-    }
-    arrival: {
-      airport: string
-      time: string
-      name: string
-    }
-    duration: number
-    stops: number
-    airline: string
-    segments: any[]
-  }
-}
-
-export class SkyscannerFlightSearch {
+export class GoogleFlightSearch {
   static async searchFlights(params: FlightSearchParams): Promise<FlightSearchResponse> {
     try {
-      console.log('Searching flights with Skyscanner:', params)
+      console.log('Searching flights with Google Flights:', params)
       
-      const { data, error } = await supabase.functions.invoke('skyscanner-flights', {
+      const { data, error } = await supabase.functions.invoke('google-flights', {
         body: params
       })
 
       if (error) {
-        console.error('Skyscanner API error:', error)
+        console.error('Google Flights API error:', error)
         return {
           success: false,
           error: error.message || 'Failed to search flights'
@@ -105,13 +54,13 @@ export class SkyscannerFlightSearch {
         destination,
         departureDate,
         returnDate,
-        cabinClass: 'economy',
+        cabinClass: 'ECONOMY',
         currency: 'NGN'
       })
 
-      if (!economyResult.success || !economyResult.data?.flights.length) {
+      if (!economyResult.success || !economyResult.data?.flights?.length) {
         return { 
-          economy: this.getFallbackPrice(origin, destination, 'economy'),
+          economy: this.getFallbackPrice(origin, destination, 'ECONOMY'),
           error: 'No flights found, using estimated pricing'
         }
       }
@@ -127,11 +76,11 @@ export class SkyscannerFlightSearch {
           destination,
           departureDate,
           returnDate,
-          cabinClass: 'business',
+          cabinClass: 'BUSINESS',
           currency: 'NGN'
         })
         
-        if (businessResult.success && businessResult.data?.flights.length) {
+        if (businessResult.success && businessResult.data?.flights?.length) {
           businessPrice = businessResult.data.summary.cheapest
         }
       } catch (error) {
@@ -146,11 +95,11 @@ export class SkyscannerFlightSearch {
           destination,
           departureDate,
           returnDate,
-          cabinClass: 'first',
+          cabinClass: 'FIRST',
           currency: 'NGN'
         })
         
-        if (firstResult.success && firstResult.data?.flights.length) {
+        if (firstResult.success && firstResult.data?.flights?.length) {
           firstClassPrice = firstResult.data.summary.cheapest
         }
       } catch (error) {
@@ -165,7 +114,7 @@ export class SkyscannerFlightSearch {
     } catch (error) {
       console.error('Flight price search error:', error)
       return { 
-        economy: this.getFallbackPrice(origin, destination, 'economy'),
+        economy: this.getFallbackPrice(origin, destination, 'ECONOMY'),
         error: 'Search failed, using estimated pricing'
       }
     }
@@ -202,8 +151,8 @@ export class SkyscannerFlightSearch {
 
     // Adjust for cabin class
     switch (cabinClass) {
-      case 'business': return basePrice * 2.5
-      case 'first': return basePrice * 4
+      case 'BUSINESS': return basePrice * 2.5
+      case 'FIRST': return basePrice * 4
       default: return basePrice
     }
   }

@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { GoogleFlightSearch } from './skyscannerFlightSearch'
 
 interface TravelSearchParams {
   destination: string
@@ -36,67 +37,100 @@ export class GeminiTravelSearch {
   }
 
   static async getFlightPrices(origin: string, destination: string, travelDate?: string) {
-    const result = await this.searchTravelData({
-      origin,
-      destination,
-      travelDate,
-      searchType: 'flights'
-    })
-
-    if (result.success && result.data) {
-      return result.data
-    }
-
-    // Fallback data
-    return {
-      economy: 500,
-      business: 1200,
-      firstClass: 2500,
-      currency: 'USD'
+    try {
+      // Use Google Flights API
+      const departureDate = travelDate || new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      const result = await GoogleFlightSearch.getFlightPrices(
+        GoogleFlightSearch.getAirportCode(origin),
+        GoogleFlightSearch.getAirportCode(destination),
+        departureDate
+      )
+      
+      return {
+        economy: result.economy,
+        business: result.business || result.economy * 2.5,
+        firstClass: result.firstClass || result.economy * 4,
+        currency: 'NGN'
+      }
+    } catch (error) {
+      console.error('Flight price search failed:', error)
+      // Fallback data
+      return {
+        economy: 500000,
+        business: 1200000,
+        firstClass: 2500000,
+        currency: 'NGN'
+      }
     }
   }
 
   static async getVisaInfo(origin: string, destination: string) {
-    const result = await this.searchTravelData({
-      origin,
-      destination,
-      searchType: 'visa'
-    })
+    try {
+      // Use Visa Requirements API
+      const { data, error } = await supabase.functions.invoke('visa-requirements', {
+        body: {
+          origin,
+          destination,
+          travelPurpose: 'tourism'
+        }
+      })
 
-    if (result.success && result.data) {
-      return result.data
-    }
-
-    // Fallback data
-    return {
-      required: true,
-      cost: 50,
-      currency: 'USD',
-      processingDays: 7,
-      requirements: ['Valid passport', 'Completed application form', 'Passport photos']
+      if (!error && data?.success && data?.data) {
+        return data.data
+      }
+      
+      throw new Error('Visa API failed')
+    } catch (error) {
+      console.error('Visa info search failed:', error)
+      // Fallback data
+      return {
+        required: true,
+        cost: 76000,
+        currency: 'NGN',
+        processingDays: 7,
+        requirements: ['Valid passport', 'Completed application form', 'Passport photos']
+      }
     }
   }
 
   static async getAccommodationPrices(destination: string, travelDate?: string, duration?: number) {
-    const result = await this.searchTravelData({
-      destination,
-      origin: '', // Not needed for accommodation
-      travelDate,
-      duration,
-      searchType: 'accommodation'
-    })
+    try {
+      // Use Hotel Search API
+      const checkIn = travelDate || new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      const checkOut = new Date(new Date(checkIn).getTime() + (duration || 7) * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      
+      const { data, error } = await supabase.functions.invoke('hotel-search', {
+        body: {
+          destination,
+          checkIn,
+          checkOut,
+          adults: 2,
+          currency: 'NGN'
+        }
+      })
 
-    if (result.success && result.data) {
-      return result.data
-    }
-
-    // Fallback data
-    return {
-      budget: 30,
-      midRange: 80,
-      luxury: 200,
-      currency: 'USD',
-      perNight: true
+      if (!error && data?.success && data?.data?.summary) {
+        const summary = data.data.summary
+        return {
+          budget: summary.cheapest,
+          midRange: summary.average,
+          luxury: summary.mostExpensive,
+          currency: 'NGN',
+          perNight: true
+        }
+      }
+      
+      throw new Error('Hotel API failed')
+    } catch (error) {
+      console.error('Hotel price search failed:', error)
+      // Fallback data
+      return {
+        budget: 30000,
+        midRange: 80000,
+        luxury: 200000,
+        currency: 'NGN',
+        perNight: true
+      }
     }
   }
 

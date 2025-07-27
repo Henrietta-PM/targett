@@ -130,21 +130,15 @@ export const TripChecklist: React.FC<TripChecklistProps> = ({ trip, onItemComple
 
   const estimateFlightCostWithGemini = async (destination: string, travelDate: string | null): Promise<number> => {
     try {
-      const { data, error } = await supabase.functions.invoke('travel-ai-search', {
-        body: {
-          destination,
-          origin: 'Nigeria', // Default origin
-          travelDate,
-          searchType: 'flights'
-        }
-      })
-
-      if (!error && data?.success && data?.data?.economy) {
-        // Convert USD to NGN (approximate rate)
-        return data.data.economy * 1520
+      // Use Google Flights API through GeminiTravelSearch
+      const result = await GeminiTravelSearch.getFlightPrices('Lagos', destination, travelDate)
+      if (result.economy) {
+        return result.economy
       }
+      
+      throw new Error('Flight search failed')
     } catch (error) {
-      console.error('Gemini flight search failed:', error)
+      console.error('Flight search failed:', error)
     }
     
     // Fallback to existing estimation
@@ -153,20 +147,15 @@ export const TripChecklist: React.FC<TripChecklistProps> = ({ trip, onItemComple
 
   const estimateVisaCostWithGemini = async (destination: string): Promise<number> => {
     try {
-      const { data, error } = await supabase.functions.invoke('travel-ai-search', {
-        body: {
-          destination,
-          origin: 'Nigeria',
-          searchType: 'visa'
-        }
-      })
-
-      if (!error && data?.success && data?.data?.cost) {
-        // Convert USD to NGN
-        return data.data.cost * 1520
+      // Use Visa Requirements API through GeminiTravelSearch
+      const result = await GeminiTravelSearch.getVisaInfo('Nigeria', destination)
+      if (result.cost) {
+        return result.cost
       }
+      
+      throw new Error('Visa search failed')
     } catch (error) {
-      console.error('Gemini visa search failed:', error)
+      console.error('Visa search failed:', error)
     }
     
     // Fallback to existing estimation
