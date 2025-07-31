@@ -5,10 +5,7 @@ import { Plus, Plane, MapPin, Calendar, DollarSign, Target, TrendingUp, User, Lo
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { TripCard } from '../trips/TripCard'
-import { TripDetailModal } from '../trips/TripDetailModal'
 import { SettingsPage } from '../settings/SettingsPage'
-import { SettingsPageFull } from '../settings/SettingsPageFull'
-import { TripDetailPage } from '../trips/TripDetailPage'
 import { ExplorePage } from './ExplorePage'
 import { AgencyDashboard } from './AgencyDashboard'
 import { CreateTripPage } from '../trips/CreateTripPage'
@@ -22,21 +19,16 @@ type Trip = Database['public']['Tables']['goals']['Row']
 export const Dashboard: React.FC = () => {
   const { user, signOut } = useAuth()
   const { trips, loading, deleteTrip } = useTrips()
-  const { tripId } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
   
-  const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [showProfileMenu, setShowProfileMenu] = useState(false)
   const [currency, setCurrency] = useState('NGN')
   const [deletingTripId, setDeletingTripId] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState<'dashboard' | 'explore' | 'create-trip'>('dashboard')
-  const [currentModalTab, setCurrentModalTab] = useState<'overview' | 'banking'>('overview')
   const [activeTripsTab, setActiveTripsTab] = useState<'active' | 'completed'>('active')
   const [tripFilter, setTripFilter] = useState<'all' | 'action-needed'>('all')
   const [isMobile, setIsMobile] = useState(false)
-  const [selectedTripId, setSelectedTripId] = useState<string | null>(null)
 
   useEffect(() => {
     // Check if mobile
@@ -52,24 +44,11 @@ export const Dashboard: React.FC = () => {
 
   // Handle URL-based navigation
   useEffect(() => {
-    if (tripId && trips.length > 0) {
-      const trip = trips.find(t => t.id === tripId)
-      if (trip) {
-        setSelectedTripId(tripId)
-      } else {
-        // Trip not found, redirect to dashboard
-        navigate('/dashboard', { replace: true })
-      }
-    } else if (location.pathname === '/settings') {
-      setIsSettingsOpen(true)
-    } else if (location.pathname === '/explore') {
+    if (location.pathname === '/explore') {
       setCurrentPage('explore')
     } else {
       setCurrentPage('dashboard')
-      setSelectedTripId(null)
-      setIsSettingsOpen(false)
     }
-  }, [tripId, trips, location.pathname, navigate])
   // Show agency dashboard for agency users - after all hooks are called
   if (user?.user_metadata?.user_type === 'agency') {
     return <AgencyDashboard />
@@ -232,19 +211,6 @@ export const Dashboard: React.FC = () => {
     )
   }
 
-  // Show trip detail page if a trip is selected
-  if (selectedTripId) {
-    const selectedTrip = trips.find(t => t.id === selectedTripId)
-    if (selectedTrip) {
-      return (
-        <TripDetailPage
-          trip={selectedTrip}
-          onBack={() => navigate('/dashboard')}
-          currency={currency}
-        />
-      )
-    }
-  }
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
@@ -670,15 +636,6 @@ export const Dashboard: React.FC = () => {
           <ExplorePage currency={currency} />
         )}
       </main>
-
-
-      {isSettingsOpen && (
-        <SettingsPageFull
-          onBack={() => navigate('/dashboard')}
-          currency={currency}
-          onCurrencyChange={setCurrency}
-        />
-      )}
     </div>
   )
 }
