@@ -1073,6 +1073,51 @@ export const AuthForm: React.FC = () => {
           </div>
         </div>
       </footer>
+      
+      {/* Trip Planning Auth Modal */}
+      {showTripPlanningAuth && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="w-full max-w-md bg-white rounded-2xl shadow-2xl"
+          >
+            <div className="p-6 text-center">
+              <div className="w-16 h-16 bg-gradient-to-r from-purple-600 to-violet-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Plane className="h-8 w-8 text-white" />
+              </div>
+              <h3 className="text-2xl font-bold text-gray-900 mb-2">Great choice!</h3>
+              <p className="text-gray-600 mb-4">
+                I found some amazing options for "{tripInput}". To continue with your personalized trip plan and start saving, please create your free account.
+              </p>
+              <div className="bg-purple-50 p-4 rounded-lg mb-6">
+                <h4 className="font-semibold text-purple-900 mb-2">What's next:</h4>
+                <ul className="text-sm text-purple-800 space-y-1 text-left">
+                  <li>• Get AI-powered budget estimates</li>
+                  <li>• Set up smart savings goals</li>
+                  <li>• Access real-time flight & hotel prices</li>
+                  <li>• Create detailed itineraries</li>
+                </ul>
+              </div>
+              <div className="flex gap-3">
+                <Button
+                  onClick={() => setShowTripPlanningAuth(false)}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  Maybe Later
+                </Button>
+                <Button
+                  onClick={handleContinueWithAuth}
+                  className="flex-1 bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 text-white"
+                >
+                  Continue Planning
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   )
 }
