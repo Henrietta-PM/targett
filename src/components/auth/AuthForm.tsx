@@ -359,7 +359,7 @@ export const AuthForm: React.FC = () => {
                   </motion.span>
                 </AnimatePresence>
                 {' '}Trips Into{' '}
-                <span className="bg-gradient-to-r from-purple-600 to-violet-600 bg-clip-text text-transparent">
+                <span className="text-black">
                   Reality
                 </span>
               </h1>
@@ -367,30 +367,83 @@ export const AuthForm: React.FC = () => {
                 The smartest way to save for travel. AI-powered planning meets automated savings 
                 to turn your wanderlust into real adventures.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4 mb-8">
-                <Button
-                  onClick={() => {
-                    setIsSignUp(true)
-                    setShowAuthForm(true)
-                  }}
-                  size="lg"
-                  className="bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 text-white flex items-center gap-2 shadow-lg hover:shadow-xl transition-all duration-300"
-                >
-                  Start Planning Your Trip
-                  <ArrowRight className="h-5 w-5" />
-                </Button>
-                <Button
-                  onClick={() => {
-                    setIsSignUp(false)
-                    setShowAuthForm(true)
-                  }}
-                  variant="outline"
-                  size="lg"
-                  className="border-2 border-gray-300 text-gray-700 hover:border-purple-300 hover:text-purple-600 transition-all duration-300"
-                >
-                  Watch Demo
-                </Button>
+              
+              {/* Interactive Trip Planner */}
+              <div className="bg-white rounded-2xl shadow-xl p-6 mb-8 border border-gray-100">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 bg-gradient-to-r from-purple-600 to-violet-600 rounded-full flex items-center justify-center">
+                    <Bot className="h-5 w-5 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-900">AI Trip Planner</h3>
+                    <p className="text-sm text-gray-600">Let's plan your next adventure</p>
+                  </div>
+                </div>
+                
+                <div className="mb-4">
+                  <AnimatePresence mode="wait">
+                    <motion.p
+                      key={currentQuestion}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.3 }}
+                      className="text-lg font-medium text-gray-900 mb-3"
+                    >
+                      {questions[currentQuestion]}
+                    </motion.p>
+                  </AnimatePresence>
+                  
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={tripInput}
+                      onChange={(e) => setTripInput(e.target.value)}
+                      onKeyPress={(e) => {
+                        if (e.key === 'Enter' && tripInput.trim()) {
+                          handleTripPlanningStart()
+                        }
+                      }}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 transition-colors text-base"
+                      placeholder="Give us brief details about your trip..."
+                    />
+                    <Button
+                      onClick={handleTripPlanningStart}
+                      disabled={!tripInput.trim()}
+                      className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2"
+                      size="sm"
+                    >
+                      {isTyping ? (
+                        <div className="flex items-center gap-2">
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                          Planning...
+                        </div>
+                      ) : (
+                        <>
+                          Plan Trip
+                          <ArrowRight className="h-4 w-4 ml-1" />
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+                
+                <div className="flex items-center justify-center gap-4 text-sm text-gray-500">
+                  <div className="flex items-center gap-1">
+                    <Check className="h-4 w-4 text-green-500" />
+                    <span>AI-powered planning</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Check className="h-4 w-4 text-green-500" />
+                    <span>Real-time pricing</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Check className="h-4 w-4 text-green-500" />
+                    <span>Smart budgeting</span>
+                  </div>
+                </div>
               </div>
+              
               <div className="flex flex-wrap items-center gap-6 text-sm text-gray-600">
                 <div className="flex items-center gap-2">
                   <Check className="h-4 w-4 text-green-500" />
