@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plane, MapPin, Camera, ArrowRight, Check, Star, Users, DollarSign, Calendar, Shield, Zap, Globe, UserCheck, Crown, Bot, Smartphone, CreditCard, TrendingUp } from 'lucide-react'
+import { Plane, MapPin, Camera, ArrowRight, Check, Star, Users, DollarSign, Calendar, Shield, Zap, Globe, UserCheck, Crown, Bot, Smartphone, CreditCard, TrendingUp, Send, Menu, X } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { AnimatedCounter } from '../ui/AnimatedCounter'
@@ -19,9 +19,18 @@ export const AuthForm: React.FC = () => {
   const [loading, setLoading] = useState(false)
   const [showAuthForm, setShowAuthForm] = useState(false)
   const [currentWordIndex, setCurrentWordIndex] = useState(0)
+  const [showTripPlanner, setShowTripPlanner] = useState(false)
+  const [tripInput, setTripInput] = useState('')
+  const [currentQuestion, setCurrentQuestion] = useState(0)
+  const [showMobileMenu, setShowMobileMenu] = useState(false)
+  const [isTyping, setIsTyping] = useState(false)
   const { signIn, signUp } = useAuth()
 
   const animatedWords = ['Dream', 'Solo', 'Group']
+  const questions = [
+    "Where are you traveling to?",
+    "What's your dream destination vibe?"
+  ]
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -31,6 +40,13 @@ export const AuthForm: React.FC = () => {
     return () => clearInterval(interval)
   }, [])
 
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentQuestion((prev) => (prev + 1) % questions.length)
+    }, 4000)
+
+    return () => clearInterval(interval)
+  }, [])
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
