@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { Plus, Search, Filter, MapPin, Calendar, Users, Eye, Plane, ChevronDown, ChevronUp } from 'lucide-react'
+import { Plus, Search, Filter, MapPin, Calendar, Users, Eye, Plane, ChevronDown, ChevronUp, ArrowLeft } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { CreateTripModal } from '../trips/CreateTripModal'
@@ -17,10 +17,11 @@ type PublicTrip = Database['public']['Tables']['goals']['Row'] & {
 }
 
 interface ExplorePageProps {
+  onBack?: () => void
   currency?: string
 }
 
-export const ExplorePage: React.FC<ExplorePageProps> = ({ currency = 'NGN' }) => {
+export const ExplorePage: React.FC<ExplorePageProps> = ({ onBack, currency = 'NGN' }) => {
   const [publicTrips, setPublicTrips] = useState<PublicTrip[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -144,6 +145,19 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ currency = 'NGN' }) =>
 
   return (
     <div className="space-y-6">
+      {/* Back to Overview Button */}
+      {onBack && (
+        <div className="flex items-center mb-4">
+          <button
+            onClick={onBack}
+            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Overview
+          </button>
+        </div>
+      )}
+
       {/* Search and Filter Section */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between mb-6">

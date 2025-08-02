@@ -4,11 +4,9 @@ import { useAuth } from '../../hooks/useAuth';
 import { useTrips } from '../../hooks/useTrips';
 import { TripCard } from '../trips/TripCard';
 import { CreateTripModal } from '../trips/CreateTripModal';
-import { TripDetailPage } from '../trips/TripDetailPage';
-import { SettingsPageFull } from '../settings/SettingsPageFull';
 import { ExplorePage } from './ExplorePage';
 import { AgencyDashboard } from './AgencyDashboard';
-import { Plus, Settings, Compass, Building2, User, CreditCard, Target, TrendingUp } from 'lucide-react';
+import { Plus, Settings, Compass, Building2, User, CreditCard, Target, TrendingUp, ChevronDown, LogOut } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export const Dashboard: React.FC = () => {
@@ -19,37 +17,26 @@ export const Dashboard: React.FC = () => {
   
   const [activeTab, setActiveTab] = useState('overview');
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [currency, setCurrency] = useState('NGN');
 
   // Handle URL-based navigation
   useEffect(() => {
     const path = location.pathname;
-    if (path === '/dashboard' || path === '/') {
+    if (path === '/dashboard') {
       setActiveTab('overview');
-      setSelectedTripId(null);
     } else if (path === '/explore') {
       setActiveTab('explore');
-      setSelectedTripId(null);
-    } else if (path === '/settings') {
-      setActiveTab('settings');
-      setSelectedTripId(null);
-    } else if (path.startsWith('/trip/')) {
-      const tripId = path.split('/trip/')[1];
-      setSelectedTripId(tripId);
-      setActiveTab('trip-detail');
     }
   }, [location.pathname]);
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
-    setSelectedTripId(null);
     
     if (tab === 'overview') {
       navigate('/dashboard');
     } else if (tab === 'explore') {
       navigate('/explore');
-    } else if (tab === 'settings') {
-      navigate('/settings');
     }
   };
 
@@ -57,9 +44,6 @@ export const Dashboard: React.FC = () => {
     navigate(`/trip/${tripId}`);
   };
 
-  const handleBackToDashboard = () => {
-    navigate('/dashboard');
-  };
 
   const handleCreateTrip = async (tripData: any) => {
     try {
@@ -70,34 +54,29 @@ export const Dashboard: React.FC = () => {
     }
   };
 
-  // Show trip detail page
-  if (activeTab === 'trip-detail' && selectedTripId) {
-    const trip = trips.find(t => t.id === selectedTripId);
-    if (trip) {
-      return (
-        <TripDetailPage
-          trip={trip}
-          onBack={handleBackToDashboard}
-          onUpdate={updateTrip}
-        />
-      );
-    }
-  }
-
-  // Show settings page
-  if (activeTab === 'settings') {
-    return <SettingsPageFull onBack={handleBackToDashboard} />;
-  }
-
   // Show explore page
   if (activeTab === 'explore') {
-    return <ExplorePage onBack={handleBackToDashboard} />;
+    return <ExplorePage currency={currency} onBack={() => handleTabChange('overview')} />;
   }
 
   // Show agency dashboard for agency users
   if (user?.user_metadata?.account_type === 'agency') {
     return <AgencyDashboard />;
   }
+
+  const handleSignOut = async () => {
+    try {
+      setShowProfileMenu(false);
+      await signOut();
+    } catch (error) {
+      console.error('Sign out error:', error);
+    }
+  };
+
+  const truncateEmail = (email: string) => {
+    if (email.length <= 20) return email;
+    return email.substring(0, 17) + '...';
+  };
 
   const stats = [
     {
@@ -141,16 +120,46 @@ export const Dashboard: React.FC = () => {
                 <span>New Trip</span>
               </button>
               <div className="flex items-center space-x-2">
-                <User className="w-8 h-8 text-gray-400" />
-                <span className="text-sm text-gray-700">{user?.email}</span>
-              </div>
+            <div className="relative">
               <button
-                onClick={signOut}
-                className="text-gray-500 hover:text-gray-700 transition-colors"
+                onClick={() => setShowProfileMenu(!showProfileMenu)}
+                className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100 transition-colors"
               >
-                Sign Out
+                <User className="w-6 h-6 text-gray-400" />
+                <span className="text-sm text-gray-700 hidden sm:inline">
+                  {truncateEmail(user?.email || '')}
+                </span>
+                <ChevronDown className="w-4 h-4 text-gray-400" />
               </button>
-            </div>
+              
+              {showProfileMenu && (
+                <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
+                  <div className="px-4 py-2 border-b border-gray-100">
+                    <p className="text-sm font-medium text-gray-900">
+                      {user?.user_metadata?.full_name || 'User'}
+                    </p>
+                    <p className="text-xs text-gray-500">{user?.email}</p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      navigate('/settings');
+                      setShowProfileMenu(false);
+                    }}
+                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                  >
+                    <Settings className="w-4 h-4" />
+                    Settings
+                  </button>
+                  <button
+                    onClick={handleSignOut}
+                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Sign Out
+                  </button>
+                </div>
+              )}
+              <button
           </div>
         </div>
       </header>
@@ -161,8 +170,7 @@ export const Dashboard: React.FC = () => {
           <div className="flex space-x-8">
             {[
               { id: 'overview', label: 'Overview', icon: Target },
-              { id: 'explore', label: 'Explore', icon: Compass },
-              { id: 'settings', label: 'Settings', icon: Settings }
+              { id: 'explore', label: 'Explore', icon: Compass }
             ].map((tab) => {
               const Icon = tab.icon;
               return (
@@ -245,6 +253,8 @@ export const Dashboard: React.FC = () => {
                   >
                     <TripCard
                       trip={trip}
+                      currency={currency}
+                      onViewDetails={() => handleTripClick(trip.id)}
                       onClick={() => handleTripClick(trip.id)}
                     />
                   </motion.div>

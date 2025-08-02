@@ -23,6 +23,7 @@ export const AuthForm: React.FC = () => {
   const [tripInput, setTripInput] = useState('')
   const [currentQuestion, setCurrentQuestion] = useState(0)
   const [showMobileMenu, setShowMobileMenu] = useState(false)
+  const [showMobileMenu, setShowMobileMenu] = useState(false)
   const [isTyping, setIsTyping] = useState(false)
   const [showTripPlanningAuth, setShowTripPlanningAuth] = useState(false)
   const [tripPlanningData, setTripPlanningData] = useState<string>('')
@@ -52,6 +53,12 @@ export const AuthForm: React.FC = () => {
 
   const handleTripPlanningStart = () => {
     if (!tripInput.trim()) return
+    
+    // Save trip planning session
+    localStorage.setItem('tripPlanningSession', JSON.stringify({
+      input: tripInput,
+      timestamp: new Date().toISOString()
+    }))
     
     setIsTyping(true)
     setTripPlanningData(tripInput)
@@ -1121,7 +1128,9 @@ export const AuthForm: React.FC = () => {
                   <li>• Create detailed itineraries</li>
                 </ul>
               </div>
-              <div className="flex gap-3">
+              
+              {/* Desktop Navigation */}
+              <div className="hidden md:flex items-center gap-4">
                 <Button
                   onClick={() => setShowTripPlanningAuth(false)}
                   variant="outline"
@@ -1136,7 +1145,52 @@ export const AuthForm: React.FC = () => {
                   Continue Planning
                 </Button>
               </div>
+              
+              {/* Mobile Menu Button */}
+              <div className="md:hidden">
+                <button
+                  onClick={() => setShowMobileMenu(!showMobileMenu)}
+                  className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+                >
+                  <div className="w-5 h-5 flex flex-col justify-center space-y-1">
+                    <div className="w-full h-0.5 bg-gray-600"></div>
+                    <div className="w-full h-0.5 bg-gray-600"></div>
+                    <div className="w-full h-0.5 bg-gray-600"></div>
+                  </div>
+                </button>
+              </div>
             </div>
+            
+            {/* Mobile Menu */}
+            {showMobileMenu && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="md:hidden border-t border-gray-200 py-4"
+              >
+                <div className="flex flex-col space-y-2">
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setIsSignUp(false)
+                      setShowMobileMenu(false)
+                    }}
+                    className="justify-start text-gray-600 hover:text-gray-900"
+                  >
+                    Sign In
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      setIsSignUp(true)
+                      setShowMobileMenu(false)
+                    }}
+                    className="justify-start bg-purple-600 hover:bg-purple-700 text-white"
+                  >
+                    Sign Up
+                  </Button>
+                </div>
+              </motion.div>
+            )}
           </motion.div>
         </div>
       )}
