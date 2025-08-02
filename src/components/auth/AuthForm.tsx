@@ -24,6 +24,8 @@ export const AuthForm: React.FC = () => {
   const [currentQuestion, setCurrentQuestion] = useState(0)
   const [showMobileMenu, setShowMobileMenu] = useState(false)
   const [isTyping, setIsTyping] = useState(false)
+  const [showTripPlanningAuth, setShowTripPlanningAuth] = useState(false)
+  const [tripPlanningData, setTripPlanningData] = useState<string>('')
   const { signIn, signUp } = useAuth()
 
   const animatedWords = ['Dream', 'Solo', 'Group']
@@ -47,6 +49,26 @@ export const AuthForm: React.FC = () => {
 
     return () => clearInterval(interval)
   }, [])
+
+  const handleTripPlanningStart = () => {
+    if (!tripInput.trim()) return
+    
+    setIsTyping(true)
+    setTripPlanningData(tripInput)
+    
+    // Simulate AI processing
+    setTimeout(() => {
+      setIsTyping(false)
+      setShowTripPlanningAuth(true)
+    }, 2000)
+  }
+
+  const handleContinueWithAuth = () => {
+    setShowTripPlanningAuth(false)
+    setIsSignUp(true)
+    setShowAuthForm(true)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
