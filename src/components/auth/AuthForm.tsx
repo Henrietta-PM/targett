@@ -1364,4 +1364,8 @@ const TripQuestionInput: React.FC<TripQuestionInputProps> = ({ question, onAnswe
       </Button>
     </form>
   )
-}</CardContent>
+    }
+  </CardContent>
+</Card>
+</div>
+)
