@@ -19,8 +19,7 @@ import {
   Upload,
   X,
   Send,
-  Check,
-  AlertCircle
+  Check
 } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
