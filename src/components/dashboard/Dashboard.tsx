@@ -11,14 +11,17 @@ import { AgencyDashboard } from './AgencyDashboard';
 import { Plus, Settings, Compass, Building2, User, CreditCard, Target, TrendingUp } from 'lucide-react';
 import { motion } from 'framer-motion';
 
-export const Dashboard: React.FC = () => {
+interface DashboardProps {
+  onOpenCreateTripModal: () => void;
+}
+
+export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) => {
   const { user, signOut } = useAuth();
   const { trips, loading, createTrip, updateTrip } = useTrips();
   const navigate = useNavigate();
   const location = useLocation();
   
   const [activeTab, setActiveTab] = useState('overview');
-  const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
 
   // Handle URL-based navigation
@@ -59,15 +62,6 @@ export const Dashboard: React.FC = () => {
 
   const handleBackToDashboard = () => {
     navigate('/dashboard');
-  };
-
-  const handleCreateTrip = async (tripData: any) => {
-    try {
-      await createTrip(tripData);
-      setShowCreateModal(false);
-    } catch (error) {
-      console.error('Error creating trip:', error);
-    }
   };
 
   // Show trip detail page
@@ -134,7 +128,7 @@ export const Dashboard: React.FC = () => {
             </div>
             <div className="flex items-center space-x-4">
               <button
-                onClick={() => setShowCreateModal(true)}
+                onClick={onOpenCreateTripModal}
                 className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center space-x-2"
               >
                 <Plus className="w-4 h-4" />
@@ -228,7 +222,7 @@ export const Dashboard: React.FC = () => {
                 <h3 className="text-lg font-medium text-gray-900 mb-2">No trips yet</h3>
                 <p className="text-gray-500 mb-4">Start planning your first trip to begin saving!</p>
                 <button
-                  onClick={() => setShowCreateModal(true)}
+                  onClick={onOpenCreateTripModal}
                   className="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors"
                 >
                   Create Your First Trip
@@ -254,14 +248,6 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
       </main>
-
-      {/* Create Trip Modal */}
-      {showCreateModal && (
-        <CreateTripModal
-          onClose={() => setShowCreateModal(false)}
-          onSubmit={handleCreateTrip}
-        />
-      )}
     </div>
   );
 };
