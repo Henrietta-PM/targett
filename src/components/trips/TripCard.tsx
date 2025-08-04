@@ -35,7 +35,7 @@ interface TripCardProps {
   memberCount?: number;
   onViewDetails?: (trip: Database['public']['Tables']['goals']['Row']) => void;
   onAddFunds?: (trip: Database['public']['Tables']['goals']['Row']) => void;
-  onViewDetails?: (trip: Database['public']['Tables']['goals']['Row']) => void;
+  onClick?: (trip: Database['public']['Tables']['goals']['Row']) => void;
   isFullyFunded?: boolean;
   isCompleted?: boolean;
   duration?: number;
@@ -47,6 +47,7 @@ export const TripCard: React.FC<TripCardProps> = ({
   memberCount,
   onViewDetails,
   onAddFunds,
+  onClick,
   isFullyFunded = false,
   isCompleted = false,
   duration,
@@ -264,7 +265,13 @@ export const TripCard: React.FC<TripCardProps> = ({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => onViewDetails?.(trip)}
+              onClick={() => {
+                if (onViewDetails) {
+                  onViewDetails(trip);
+                } else if (onClick) {
+                  onClick(trip);
+                }
+              }}
               className="flex-1 border-black text-black hover:bg-gray-50"
             >
               View Details
@@ -272,7 +279,13 @@ export const TripCard: React.FC<TripCardProps> = ({
             {status === 'active' && !isCompleted && (
               <Button
                 size="sm"
-                onClick={() => onAddFunds?.(trip)}
+                onClick={() => {
+                  if (onAddFunds) {
+                    onAddFunds(trip);
+                  } else if (onClick) {
+                    onClick(trip);
+                  }
+                }}
                 className="flex-1 bg-black hover:bg-gray-800 text-white"
               >
                 {isFullyFunded ? 'Cross Checklist' : 'Add Funds'}

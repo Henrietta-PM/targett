@@ -17,10 +17,9 @@ export const useTrips = () => {
       if (savedSession) {
         try {
           const session = JSON.parse(savedSession)
-          if (session.parsedData) {
-            console.log('Found saved trip planning session:', session.parsedData)
-            // Session will be used by CreateTripModal
-          }
+          console.log('Found saved trip planning session:', session)
+          // You can use this session data to pre-populate trip creation
+          localStorage.removeItem('tripPlanningSession') // Clean up after use
         } catch (error) {
           console.error('Error parsing saved session:', error)
         }

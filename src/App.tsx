@@ -1,16 +1,20 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams, useNavigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { AuthForm } from './components/auth/AuthForm';
+import { TripDetailPage } from './components/trips/TripDetailPage';
 import { SettingsPageFull } from './components/settings/SettingsPageFull';
 import { useAuth } from './hooks/useAuth';
 import { TripReminderService } from './components/trips/TripReminderService';
 import { WeeklyReportService } from './components/trips/WeeklyReportService';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useTrips } from './hooks/useTrips';
 
 function App() {
   const { user, loading } = useAuth();
+  const { trips } = useTrips();
+  const [currency, setCurrency] = useState('NGN');
 
   useEffect(() => {
     // Initialize notification services when user is authenticated
@@ -62,6 +66,25 @@ function App() {
         <Routes>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/explore" element={<Dashboard />} />
+          <Route 
+            path="/settings" 
+            element={
+              <SettingsPageFull 
+                onBack={() => window.history.back()} 
+                currency={currency}
+                onCurrencyChange={setCurrency}
+              />
+            } 
+          />
+          <Route 
+            path="/trip/:tripId" 
+            element={
+              <TripDetailPageWrapper 
+                trips={trips} 
+                currency={currency}
+              />
+            } 
+          />
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
@@ -70,5 +93,28 @@ function App() {
   );
 }
 
+// Wrapper component to handle trip detail page routing
+const TripDetailPageWrapper: React.FC<{ trips: any[], currency: string }> = ({ trips, currency }) => {
+  const { tripId } = useParams();
+  const navigate = useNavigate();
+  
+  const trip = trips.find(t => t.id === tripId);
+  
+  if (!trip) {
+    // Trip not found, redirect to dashboard
+    useEffect(() => {
+      navigate('/dashboard', { replace: true });
+    }, [navigate]);
+    return null;
+  }
+  
+  return (
+    <TripDetailPage
+      trip={trip}
+      onBack={() => navigate('/dashboard')}
+      currency={currency}
+    />
+  );
+};
 
 export default App;
