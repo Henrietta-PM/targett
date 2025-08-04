@@ -243,10 +243,10 @@ export const HelpCenterPage: React.FC<HelpCenterPageProps> = ({ onBack }) => {
                     <div>
                       <div className="font-medium text-gray-900">Email Support</div>
                       <a 
-                        href="mailto:hello@targett.app" 
+                        href="mailto:support@targett.app" 
                         className="text-purple-600 hover:text-purple-700"
                       >
-                        hello@targett.app
+                        support@targett.app
                       </a>
                     </div>
                   </div>
