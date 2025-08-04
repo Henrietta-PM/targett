@@ -33,9 +33,8 @@ interface TripCardProps {
   trip: Database['public']['Tables']['goals']['Row'];
   currency: string;
   memberCount?: number;
-  onViewDetails?: (trip: Database['public']['Tables']['goals']['Row']) => void;
-  onAddFunds?: (trip: Database['public']['Tables']['goals']['Row']) => void;
-  onClick?: (trip: Database['public']['Tables']['goals']['Row']) => void;
+  onViewDetails: (trip: Database['public']['Tables']['goals']['Row']) => void;
+  onAddFunds: (trip: Database['public']['Tables']['goals']['Row']) => void;
   isFullyFunded?: boolean;
   isCompleted?: boolean;
   duration?: number;
@@ -47,7 +46,6 @@ export const TripCard: React.FC<TripCardProps> = ({
   memberCount,
   onViewDetails,
   onAddFunds,
-  onClick,
   isFullyFunded = false,
   isCompleted = false,
   duration,
@@ -89,20 +87,6 @@ export const TripCard: React.FC<TripCardProps> = ({
   const safeTargetAmount = targetAmount || 0;
   const progress = safeTargetAmount > 0 ? (safeCurrentAmount / safeTargetAmount) * 100 : 0;
   const remainingAmount = Math.max(0, safeTargetAmount - safeCurrentAmount);
-  
-  // Extract duration from trip description or use provided duration
-  const getTripDuration = () => {
-    if (duration) return duration;
-    if (trip.description) {
-      const durationMatch = trip.description.match(/(\d+)\s*days?/i);
-      if (durationMatch) {
-        return parseInt(durationMatch[1]);
-      }
-    }
-    return null;
-  };
-  
-  const tripDuration = getTripDuration();
   
   // Calculate days until target date
   const getDaysUntilTarget = () => {
@@ -246,10 +230,10 @@ export const TripCard: React.FC<TripCardProps> = ({
             )}
 
             {/* Move duration to more visible location - right after target date */}
-            {tripDuration && (
+            {duration && targetDate && (
               <div className="flex items-center gap-1 text-sm font-medium text-purple-600 bg-purple-50 px-2 py-1 rounded-full">
                 <Clock className="w-4 h-4" />
-                <span>{tripDuration} day{tripDuration !== 1 ? 's' : ''}</span>
+                <span>{duration} day{duration !== 1 ? 's' : ''}</span>
               </div>
             )}
 
@@ -265,13 +249,7 @@ export const TripCard: React.FC<TripCardProps> = ({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => {
-                if (onViewDetails) {
-                  onViewDetails(trip);
-                } else if (onClick) {
-                  onClick(trip);
-                }
-              }}
+              onClick={() => onViewDetails(trip)}
               className="flex-1 border-black text-black hover:bg-gray-50"
             >
               View Details
@@ -279,13 +257,7 @@ export const TripCard: React.FC<TripCardProps> = ({
             {status === 'active' && !isCompleted && (
               <Button
                 size="sm"
-                onClick={() => {
-                  if (onAddFunds) {
-                    onAddFunds(trip);
-                  } else if (onClick) {
-                    onClick(trip);
-                  }
-                }}
+                onClick={() => onAddFunds(trip)}
                 className="flex-1 bg-black hover:bg-gray-800 text-white"
               >
                 {isFullyFunded ? 'Cross Checklist' : 'Add Funds'}

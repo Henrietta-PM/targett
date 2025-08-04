@@ -12,19 +12,6 @@ export const useTrips = () => {
 
   useEffect(() => {
     if (user) {
-      // Check for saved trip planning session
-      const savedSession = localStorage.getItem('tripPlanningSession')
-      if (savedSession) {
-        try {
-          const session = JSON.parse(savedSession)
-          console.log('Found saved trip planning session:', session)
-          // You can use this session data to pre-populate trip creation
-          localStorage.removeItem('tripPlanningSession') // Clean up after use
-        } catch (error) {
-          console.error('Error parsing saved session:', error)
-        }
-      }
-      
       fetchTrips()
       
       // Set up real-time subscription for trips

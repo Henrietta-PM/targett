@@ -1,272 +1,224 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Eye, EyeOff, Mail, Lock, User, Plane, MapPin, Calendar, DollarSign, ArrowRight, ArrowLeft, Check, X } from 'lucide-react'
+import { Plane, MapPin, Camera, ArrowRight, Check, Star, Users, DollarSign, Calendar, Shield, Zap, Globe, UserCheck, Crown, Bot, Smartphone, CreditCard, TrendingUp, Send, Menu, X } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
-import { LocationSearch } from '../ui/LocationSearch'
+import { AnimatedCounter } from '../ui/AnimatedCounter'
 import { useAuth } from '../../hooks/useAuth'
 import toast from 'react-hot-toast'
 
-interface TripPlanningData {
-  destination: string
-  origin: string
-  travelDate: string
-  duration: string
-  budget: string
-  tripType: string
-}
-
 export const AuthForm: React.FC = () => {
-  const [isLogin, setIsLogin] = useState(true)
-  const [showPassword, setShowPassword] = useState(false)
+  const [isSignUp, setIsSignUp] = useState(false)
+  const [userType, setUserType] = useState<'traveler' | 'agency'>('traveler')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [agencyName, setAgencyName] = useState('')
+  const [agencyLicense, setAgencyLicense] = useState('')
+  const [agencyDescription, setAgencyDescription] = useState('')
   const [loading, setLoading] = useState(false)
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-    fullName: '',
-    confirmPassword: ''
-  })
-  
-  // Trip planning states
-  const [showTripPlanning, setShowTripPlanning] = useState(false)
+  const [showAuthForm, setShowAuthForm] = useState(false)
+  const [currentWordIndex, setCurrentWordIndex] = useState(0)
+  const [showTripPlanner, setShowTripPlanner] = useState(false)
+  const [tripInput, setTripInput] = useState('')
   const [currentQuestion, setCurrentQuestion] = useState(0)
+  const [showMobileMenu, setShowMobileMenu] = useState(false)
   const [isTyping, setIsTyping] = useState(false)
-  const [showTripPlanningAuth, setShowTripPlanningAuth] = useState(false)
-  const [tripPlanningData, setTripPlanningData] = useState<string>('')
-  const [planningData, setPlanningData] = useState<Partial<TripPlanningData>>({})
-
   const { signIn, signUp } = useAuth()
 
-  const tripQuestions = [
-    {
-      id: 'destination',
-      question: "Where would you love to travel?",
-      placeholder: "e.g., Paris, Tokyo, New York...",
-      icon: MapPin,
-      type: 'location' as const
-    },
-    {
-      id: 'origin',
-      question: "Where will you be traveling from?",
-      placeholder: "e.g., Lagos, Abuja, London...",
-      icon: Plane,
-      type: 'location' as const
-    },
-    {
-      id: 'travelDate',
-      question: "When do you want to travel?",
-      placeholder: "Select your preferred travel date",
-      icon: Calendar,
-      type: 'date' as const
-    },
-    {
-      id: 'duration',
-      question: "How many days will your trip be?",
-      placeholder: "e.g., 7 days",
-      icon: Calendar,
-      type: 'number' as const
-    },
-    {
-      id: 'budget',
-      question: "What's your estimated budget?",
-      placeholder: "e.g., ₦500,000",
-      icon: DollarSign,
-      type: 'number' as const
-    },
-    {
-      id: 'tripType',
-      question: "What type of trip is this?",
-      placeholder: "Vacation, Business, Family Visit...",
-      icon: User,
-      type: 'text' as const
-    }
+  const animatedWords = ['Dream', 'Solo', 'Group']
+  const questions = [
+    "Where are you traveling to?",
+    "What's your dream destination vibe?"
   ]
 
   useEffect(() => {
-    // Check if there's saved trip planning data
-    const savedData = localStorage.getItem('tripPlanningSession')
-    if (savedData) {
-      try {
-        const parsed = JSON.parse(savedData)
-        setPlanningData(parsed)
-        setTripPlanningData(JSON.stringify(parsed))
-      } catch (error) {
-        console.error('Error parsing saved trip data:', error)
-      }
-    }
+    const interval = setInterval(() => {
+      setCurrentWordIndex((prev) => (prev + 1) % animatedWords.length)
+    }, 2000)
+
+    return () => clearInterval(interval)
   }, [])
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData(prev => ({
-      ...prev,
-      [e.target.name]: e.target.value
-    }))
-  }
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentQuestion((prev) => (prev + 1) % questions.length)
+    }, 4000)
 
+    return () => clearInterval(interval)
+  }, [])
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
-    if (!isLogin && formData.password !== formData.confirmPassword) {
-      toast.error('Passwords do not match')
-      return
-    }
-
     setLoading(true)
-    
+
     try {
-      if (isLogin) {
-        const { error } = await signIn(formData.email, formData.password)
+      if (isSignUp) {
+        const userData = userType === 'agency' ? {
+          full_name: fullName,
+          user_type: 'agency',
+          agency_name: agencyName,
+          agency_license: agencyLicense,
+          agency_description: agencyDescription,
+          verification_status: 'pending'
+        } : {
+          full_name: fullName,
+          user_type: 'traveler'
+        }
+        
+        const { error } = await signUp(email, password, userData)
+        if (error) throw error
+        
+        if (userType === 'agency') {
+          toast.success('Agency account created! Verification pending.')
+        } else {
+          toast.success('Account created successfully!')
+        }
+      } else {
+        const { error } = await signIn(email, password)
         if (error) throw error
         toast.success('Welcome back!')
-      } else {
-        const { error } = await signUp(formData.email, formData.password, {
-          full_name: formData.fullName,
-          trip_planning_data: tripPlanningData || null
-        })
-        if (error) throw error
-        toast.success('Account created successfully!')
       }
     } catch (error: any) {
-      toast.error(error.message || 'Authentication failed')
+      let errorMessage = error.message
+      
+      if (error.message === 'Invalid login credentials') {
+        errorMessage = 'Invalid email or password. Please check your credentials.'
+      } else if (error.message === 'User already registered') {
+        errorMessage = 'An account with this email already exists. Please sign in instead.'
+      } else if (error.message === 'Email not confirmed') {
+        errorMessage = 'Please check your email and confirm your account before signing in.'
+      } else if (error.message === 'Password should be at least 6 characters') {
+        errorMessage = 'Password must be at least 6 characters long.'
+      } else if (error.message === 'Unable to validate email address: invalid format') {
+        errorMessage = 'Please enter a valid email address.'
+      }
+      
+      toast.error(errorMessage)
     } finally {
       setLoading(false)
     }
   }
 
-  const handleTripPlanningAnswer = (value: string) => {
-    const currentQ = tripQuestions[currentQuestion]
-    const newData = { ...planningData, [currentQ.id]: value }
-    setPlanningData(newData)
-    
-    // Save to localStorage
-    localStorage.setItem('tripPlanningSession', JSON.stringify(newData))
-    setTripPlanningData(JSON.stringify(newData))
-    
-    if (currentQuestion < tripQuestions.length - 1) {
-      setCurrentQuestion(prev => prev + 1)
-    } else {
-      // Trip planning complete, show auth form
-      setShowTripPlanningAuth(true)
-      setShowTripPlanning(false)
-    }
-  }
-
-  const startTripPlanning = () => {
-    setShowTripPlanning(true)
-    setCurrentQuestion(0)
-    setPlanningData({})
-  }
-
-  const currentQ = tripQuestions[currentQuestion]
-
-  if (showTripPlanning) {
+  if (showAuthForm) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-violet-50 flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-2xl"
-        >
-          <Card className="shadow-2xl border-0">
-            <CardHeader className="text-center pb-4">
-              <div className="flex items-center justify-between mb-4">
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    if (currentQuestion > 0) {
-                      setCurrentQuestion(prev => prev - 1)
-                    } else {
-                      setShowTripPlanning(false)
-                    }
-                  }}
-                  className="flex items-center gap-2"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
-                </Button>
-                <div className="text-sm text-gray-500">
-                  {currentQuestion + 1} of {tripQuestions.length}
-                </div>
-              </div>
-              
-              <div className="w-full bg-gray-200 rounded-full h-2 mb-6">
-                <div
-                  className="bg-gradient-to-r from-purple-500 to-violet-600 h-2 rounded-full transition-all duration-300"
-                  style={{ width: `${((currentQuestion + 1) / tripQuestions.length) * 100}%` }}
-                />
-              </div>
-              
-              <motion.div
-                key={currentQuestion}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="flex items-center gap-3 justify-center mb-4"
-              >
-                <currentQ.icon className="h-6 w-6 text-purple-600" />
-                <h2 className="text-xl font-bold text-gray-900">{currentQ.question}</h2>
-              </motion.div>
-            </CardHeader>
-            
-            <CardContent className="px-6 pb-6">
-              <TripQuestionInput
-                question={currentQ}
-                onAnswer={handleTripPlanningAnswer}
-                value={planningData[currentQ.id as keyof TripPlanningData] || ''}
-              />
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
-    )
-  }
-
-  if (showTripPlanningAuth) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-violet-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center p-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           className="w-full max-w-md"
         >
           <Card className="shadow-2xl border-0">
-            <CardHeader className="text-center">
-              <div className="w-16 h-16 bg-gradient-to-r from-purple-500 to-violet-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Check className="h-8 w-8 text-white" />
+            <CardHeader className="text-center pb-2">
+              <div className="flex items-center justify-center gap-2 mb-4">
+                <div className="w-10 h-10 bg-black rounded-xl flex items-center justify-center">
+                  <Plane className="h-5 w-5 text-white" />
+                </div>
+                <span className="text-2xl font-bold text-black">Targett</span>
               </div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Trip Planned! 🎉</h2>
-              <p className="text-gray-600">
-                Create your account to save your trip plan and start your savings journey.
+              <h2 className="text-2xl font-bold text-gray-900">
+                {isSignUp ? 'Start Your Journey' : 'Welcome Back'}
+              </h2>
+              <p className="text-gray-600 mt-2">
+                {isSignUp ? 'Create your account to start saving for trips' : 'Continue planning your next adventure'}
               </p>
             </CardHeader>
-            
             <CardContent>
-              <div className="bg-purple-50 p-4 rounded-lg mb-6">
-                <h3 className="font-semibold text-purple-900 mb-2">Your Trip Summary:</h3>
-                <div className="space-y-1 text-sm text-purple-800">
-                  <div>📍 <strong>Destination:</strong> {planningData.destination}</div>
-                  <div>✈️ <strong>From:</strong> {planningData.origin}</div>
-                  <div>📅 <strong>Date:</strong> {planningData.travelDate}</div>
-                  <div>⏱️ <strong>Duration:</strong> {planningData.duration} days</div>
-                  <div>💰 <strong>Budget:</strong> ₦{planningData.budget}</div>
-                  <div>🎯 <strong>Type:</strong> {planningData.tripType}</div>
-                </div>
-              </div>
-              
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    name="fullName"
-                    value={formData.fullName}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                    placeholder="Enter your full name"
-                    required
-                  />
-                </div>
+                {isSignUp && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Account Type
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setUserType('traveler')}
+                        className={`p-3 rounded-lg border-2 transition-all text-left ${
+                          userType === 'traveler'
+                            ? 'border-black bg-gray-50'
+                            : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                      >
+                        <div className="font-medium text-gray-900">Traveler</div>
+                        <div className="text-xs text-gray-600">Plan and save for trips</div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setUserType('agency')}
+                        className={`p-3 rounded-lg border-2 transition-all text-left ${
+                          userType === 'agency'
+                            ? 'border-black bg-gray-50'
+                            : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                      >
+                        <div className="font-medium text-gray-900">Travel Agency</div>
+                        <div className="text-xs text-gray-600">Create guided tours (Verification required)</div>
+                      </button>
+                    </div>
+                  </div>
+                )}
+                
+                {isSignUp && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      {userType === 'agency' ? 'Contact Person Name' : 'Full Name'}
+                    </label>
+                    <input
+                      type="text"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                      placeholder={userType === 'agency' ? 'Enter contact person name' : 'Enter your full name'}
+                      required
+                    />
+                  </div>
+                )}
+                
+                {isSignUp && userType === 'agency' && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Agency Name
+                      </label>
+                      <input
+                        type="text"
+                        value={agencyName}
+                        onChange={(e) => setAgencyName(e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                        placeholder="Enter your agency name"
+                        required
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        License Number
+                      </label>
+                      <input
+                        type="text"
+                        value={agencyLicense}
+                        onChange={(e) => setAgencyLicense(e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                        placeholder="Enter your travel license number"
+                        required
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Agency Description
+                      </label>
+                      <textarea
+                        value={agencyDescription}
+                        onChange={(e) => setAgencyDescription(e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                        rows={3}
+                        placeholder="Describe your agency and services"
+                        required
+                      />
+                    </div>
+                  </>
+                )}
                 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -274,74 +226,67 @@ export const AuthForm: React.FC = () => {
                   </label>
                   <input
                     type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
                     placeholder="Enter your email"
                     required
                   />
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Password
                   </label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      name="password"
-                      value={formData.password}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                      placeholder="Create a password"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4 text-gray-400" /> : <Eye className="h-4 w-4 text-gray-400" />}
-                    </button>
-                  </div>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Confirm Password
-                  </label>
                   <input
                     type="password"
-                    name="confirmPassword"
-                    value={formData.confirmPassword}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                    placeholder="Confirm your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black"
+                    placeholder="Enter your password"
                     required
                   />
                 </div>
-                
+
                 <Button
                   type="submit"
+                  className="w-full bg-black hover:bg-gray-800 text-white"
+                  size="lg"
                   isLoading={loading}
-                  className="w-full bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700"
                 >
-                  Create Account & Save Trip Plan
+                  {isSignUp 
+                    ? (userType === 'agency' ? 'Create Agency Account' : 'Start Saving for Trips')
+                    : 'Continue My Journey'
+                  }
                 </Button>
               </form>
+
+              <div className="mt-6 text-center">
+                <button
+                  onClick={() => setIsSignUp(!isSignUp)}
+                  className="text-black hover:text-gray-700 font-medium"
+                >
+                  {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
+                </button>
+              </div>
               
               <div className="mt-4 text-center">
                 <button
-                  onClick={() => {
-                    setShowTripPlanningAuth(false)
-                    setShowTripPlanning(false)
-                  }}
-                  className="text-sm text-gray-600 hover:text-gray-800"
+                  onClick={() => setShowAuthForm(false)}
+                  className="text-gray-500 hover:text-gray-700 text-sm"
                 >
-                  Already have an account? Sign in instead
+                  ← Back to homepage
                 </button>
               </div>
+              
+              {isSignUp && userType === 'agency' && (
+                <div className="mt-4 p-3 bg-amber-50 rounded-lg border border-amber-200">
+                  <p className="text-xs text-amber-800">
+                    <strong>Agency Verification:</strong> Your account will be reviewed for verification. 
+                    You'll be able to create guided tours once approved.
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </motion.div>
@@ -350,260 +295,525 @@ export const AuthForm: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-violet-50">
+    <div className="min-h-screen bg-white">
+      {/* Navigation */}
+      <nav className="fixed top-0 w-full bg-white/95 backdrop-blur-md border-b border-gray-100 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+                <Plane className="h-4 w-4 text-white" />
+              </div>
+              <span className="text-xl font-bold text-black">Targett</span>
+            </div>
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => {
+                  setIsSignUp(false)
+                  setShowAuthForm(true)
+                }}
+                className="text-gray-600 hover:text-black font-medium"
+              >
+                Sign In
+              </button>
+              <Button
+                onClick={() => {
+                  setIsSignUp(true)
+                  setShowAuthForm(true)
+                }}
+                className="bg-black hover:bg-gray-800 text-white"
+              >
+                Get Started
+              </Button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
       {/* Hero Section */}
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-purple-600/10 to-violet-600/10" />
-        
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
+      <section className="pt-24 pb-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-gray-50 to-white">
+        <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
-            {/* Left Column - Hero Content */}
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
             >
-              <h1 className="text-4xl lg:text-6xl font-bold text-gray-900 mb-6">
-                Turn Your
-                <span className="bg-gradient-to-r from-purple-600 to-violet-600 bg-clip-text text-transparent"> Travel Dreams </span>
-                Into Reality
+              <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
+                Turn Your{' '}
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={currentWordIndex}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -20 }}
+                    transition={{ duration: 0.5 }}
+                    className="text-purple-600"
+                  >
+                    {animatedWords[currentWordIndex]}
+                  </motion.span>
+                </AnimatePresence>
+                {' '}Trips Into Reality
               </h1>
               <p className="text-xl text-gray-600 mb-8 leading-relaxed">
-                Smart savings plans, group adventures, and AI-powered trip planning. 
-                Start your journey with Targett today.
+                Smart savings plans powered by AI that make your travel dreams achievable. 
+                Set goals, get real-time pricing, and watch your adventures come to life.
               </p>
-              
               <div className="flex flex-col sm:flex-row gap-4 mb-8">
                 <Button
-                  onClick={startTripPlanning}
-                  className="bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700 text-lg px-8 py-3"
+                  onClick={() => {
+                    setIsSignUp(true)
+                    setShowAuthForm(true)
+                  }}
+                  size="lg"
+                  className="bg-black hover:bg-gray-800 text-white flex items-center gap-2"
                 >
-                  Plan Your First Trip
-                  <ArrowRight className="ml-2 h-5 w-5" />
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => setIsLogin(true)}
-                  className="text-lg px-8 py-3 border-2 border-gray-300 hover:border-purple-500"
-                >
-                  Sign In
+                  Start Planning Your Trip
+                  <ArrowRight className="h-5 w-5" />
                 </Button>
               </div>
-              
-              <div className="grid grid-cols-3 gap-6 text-center">
-                <div>
-                  <div className="text-2xl font-bold text-purple-600">10K+</div>
-                  <div className="text-sm text-gray-600">Happy Travelers</div>
+              <div className="flex items-center gap-6 text-sm text-gray-600">
+                <div className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-green-500" />
+                  <span>Free to start</span>
                 </div>
-                <div>
-                  <div className="text-2xl font-bold text-purple-600">150+</div>
-                  <div className="text-sm text-gray-600">Destinations</div>
+                <div className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-green-500" />
+                  <span>AI-powered planning</span>
                 </div>
-                <div>
-                  <div className="text-2xl font-bold text-purple-600">₦2B+</div>
-                  <div className="text-sm text-gray-600">Saved for Travel</div>
+                <div className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-green-500" />
+                  <span>Bank-level security</span>
                 </div>
               </div>
             </motion.div>
-
-            {/* Right Column - Auth Form */}
+            
             <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.6, delay: 0.2 }}
+              className="relative"
             >
-              <Card className="shadow-2xl border-0">
-                <CardHeader className="text-center">
-                  <h2 className="text-2xl font-bold text-gray-900">
-                    {isLogin ? 'Welcome Back' : 'Create Account'}
-                  </h2>
-                  <p className="text-gray-600">
-                    {isLogin ? 'Sign in to continue your journey' : 'Join thousands of smart travelers'}
-                  </p>
-                </CardHeader>
+              <div className="relative bg-gradient-to-br from-gray-900 to-black rounded-3xl p-8 shadow-2xl">
+                <div className="absolute top-4 left-4 flex gap-2">
+                  <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                  <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                </div>
                 
-                <CardContent>
-                  <form onSubmit={handleSubmit} className="space-y-4">
-                    {!isLogin && (
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          Full Name
-                        </label>
-                        <div className="relative">
-                          <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                          <input
-                            type="text"
-                            name="fullName"
-                            value={formData.fullName}
-                            onChange={handleInputChange}
-                            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                            placeholder="Enter your full name"
-                            required
-                          />
-                        </div>
+                <div className="mt-8 space-y-4">
+                  {/* Solo Trip */}
+                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border-l-4 border-purple-500">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <UserCheck className="h-4 w-4 text-purple-400" />
+                        <h3 className="text-white font-semibold">Tokyo Solo Adventure</h3>
                       </div>
-                    )}
-                    
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Email
-                      </label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                        <input
-                          type="email"
-                          name="email"
-                          value={formData.email}
-                          onChange={handleInputChange}
-                          className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                          placeholder="Enter your email"
-                          required
-                        />
-                      </div>
+                      <span className="text-purple-400 text-sm">85% funded</span>
                     </div>
-                    
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Password
-                      </label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                        <input
-                          type={showPassword ? 'text' : 'password'}
-                          name="password"
-                          value={formData.password}
-                          onChange={handleInputChange}
-                          className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                          placeholder={isLogin ? "Enter your password" : "Create a password"}
-                          required
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-1/2 transform -translate-y-1/2"
-                        >
-                          {showPassword ? <EyeOff className="h-4 w-4 text-gray-400" /> : <Eye className="h-4 w-4 text-gray-400" />}
-                        </button>
-                      </div>
+                    <div className="w-full bg-white/20 rounded-full h-2 mb-3">
+                      <div className="bg-gradient-to-r from-purple-400 to-purple-600 h-2 rounded-full" style={{ width: '85%' }}></div>
                     </div>
-                    
-                    {!isLogin && (
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          Confirm Password
-                        </label>
-                        <div className="relative">
-                          <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                          <input
-                            type="password"
-                            name="confirmPassword"
-                            value={formData.confirmPassword}
-                            onChange={handleInputChange}
-                            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                            placeholder="Confirm your password"
-                            required
-                          />
-                        </div>
-                      </div>
-                    )}
-                    
-                    <Button
-                      type="submit"
-                      isLoading={loading}
-                      className="w-full bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700"
-                    >
-                      {isLogin ? 'Sign In' : 'Create Account'}
-                    </Button>
-                  </form>
-                  
-                  <div className="mt-6 text-center">
-                    <button
-                      onClick={() => setIsLogin(!isLogin)}
-                      className="text-purple-600 hover:text-purple-700 font-medium"
-                    >
-                      {isLogin ? "Don't have an account? Sign up" : "Already have an account? Sign in"}
-                    </button>
+                    <div className="flex justify-between text-white/80 text-sm">
+                      <span>₦2,550,000 saved</span>
+                      <span>₦3,000,000 goal</span>
+                    </div>
                   </div>
                   
-                  {!isLogin && (
-                    <div className="mt-4 text-center">
-                      <p className="text-xs text-gray-500">
-                        By creating an account, you agree to our{' '}
-                        <a href="/terms-of-service.html" className="text-purple-600 hover:underline">
-                          Terms of Service
-                        </a>{' '}
-                        and{' '}
-                        <a href="/privacy-policy.html" className="text-purple-600 hover:underline">
-                          Privacy Policy
-                        </a>
-                      </p>
+                  {/* Group Trip */}
+                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border-l-4 border-blue-500">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <Users className="h-4 w-4 text-blue-400" />
+                        <h3 className="text-white font-semibold">Paris Group Trip</h3>
+                      </div>
+                      <span className="text-blue-400 text-sm">62% funded</span>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
+                    <div className="w-full bg-white/20 rounded-full h-2 mb-3">
+                      <div className="bg-gradient-to-r from-blue-400 to-blue-600 h-2 rounded-full" style={{ width: '62%' }}></div>
+                    </div>
+                    <div className="flex justify-between text-white/80 text-sm">
+                      <span>₦1,240,000 saved</span>
+                      <span>₦2,000,000 goal</span>
+                    </div>
+                  </div>
+                  
+                  {/* Guided Tour */}
+                  <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border-l-4 border-orange-500">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <Crown className="h-4 w-4 text-orange-400" />
+                        <h3 className="text-white font-semibold">Dubai Guided Tour</h3>
+                      </div>
+                      <span className="text-orange-400 text-sm">34% funded</span>
+                    </div>
+                    <div className="w-full bg-white/20 rounded-full h-2 mb-3">
+                      <div className="bg-gradient-to-r from-orange-400 to-orange-600 h-2 rounded-full" style={{ width: '34%' }}></div>
+                    </div>
+                    <div className="flex justify-between text-white/80 text-sm">
+                      <span>₦510,000 saved</span>
+                      <span>₦1,500,000 goal</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </motion.div>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* Travel Destinations Gallery */}
+      <section className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">
+              Popular Destinations
+            </h2>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+              Discover amazing places around the world and start saving for your next adventure
+            </p>
+          </div>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {[
+              {
+                name: 'Tokyo, Japan',
+                image: 'https://images.pexels.com/photos/2506923/pexels-photo-2506923.jpeg?auto=compress&cs=tinysrgb&w=600',
+                price: '₦2.5M - ₦4M',
+                description: 'Modern metropolis meets ancient traditions'
+              },
+              {
+                name: 'Paris, France',
+                image: 'https://images.pexels.com/photos/338515/pexels-photo-338515.jpeg?auto=compress&cs=tinysrgb&w=600',
+                price: '₦2M - ₦3.5M',
+                description: 'City of lights and romance'
+              },
+              {
+                name: 'Dubai, UAE',
+                image: 'https://images.pexels.com/photos/1470502/pexels-photo-1470502.jpeg?auto=compress&cs=tinysrgb&w=600',
+                price: '₦1.8M - ₦3M',
+                description: 'Luxury and innovation in the desert'
+              },
+              {
+                name: 'London, UK',
+                image: 'https://images.pexels.com/photos/460672/pexels-photo-460672.jpeg?auto=compress&cs=tinysrgb&w=600',
+                price: '₦2.2M - ₦4M',
+                description: 'Rich history and vibrant culture'
+              },
+              {
+                name: 'New York, USA',
+                image: 'https://images.pexels.com/photos/466685/pexels-photo-466685.jpeg?auto=compress&cs=tinysrgb&w=600',
+                price: '₦3M - ₦5M',
+                description: 'The city that never sleeps'
+              },
+              {
+                name: 'Bali, Indonesia',
+                image: 'https://images.pexels.com/photos/2166559/pexels-photo-2166559.jpeg?auto=compress&cs=tinysrgb&w=600',
+                price: '₦1.2M - ₦2.5M',
+                description: 'Tropical paradise and spiritual retreat'
+              }
+            ].map((destination, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+                viewport={{ once: true }}
+                className="group cursor-pointer"
+              >
+                <div className="relative overflow-hidden rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 group-hover:scale-105">
+                  <div
+                    className="h-64 bg-cover bg-center"
+                    style={{ backgroundImage: `url(${destination.image})` }}
+                  >
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                    <div className="absolute bottom-4 left-4 text-white">
+                      <h3 className="text-xl font-bold mb-1">{destination.name}</h3>
+                      <p className="text-sm opacity-90 mb-2">{destination.description}</p>
+                      <div className="text-lg font-semibold text-yellow-400">{destination.price}</div>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section className="py-20 bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">
+              Everything you need to plan and save for trips
+            </h2>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+              From AI-powered planning to secure savings, Targett provides all the tools you need for stress-free travel.
+            </p>
+          </div>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {[
+              {
+                icon: CreditCard,
+                title: 'Smart Savings Goals',
+                description: 'AI-powered budget calculations with automated savings plans tailored to your destination.',
+                color: 'text-green-600',
+                image: 'https://images.pexels.com/photos/259027/pexels-photo-259027.jpeg?auto=compress&cs=tinysrgb&w=400'
+              },
+              {
+                icon: Bot,
+                title: 'AI Trip Planning',
+                description: 'Get real-time flight prices, visa requirements, and activity recommendations powered by AI.',
+                color: 'text-blue-600',
+                image: 'https://images.pexels.com/photos/8386440/pexels-photo-8386440.jpeg?auto=compress&cs=tinysrgb&w=400'
+              },
+              {
+                icon: Users,
+                title: 'Group Travel',
+                description: 'Plan and save together with friends. Split costs, track contributions, and coordinate trips.',
+                color: 'text-purple-600',
+                image: 'https://images.pexels.com/photos/1157557/pexels-photo-1157557.jpeg?auto=compress&cs=tinysrgb&w=400'
+              },
+              {
+                icon: Shield,
+                title: 'Secure Banking',
+                description: 'Bank-level security with encrypted transactions and secure fund management.',
+                color: 'text-red-600',
+                image: 'https://images.pexels.com/photos/6801648/pexels-photo-6801648.jpeg?auto=compress&cs=tinysrgb&w=400'
+              },
+              {
+                icon: Smartphone,
+                title: 'Auto-Save Features',
+                description: 'Set up automatic savings transfers to reach your travel goals faster without thinking.',
+                color: 'text-yellow-600',
+                image: 'https://images.pexels.com/photos/4386431/pexels-photo-4386431.jpeg?auto=compress&cs=tinysrgb&w=400'
+              },
+              {
+                icon: Globe,
+                title: 'Global Destinations',
+                description: 'Real-time pricing for flights, hotels, and activities worldwide with currency conversion.',
+                color: 'text-indigo-600',
+                image: 'https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=400'
+              }
+            ].map((feature, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+                viewport={{ once: true }}
+                className="bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 group"
+              >
+                <div
+                  className="h-48 bg-cover bg-center"
+                  style={{ backgroundImage: `url(${feature.image})` }}
+                >
+                  <div className="h-full bg-black/40 flex items-center justify-center">
+                    <div className={`w-16 h-16 ${feature.color} bg-white/90 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                      <feature.icon className="h-8 w-8" />
+                    </div>
+                  </div>
+                </div>
+                <div className="p-6">
+                  <h3 className="text-xl font-semibold text-gray-900 mb-3">{feature.title}</h3>
+                  <p className="text-gray-600">{feature.description}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Social Proof */}
+      <section id="about" className="py-16 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+              Trusted by travelers worldwide
+            </h2>
+            <p className="text-gray-600">Join thousands who've turned their travel dreams into reality</p>
+          </div>
+          
+          <div className="grid md:grid-cols-3 gap-8 text-center">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              viewport={{ once: true }}
+            >
+              <AnimatedCounter end={10000} suffix="+" className="text-4xl font-bold mb-2" color="text-purple-600" />
+              <div className="text-gray-600">Active Travelers</div>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              viewport={{ once: true }}
+            >
+              <AnimatedCounter end={2.5} suffix="B+" prefix="$" className="text-4xl font-bold mb-2" color="text-green-600" />
+              <div className="text-gray-600">Saved for Trips</div>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.4 }}
+              viewport={{ once: true }}
+            >
+              <AnimatedCounter end={150} suffix="+" className="text-4xl font-bold mb-2" color="text-blue-600" />
+              <div className="text-gray-600">Destinations Covered</div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials */}
+      <section className="py-20 bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">
+              What our travelers say
+            </h2>
+          </div>
+          
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              {
+                name: 'Sarah Johnson',
+                role: 'Marketing Manager',
+                content: 'Targett helped me save ₦1.2M for my European trip in just 8 months. The AI planning made it so easy!',
+                rating: 5,
+                avatar: 'https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=100'
+              },
+              {
+                name: 'Michael Chen',
+                role: 'Software Developer',
+                content: 'The group planning feature is amazing. We coordinated our Tokyo trip with 6 friends seamlessly.',
+                rating: 5,
+                avatar: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=100'
+              },
+              {
+                name: 'Aisha Okafor',
+                role: 'Entrepreneur',
+                content: 'Finally visited Dubai thanks to Targett\'s smart savings plan. The AI recommendations were spot-on.',
+                rating: 5,
+                avatar: 'https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=100'
+              }
+            ].map((testimonial, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+                viewport={{ once: true }}
+                className="bg-white rounded-2xl p-6 shadow-lg"
+              >
+                <div className="flex items-center gap-1 mb-4">
+                  {[...Array(testimonial.rating)].map((_, i) => (
+                    <Star key={i} className="h-5 w-5 text-yellow-400 fill-current" />
+                  ))}
+                </div>
+                <p className="text-gray-600 mb-4">"{testimonial.content}"</p>
+                <div className="flex items-center gap-3">
+                  <img
+                    src={testimonial.avatar}
+                    alt={testimonial.name}
+                    className="w-12 h-12 rounded-full object-cover"
+                  />
+                  <div>
+                    <div className="font-semibold text-gray-900">{testimonial.name}</div>
+                    <div className="text-sm text-gray-500">{testimonial.role}</div>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-20 bg-black text-white">
+        <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
+          <h2 className="text-4xl lg:text-5xl font-bold mb-6">
+            Ready to start your next adventure?
+          </h2>
+          <p className="text-xl text-gray-300 mb-8">
+            Join thousands of travelers who are already saving for their dream trips with AI-powered planning.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button
+              onClick={() => {
+                setIsSignUp(true)
+                setShowAuthForm(true)
+              }}
+              size="lg"
+              className="bg-white text-black hover:bg-gray-100"
+            >
+              Start Planning Your Trip
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-gray-900 text-white py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid md:grid-cols-4 gap-8">
+            <div>
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
+                  <Plane className="h-4 w-4 text-black" />
+                </div>
+                <span className="text-xl font-bold">Targett</span>
+              </div>
+              <p className="text-gray-400">
+                Making travel dreams achievable through smart savings and AI-powered planning.
+              </p>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-4">Product</h3>
+              <ul className="space-y-2 text-gray-400">
+                <li><a href="#features" className="hover:text-white">Features</a></li>
+                <li><a href="#about" className="hover:text-white">About</a></li>
+                <li><a href="#" className="hover:text-white">How it Works</a></li>
+                <li><a href="#" className="hover:text-white">Pricing</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-4">Company</h3>
+              <ul className="space-y-2 text-gray-400">
+                <li><a href="mailto:hello@targett.app" className="hover:text-white">Contact Us</a></li>
+                <li><a href="#" className="hover:text-white">Help Center</a></li>
+                <li><a href="#" className="hover:text-white">Pricing</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-4">Connect</h3>
+              <ul className="space-y-2 text-gray-400">
+                <li><a href="https://twitter.com/targettapp" target="_blank" rel="noopener noreferrer" className="hover:text-white">Twitter</a></li>
+                <li><a href="https://instagram.com/targettapp" target="_blank" rel="noopener noreferrer" className="hover:text-white">Instagram</a></li>
+                <li><a href="https://linkedin.com/company/targett" target="_blank" rel="noopener noreferrer" className="hover:text-white">LinkedIn</a></li>
+                <li><a href="mailto:hello@targett.app" className="hover:text-white">hello@targett.app</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-4">Legal</h3>
+              <ul className="space-y-2 text-gray-400">
+                <li><a href="/privacy-policy.html" target="_blank" className="hover:text-white">Privacy Policy</a></li>
+                <li><a href="/terms-of-service.html" target="_blank" className="hover:text-white">Terms of Service</a></li>
+              </ul>
+            </div>
+          </div>
+          
+          <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+            <p>&copy; 2025 Targett. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
     </div>
-  )
-}
-
-interface TripQuestionInputProps {
-  question: typeof tripQuestions[0]
-  onAnswer: (value: string) => void
-  value: string
-}
-
-const TripQuestionInput: React.FC<TripQuestionInputProps> = ({ question, onAnswer, value }) => {
-  const [inputValue, setInputValue] = useState(value)
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (inputValue.trim()) {
-      onAnswer(inputValue.trim())
-    }
-  }
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && inputValue.trim()) {
-      e.preventDefault()
-      onAnswer(inputValue.trim())
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div>
-        {question.type === 'location' ? (
-          <LocationSearch
-            value={inputValue}
-            onChange={setInputValue}
-            placeholder={question.placeholder}
-            className="text-lg py-3"
-          />
-        ) : (
-          <input
-            type={question.type === 'date' ? 'date' : question.type === 'number' ? 'number' : 'text'}
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onKeyPress={handleKeyPress}
-            className="w-full px-4 py-3 text-lg border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-            placeholder={question.placeholder}
-            min={question.type === 'date' ? new Date().toISOString().split('T')[0] : undefined}
-            required
-          />
-        )}
-      </div>
-      
-      <Button
-        type="submit"
-        disabled={!inputValue.trim()}
-        className="w-full bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700 text-lg py-3"
-      >
-        {question.id === 'tripType' ? 'Complete Planning' : 'Continue'}
-        <ArrowRight className="ml-2 h-5 w-5" />
-      </Button>
-    </form>
   )
 }
