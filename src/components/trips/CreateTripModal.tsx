@@ -9,6 +9,7 @@ interface CreateTripModalProps {
   isOpen: boolean
   onClose: () => void
   onSuccess: () => void
+  currency?: string
 }
 
 const tripTypes = [
@@ -27,7 +28,7 @@ const currencies = [
   { code: 'GBP', symbol: '£', name: 'British Pound' }
 ]
 
-export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalProps) {
+export function CreateTripModal({ isOpen, onClose, onSuccess, currency: defaultCurrency = 'NGN' }: CreateTripModalProps) {
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -40,7 +41,7 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
   const [targetAmount, setTargetAmount] = useState('')
   const [autoSaveAmount, setAutoSaveAmount] = useState('')
   const [autoSaveFrequency, setAutoSaveFrequency] = useState<'daily' | 'weekly' | 'monthly'>('monthly')
-  const [currency, setCurrency] = useState('NGN')
+  const [currency, setCurrency] = useState(defaultCurrency)
 
   const { createTrip } = useTrips()
 
@@ -152,6 +153,30 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
   useEffect(() => {
     if (!isOpen) {
       resetForm()
+    } else {
+      // Check for saved trip planning session
+      const savedSession = localStorage.getItem('tripPlanningSession')
+      if (savedSession) {
+        try {
+          const session = JSON.parse(savedSession)
+          if (session.parsedData) {
+            // Pre-fill form with AI-generated data
+            setTripType(session.parsedData.tripType || 'vacation')
+            setDestination(session.parsedData.destination || '')
+            setDuration(session.parsedData.duration?.toString() || '')
+            setTargetAmount(session.parsedData.budget?.toString() || '')
+            
+            // Skip to step 2 if we have basic info
+            if (session.parsedData.destination && session.parsedData.duration) {
+              setStep(2)
+            }
+          }
+          // Clear the session after using it
+          localStorage.removeItem('tripPlanningSession')
+        } catch (error) {
+          console.error('Error parsing saved session:', error)
+        }
+      }
     }
   }, [isOpen])
 

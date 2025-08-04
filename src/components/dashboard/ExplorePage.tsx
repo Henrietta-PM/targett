@@ -19,9 +19,10 @@ type PublicTrip = Database['public']['Tables']['goals']['Row'] & {
 interface ExplorePageProps {
   onBack?: () => void
   currency?: string
+  onTripSelect?: (trip: PublicTrip) => void
 }
 
-export const ExplorePage: React.FC<ExplorePageProps> = ({ onBack, currency = 'NGN' }) => {
+export const ExplorePage: React.FC<ExplorePageProps> = ({ onBack, currency = 'NGN', onTripSelect }) => {
   const [publicTrips, setPublicTrips] = useState<PublicTrip[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -233,8 +234,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onBack, currency = 'NG
               currency={currency}
               onJoin={() => handleJoinTrip(trip.id)}
               onViewDetails={() => {
-                // Handle view details - you can add modal or navigation here
-                console.log('View details for trip:', trip.id)
+                onTripSelect?.(trip)
               }}
               formatAmount={formatAmount}
             />

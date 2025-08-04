@@ -5,7 +5,7 @@ import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { TripCard } from '../trips/TripCard'
 import { CreateTripModal } from '../trips/CreateTripModal'
-import { TripDetailModal } from '../trips/TripDetailModal'
+import { TripDetailPage } from '../trips/TripDetailPage'
 import { SettingsPage } from '../settings/SettingsPage'
 import { PricingPage } from '../pages/PricingPage'
 import { HelpCenterPage } from '../pages/HelpCenterPage'
@@ -23,7 +23,7 @@ export const Dashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'explore'>('overview')
   const [showProfileMenu, setShowProfileMenu] = useState(false)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
+  const [selectedTripForPage, setSelectedTripForPage] = useState<Trip | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [showPricing, setShowPricing] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
@@ -37,6 +37,17 @@ export const Dashboard: React.FC = () => {
   // If agency, show agency dashboard
   if (isAgency) {
     return <AgencyDashboard />
+  }
+
+  // Show trip detail page
+  if (selectedTripForPage) {
+    return (
+      <TripDetailPage
+        trip={selectedTripForPage}
+        onBack={() => setSelectedTripForPage(null)}
+        currency={currency}
+      />
+    )
   }
 
   // Show pricing page
@@ -318,7 +329,7 @@ export const Dashboard: React.FC = () => {
                     <TripCard
                       trip={trip}
                       currency={currency}
-                      onClick={(trip) => setSelectedTrip(trip)}
+                      onClick={(trip) => setSelectedTripForPage(trip)}
                       isFullyFunded={trip.current_amount >= trip.target_amount}
                       isCompleted={trip.status === 'completed'}
                     />
@@ -342,14 +353,6 @@ export const Dashboard: React.FC = () => {
         }}
       />
 
-      {selectedTrip && (
-        <TripDetailModal
-          trip={selectedTrip}
-          isOpen={!!selectedTrip}
-          onClose={() => setSelectedTrip(null)}
-          currency={currency}
-        />
-      )}
 
       <SettingsPage
         isOpen={isSettingsOpen}
