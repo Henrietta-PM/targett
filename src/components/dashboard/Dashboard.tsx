@@ -70,6 +70,7 @@ export const Dashboard: React.FC = () => {
       setIsSettingsOpen(false)
     }
   }, [tripId, trips, location.pathname, navigate])
+
   // Show agency dashboard for agency users - after all hooks are called
   if (user?.user_metadata?.user_type === 'agency') {
     return <AgencyDashboard />
@@ -245,6 +246,7 @@ export const Dashboard: React.FC = () => {
       )
     }
   }
+
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
@@ -379,7 +381,7 @@ export const Dashboard: React.FC = () => {
               })}
             </div>
 
-            {/* Trip Plans Section - Removed fixed height */}
+            {/* Trip Plans Section */}
             <div>
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Your Trip Plans</h2>
@@ -570,11 +572,6 @@ export const Dashboard: React.FC = () => {
                               animate={{ opacity: 1, y: 0 }}
                               transition={{ duration: 0.5, delay: index * 0.1 }}
                             >
-                              {/* Journey Badge for Mobile */}
-                              <div className="absolute -top-3 -left-3 w-8 h-8 bg-gradient-to-r from-purple-500 to-violet-600 rounded-full flex items-center justify-center text-white font-bold text-sm z-20 shadow-lg">
-                                {index + 1}
-                              </div>
-                              
                               {/* Journey Badge */}
                               <div className="absolute -top-3 -left-3 w-8 h-8 bg-gradient-to-r from-purple-500 to-violet-600 rounded-full flex items-center justify-center text-white font-bold text-sm z-20 shadow-lg">
                                 {index + 1}
@@ -670,7 +667,6 @@ export const Dashboard: React.FC = () => {
           <ExplorePage currency={currency} />
         )}
       </main>
-
 
       {isSettingsOpen && (
         <SettingsPageFull
