@@ -3,12 +3,11 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useTrips } from '../../hooks/useTrips';
 import { TripCard } from '../trips/TripCard';
-import { CreateTripModal } from '../trips/CreateTripModal';
 import { TripDetailPage } from '../trips/TripDetailPage';
 import { SettingsPageFull } from '../settings/SettingsPageFull';
 import { ExplorePage } from './ExplorePage';
 import { AgencyDashboard } from './AgencyDashboard';
-import { Plus, Settings, Compass, Building2, User, CreditCard, Target, TrendingUp } from 'lucide-react';
+import { Plus, Settings, Compass, User, CreditCard, Target, TrendingUp } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 interface DashboardProps {
@@ -17,7 +16,7 @@ interface DashboardProps {
 
 export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) => {
   const { user, signOut } = useAuth();
-  const { trips, loading, createTrip, updateTrip } = useTrips();
+  const { trips, loading, updateTrip } = useTrips();
   const navigate = useNavigate();
   const location = useLocation();
   
@@ -41,13 +40,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
       setSelectedTripId(tripId);
       setActiveTab('trip-detail');
     }
-
-  }, [tripId, trips, location.pathname, navigate])
-
-  // Show agency dashboard for agency users - after all hooks are called
-  if (user?.user_metadata?.user_type === 'agency') {
-    return <AgencyDashboard />
-  }
+  }, [location.pathname]);
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
@@ -123,19 +116,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
     }
   ];
 
-  // Show trip detail page if a trip is selected
-  if (selectedTripId) {
-    const selectedTrip = trips.find(t => t.id === selectedTripId)
-    if (selectedTrip) {
-      return (
-        <TripDetailPage
-          trip={selectedTrip}
-          onBack={() => navigate('/dashboard')}
-          currency={currency}
-        />
-      )
-    }
-  }
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -225,14 +205,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
           })}
         </div>
 
-            {/* Trip Plans Section */}
-            <div>
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Your Trip Plans</h2>
-                <Button
-                  onClick={() => setCurrentPage('create-trip')}
-                  className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white"
-
+        {/* Trips Section */}
+        <div className="bg-white rounded-lg shadow">
+          <div className="px-6 py-4 border-b border-gray-200">
+            <h2 className="text-lg font-medium text-gray-900">Your Trips</h2>
+          </div>
+          <div className="p-6">
+            {loading ? (
+              <div className="flex justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+              </div>
+            ) : trips.length === 0 ? (
+              <div className="text-center py-8">
+                <Target className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No trips yet</h3>
+                <p className="text-gray-500 mb-4">Start planning your first trip to begin saving!</p>
+                <button
+                  onClick={onOpenCreateTripModal}
+                  className="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors"
                 >
                   Create Your First Trip
                 </button>
@@ -253,187 +243,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
                   </motion.div>
                 ))}
               </div>
-
-              {filteredTrips.length === 0 ? (
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5 }}
-                >
-                  <Card className="text-center py-16 border-0 shadow-lg bg-gradient-to-br from-white to-blue-50">
-                    <CardContent>
-                      <div className="w-20 h-20 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center mx-auto mb-6">
-                        <Plane className="h-10 w-10 text-white" />
-                      </div>
-                      <h3 className="text-2xl font-bold text-gray-900 mb-3">
-                        {activeTripsTab === 'active' ? 'Ready for Your Next Adventure?' : 'No Completed Trips Yet'}
-                      </h3>
-                      <p className="text-gray-600 mb-8 max-w-md mx-auto">
-                        {activeTripsTab === 'active' 
-                          ? 'Start planning your dream trip! Whether it\'s a weekend getaway, European adventure, or tropical paradise - we\'ll help you save for it systematically.'
-                          : 'Complete your active trips to see them here. Fully funded trips and checked-off checklists will appear in this section.'
-                        }
-                      </p>
-                      
-                      {activeTripsTab === 'active' && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8 max-w-2xl mx-auto">
-                        <div className="text-center">
-                          <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-violet-600 rounded-xl flex items-center justify-center mx-auto mb-3">
-                            <MapPin className="h-6 w-6 text-white" />
-                          </div>
-                          <h4 className="font-semibold text-gray-900">Choose Destination</h4>
-                          <p className="text-sm text-gray-600">Pick where you want to go</p>
-                        </div>
-                        <div className="text-center">
-                          <div className="w-12 h-12 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center mx-auto mb-3">
-                            <DollarSign className="h-6 w-6 text-white" />
-                          </div>
-                          <h4 className="font-semibold text-gray-900">Set Budget</h4>
-                          <p className="text-sm text-gray-600">Plan your trip costs</p>
-                        </div>
-                        <div className="text-center">
-                          <div className="w-12 h-12 bg-gradient-to-r from-orange-500 to-red-600 rounded-xl flex items-center justify-center mx-auto mb-3">
-                            <Calendar className="h-6 w-6 text-white" />
-                          </div>
-                          <h4 className="font-semibold text-gray-900">Save & Go</h4>
-                          <p className="text-sm text-gray-600">Reach your goal and travel</p>
-                        </div>
-                      </div>
-                      )}
-
-                      {activeTripsTab === 'active' && (
-                        <Button
-                        onClick={() => setCurrentPage('create-trip')}
-                        size="lg"
-                        className="bg-black hover:bg-gray-800 text-white"
-                      >
-                        <Plus className="h-5 w-5 mr-2" />
-                        Plan Your First Trip
-                      </Button>
-                      )}
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ) : (
-                <div className="w-full relative">
-                  {/* Desktop Snake Flow - 3 cards per row */}
-                  {!isMobile ? (
-                    <div className="relative">
-                      {/* Trip Cards in Snake Pattern */}
-                      <div className="grid grid-cols-3 gap-6 relative z-10">
-                        {filteredTrips.map((trip, index) => {
-                          const isFullyFunded = trip.current_amount >= trip.target_amount
-                          
-                          return (
-                            <motion.div
-                              key={trip.id}
-                              className="relative group col-span-1"
-                              initial={{ opacity: 0, y: 20 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ duration: 0.5, delay: index * 0.1 }}
-                            >
-                              {/* Journey Badge */}
-                              <div className="absolute -top-3 -left-3 w-8 h-8 bg-gradient-to-r from-purple-500 to-violet-600 rounded-full flex items-center justify-center text-white font-bold text-sm z-20 shadow-lg">
-                                {index + 1}
-                              </div>
-                              
-                              {isFullyFunded && activeTripsTab === 'active' && (
-                                <div className="absolute -top-2 -right-2 bg-orange-500 text-white text-xs px-2 py-1 rounded-full z-20 shadow-lg">
-                                  Action Needed
-                                </div>
-                              )}
-                              
-                              <TripCard
-                                trip={trip}
-                                onViewDetails={handleViewDetails}
-                                onAddFunds={isFullyFunded ? () => handleCrossChecklist(trip) : () => handleAddFunds(trip)}
-                                currency={currency}
-                                isFullyFunded={isFullyFunded}
-                                isCompleted={activeTripsTab === 'completed'}
-                                duration={getDurationFromTrip(trip)}
-                              />
-                              
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleDeleteTrip(trip.id)
-                                }}
-                                disabled={deletingTripId === trip.id}
-                                className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full shadow-lg"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </Button>
-                            </motion.div>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  ) : (
-                    /* Mobile/Tablet Vertical Flow */
-                    <div className="space-y-6">
-                      {filteredTrips.map((trip, index) => {
-                        const isFullyFunded = trip.current_amount >= trip.target_amount
-                        
-                        return (
-                          <motion.div
-                            key={trip.id}
-                            className="relative group"
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.5, delay: index * 0.1 }}
-                          >
-                            {isFullyFunded && activeTripsTab === 'active' && (
-                              <div className="absolute -top-2 -right-2 bg-orange-500 text-white text-xs px-2 py-1 rounded-full z-20 shadow-lg">
-                                Action Needed
-                              </div>
-                            )}
-                            
-                            <TripCard
-                              trip={trip}
-                              onViewDetails={handleViewDetails}
-                              onAddFunds={isFullyFunded ? () => handleCrossChecklist(trip) : () => handleAddFunds(trip)}
-                              currency={currency}
-                              isFullyFunded={isFullyFunded}
-                              isCompleted={activeTripsTab === 'completed'}
-                              duration={getDurationFromTrip(trip)}
-                            />
-                            
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                handleDeleteTrip(trip.id)
-                              }}
-                              disabled={deletingTripId === trip.id}
-                              className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full shadow-lg"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
-                          </motion.div>
-                        )
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </>
-        ) : (
-          <ExplorePage currency={currency} />
-        )}
+            )}
+          </div>
+        </div>
       </main>
-
-      {isSettingsOpen && (
-        <SettingsPageFull
-          onBack={() => navigate('/dashboard')}
-          currency={currency}
-          onCurrencyChange={setCurrency}
-        />
-      )}
-
     </div>
   );
 };
