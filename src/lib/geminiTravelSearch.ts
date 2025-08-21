@@ -38,20 +38,29 @@ export class GeminiTravelSearch {
 
   static async getFlightPrices(origin: string, destination: string, travelDate?: string) {
     try {
-      // Use Google Flights API
+      // Use Google Flights API through edge function
       const departureDate = travelDate || new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-      const result = await GoogleFlightSearch.getFlightPrices(
-        GoogleFlightSearch.getAirportCode(origin),
-        GoogleFlightSearch.getAirportCode(destination),
-        departureDate
-      )
       
-      return {
-        economy: result.economy,
-        business: result.business || result.economy * 2.5,
-        firstClass: result.firstClass || result.economy * 4,
-        currency: 'NGN'
+      const { data, error } = await supabase.functions.invoke('google-flights', {
+        body: {
+          origin: GoogleFlightSearch.getAirportCode(origin),
+          destination: GoogleFlightSearch.getAirportCode(destination),
+          departureDate,
+          currency: 'NGN'
+        }
+      })
+
+      if (!error && data?.success && data?.data?.summary) {
+        const summary = data.data.summary
+        return {
+          economy: summary.cheapest,
+          business: summary.average * 2.5,
+          firstClass: summary.mostExpensive,
+          currency: 'NGN'
+        }
       }
+      
+      throw new Error('Flight API failed')
     } catch (error) {
       console.error('Flight price search failed:', error)
       // Fallback data
@@ -66,7 +75,7 @@ export class GeminiTravelSearch {
 
   static async getVisaInfo(origin: string, destination: string) {
     try {
-      // Use Visa Requirements API
+      // Use Visa Requirements API through edge function
       const { data, error } = await supabase.functions.invoke('visa-requirements', {
         body: {
           origin,
@@ -95,7 +104,7 @@ export class GeminiTravelSearch {
 
   static async getAccommodationPrices(destination: string, travelDate?: string, duration?: number) {
     try {
-      // Use Hotel Search API
+      // Use Hotel Search API through edge function
       const checkIn = travelDate || new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
       const checkOut = new Date(new Date(checkIn).getTime() + (duration || 7) * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
       
@@ -105,6 +114,7 @@ export class GeminiTravelSearch {
           checkIn,
           checkOut,
           adults: 2,
+          rooms: 1,
           currency: 'NGN'
         }
       })
@@ -125,9 +135,9 @@ export class GeminiTravelSearch {
       console.error('Hotel price search failed:', error)
       // Fallback data
       return {
-        budget: 30000,
-        midRange: 80000,
-        luxury: 200000,
+        budget: 15000,
+        midRange: 45000,
+        luxury: 120000,
         currency: 'NGN',
         perNight: true
       }
@@ -165,15 +175,39 @@ export class GeminiTravelSearch {
   }
 
   static async getComprehensiveTravelData(origin: string, destination: string, travelDate?: string, duration?: number) {
-    // Use fallback data directly to avoid loading issues
-    console.log('Getting comprehensive travel data for:', { origin, destination, travelDate, duration })
-    return {
-      flights: { economy: 500, business: 1200, firstClass: 2500 },
-      visa: { required: true, cost: 50 },
-      accommodation: { budget: 30, midRange: 80, luxury: 200 },
-      dailyExpenses: { budget: 25, midRange: 60, luxury: 150 },
-      insurance: 25,
-      currency: 'USD'
+    try {
+      console.log('Getting comprehensive travel data for:', { origin, destination, travelDate, duration })
+      
+      // Get all data in parallel
+      const [flightData, visaData, hotelData] = await Promise.allSettled([
+        this.getFlightPrices(origin, destination, travelDate),
+        this.getVisaInfo(origin, destination),
+        this.getAccommodationPrices(destination, travelDate, duration)
+      ])
+      
+      const flights = flightData.status === 'fulfilled' ? flightData.value : { economy: 500000, business: 1200000, firstClass: 2500000 }
+      const visa = visaData.status === 'fulfilled' ? visaData.value : { required: true, cost: 76000 }
+      const accommodation = hotelData.status === 'fulfilled' ? hotelData.value : { budget: 15000, midRange: 45000, luxury: 120000 }
+      
+      return {
+        flights,
+        visa,
+        accommodation,
+        dailyExpenses: { budget: 8000, midRange: 20000, luxury: 50000 },
+        insurance: 25000,
+        currency: 'NGN'
+      }
+    } catch (error) {
+      console.error('Comprehensive travel data error:', error)
+      // Fallback data
+      return {
+        flights: { economy: 500000, business: 1200000, firstClass: 2500000 },
+        visa: { required: true, cost: 76000 },
+        accommodation: { budget: 15000, midRange: 45000, luxury: 120000 },
+        dailyExpenses: { budget: 8000, midRange: 20000, luxury: 50000 },
+        insurance: 25000,
+        currency: 'NGN'
+      }
     }
   }
 

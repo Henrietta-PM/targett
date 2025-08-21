@@ -1,271 +1,160 @@
 import React from 'react';
-import { MapPin, Calendar, Users, DollarSign, Target, Crown, UserCheck, Clock } from 'lucide-react';
+import { Calendar, MapPin, Users, DollarSign } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { ProgressRing } from '../ui/ProgressRing';
 
-type Database = {
-  public: {
-    Tables: {
-      goals: {
-        Row: {
-          id: string;
-          user_id: string;
-          title: string;
-          description?: string;
-          target_amount: number;
-          current_amount: number;
-          goal_type: 'solo' | 'group' | 'agency';
-          category: string;
-          target_date?: string;
-          status: 'active' | 'completed' | 'paused';
-          auto_save_amount?: number;
-          auto_save_frequency?: 'daily' | 'weekly' | 'monthly';
-          created_at?: string;
-          updated_at?: string;
-        };
-      };
-    };
-  };
-};
-
-interface TripCardProps {
-  trip: Database['public']['Tables']['goals']['Row'];
-  currency: string;
-  memberCount?: number;
-  onViewDetails: (trip: Database['public']['Tables']['goals']['Row']) => void;
-  onAddFunds: (trip: Database['public']['Tables']['goals']['Row']) => void;
-  isFullyFunded?: boolean;
-  isCompleted?: boolean;
-  duration?: number;
+interface Trip {
+  id: string;
+  title: string;
+  description?: string;
+  destination: string;
+  target_amount: number;
+  current_amount: number;
+  target_date?: string;
+  goal_type: 'solo' | 'group' | 'agency';
+  status: 'active' | 'completed' | 'paused';
+  category: string;
 }
 
-export const TripCard: React.FC<TripCardProps> = ({
-  trip,
-  currency,
-  memberCount,
-  onViewDetails,
-  onAddFunds,
+interface TripCardProps {
+  trip: Trip;
+  onViewDetails: (trip: Trip) => void;
+  onAddFunds: (trip: Trip) => void;
+  currency?: string;
+  isFullyFunded?: boolean;
+  isCompleted?: boolean;
+  duration?: string;
+}
+
+export function TripCard({ 
+  trip, 
+  onViewDetails, 
+  onAddFunds, 
+  currency = 'USD',
   isFullyFunded = false,
   isCompleted = false,
-  duration,
-}) => {
-  const {
-    id,
-    title,
-    description,
-    target_amount: targetAmount,
-    current_amount: currentAmount,
-    goal_type: goalType,
-    category,
-    target_date: targetDate,
-    status,
-  } = trip;
+  duration 
+}: TripCardProps) {
+  const progress = (trip.current_amount / trip.target_amount) * 100;
+  const remainingAmount = trip.target_amount - trip.current_amount;
 
-  const getCurrencySymbol = (currency: string): string => {
-    const symbols: { [key: string]: string } = {
-      USD: '$',
-      EUR: '€',
-      GBP: '£',
-      NGN: '₦',
-      JPY: '¥',
-      CAD: 'C$',
-      AUD: 'A$',
-    };
-    return symbols[currency] || currency;
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currency,
+    }).format(amount);
   };
 
-  const formatAmount = (amount: number | undefined | null): string => {
-    if (amount === undefined || amount === null) {
-      return '0';
-    }
-    const symbol = getCurrencySymbol(currency);
-    return `${symbol}${amount.toLocaleString()}`;
-  };
-
-  const safeCurrentAmount = currentAmount || 0;
-  const safeTargetAmount = targetAmount || 0;
-  const progress = safeTargetAmount > 0 ? (safeCurrentAmount / safeTargetAmount) * 100 : 0;
-  const remainingAmount = Math.max(0, safeTargetAmount - safeCurrentAmount);
-  
-  // Calculate days until target date
-  const getDaysUntilTarget = () => {
-    if (!targetDate) return null;
-    const today = new Date();
-    const target = new Date(targetDate);
-    const diffTime = target.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays > 0 ? diffDays : 0;
-  };
-  
-  const daysUntilTarget = getDaysUntilTarget();
-
-  const getDestinationImage = (category: string) => {
-    const images: { [key: string]: string } = {
-      'London': 'https://images.pexels.com/photos/460672/pexels-photo-460672.jpeg?auto=compress&cs=tinysrgb&w=400',
-      'Paris': 'https://images.pexels.com/photos/338515/pexels-photo-338515.jpeg?auto=compress&cs=tinysrgb&w=400',
-      'Dubai': 'https://images.pexels.com/photos/1470502/pexels-photo-1470502.jpeg?auto=compress&cs=tinysrgb&w=400',
-      'New York': 'https://images.pexels.com/photos/466685/pexels-photo-466685.jpeg?auto=compress&cs=tinysrgb&w=400',
-      'Tokyo': 'https://images.pexels.com/photos/2506923/pexels-photo-2506923.jpeg?auto=compress&cs=tinysrgb&w=400',
-      'Bangkok': 'https://images.pexels.com/photos/1007426/pexels-photo-1007426.jpeg?auto=compress&cs=tinysrgb&w=400',
-      'default': 'https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=400'
-    };
-    
-    const key = Object.keys(images).find(k => category.toLowerCase().includes(k.toLowerCase()));
-    return images[key || 'default'];
-  };
-
-  const getStatusColor = () => {
-    switch (status) {
-      case 'completed':
-        return 'text-green-600 bg-green-100';
-      case 'paused':
-        return 'text-yellow-600 bg-yellow-100';
-      default:
-        return 'text-blue-600 bg-blue-100';
-    }
-  };
-
-  const getGoalTypeIcon = () => {
-    switch (goalType) {
-      case 'group':
-        return <Users className="w-4 h-4 text-blue-600" />;
-      case 'agency':
-        return <Crown className="w-4 h-4 text-purple-600" />;
-      default:
-        return <UserCheck className="w-4 h-4 text-green-600" />;
-    }
-  };
-
-  const getGoalTypeLabel = () => {
-    switch (goalType) {
-      case 'group':
-        return 'Group Trip';
-      case 'agency':
-        return 'Guided Tour';
-      default:
-        return 'Solo Trip';
-    }
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return null;
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
   };
 
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-shadow duration-200">
-      {/* Card Header with Image */}
-      <div className="relative h-48">
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${getDestinationImage(category)})` }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+    <Card className="p-6 hover:shadow-lg transition-shadow duration-200">
+      <div className="flex items-start justify-between mb-4">
+        <div className="flex-1">
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">{trip.title}</h3>
+          <div className="flex items-center text-gray-600 mb-2">
+            <MapPin className="w-4 h-4 mr-2" />
+            <span className="text-sm">{trip.destination}</span>
+          </div>
+          {trip.description && (
+            <p className="text-gray-600 text-sm mb-3 line-clamp-2">{trip.description}</p>
+          )}
         </div>
-        
-        {/* Goal Type Badge */}
-        <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1 flex items-center gap-1">
-          {getGoalTypeIcon()}
-          <span className="text-xs font-medium">{getGoalTypeLabel()}</span>
-        </div>
-        
-        {/* Status Badge */}
-        <div className={`absolute top-3 right-3 px-2 py-1 rounded-full text-xs font-medium ${getStatusColor()}`}>
-          {status}
-        </div>
-        
-        {/* Location */}
-        <div className="absolute bottom-3 left-3 text-white">
-          <h3 className="font-bold text-lg mb-1">{category}</h3>
-          <p className="text-sm opacity-90">{title}</p>
-        </div>
-        
-        {/* Progress Ring */}
-        <div className="absolute bottom-3 right-3">
+        <div className="ml-4">
           <ProgressRing 
             progress={progress} 
-            size={50}
-            strokeWidth={3}
-            className="flex-shrink-0"
-          >
-            <div className="text-xs font-bold text-white">
-              {Math.round(progress)}%
-            </div>
-          </ProgressRing>
+            size={60}
+            strokeWidth={4}
+            className="text-blue-600"
+          />
         </div>
       </div>
 
-      {/* Card Content */}
-      <div className="p-6">
-        {description && (
-          <p className="text-sm text-gray-600 mb-4 line-clamp-2">
-            {description}
-          </p>
-        )}
-
-        <div className="space-y-3 min-h-[120px] flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1 text-sm text-gray-600">
-                <DollarSign className="w-4 h-4" />
-                <span>
-                  {formatAmount(safeCurrentAmount)} / {formatAmount(safeTargetAmount)}
-                </span>
-              </div>
-              {remainingAmount > 0 && (
-                <span className="text-sm text-gray-500">
-                  <span className="font-extrabold text-lg text-gray-900">{formatAmount(remainingAmount)}</span> to go
-                </span>
-              )}
-            </div>
-
-            {targetDate && (
-              <div className="flex items-center gap-1 text-sm text-gray-600">
-                <Calendar className="w-4 h-4" />
-                <span>
-                  Target: {new Date(targetDate).toLocaleDateString()}
-                  {daysUntilTarget !== null && (
-                    <span className="ml-2 font-bold text-red-600 bg-red-50 px-2 py-1 rounded-full text-xs">
-                      <strong>({daysUntilTarget} days to go)</strong>
-                    </span>
-                  )}
-                </span>
-              </div>
-            )}
-
-            {/* Move duration to more visible location - right after target date */}
-            {duration && targetDate && (
-              <div className="flex items-center gap-1 text-sm font-medium text-purple-600 bg-purple-50 px-2 py-1 rounded-full">
-                <Clock className="w-4 h-4" />
-                <span>{duration} day{duration !== 1 ? 's' : ''}</span>
-              </div>
-            )}
-
-            {goalType !== 'solo' && memberCount && (
-              <div className="flex items-center gap-1 text-sm text-gray-600">
-                <Users className="w-4 h-4" />
-                <span>{memberCount} member{memberCount !== 1 ? 's' : ''}</span>
-              </div>
-            )}
-          </div>
-          
-          <div className="flex items-center gap-2 pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onViewDetails(trip)}
-              className="flex-1 border-black text-black hover:bg-gray-50"
-            >
-              View Details
-            </Button>
-            {status === 'active' && !isCompleted && (
-              <Button
-                size="sm"
-                onClick={() => onAddFunds(trip)}
-                className="flex-1 bg-black hover:bg-gray-800 text-white"
-              >
-                {isFullyFunded ? 'Cross Checklist' : 'Add Funds'}
-              </Button>
-            )}
-          </div>
+      <div className="space-y-3 mb-4">
+        <div className="flex justify-between items-center">
+          <span className="text-sm text-gray-600">Progress</span>
+          <span className="text-sm font-medium">{Math.round(progress)}%</span>
         </div>
+        
+        <div className="flex justify-between items-center">
+          <span className="text-sm text-gray-600">Saved</span>
+          <span className="text-sm font-medium">{formatCurrency(trip.current_amount)}</span>
+        </div>
+        
+        <div className="flex justify-between items-center">
+          <span className="text-sm text-gray-600">Target</span>
+          <span className="text-sm font-medium">{formatCurrency(trip.target_amount)}</span>
+        </div>
+
+        {remainingAmount > 0 && (
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-gray-600">Remaining</span>
+            <span className="text-sm font-medium text-orange-600">
+              {formatCurrency(remainingAmount)}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center space-x-4 text-xs text-gray-500">
+          {trip.goal_type !== 'solo' && (
+            <div className="flex items-center">
+              <Users className="w-3 h-3 mr-1" />
+              <span className="capitalize">{trip.goal_type}</span>
+            </div>
+          )}
+          {trip.target_date && (
+            <div className="flex items-center">
+              <Calendar className="w-3 h-3 mr-1" />
+              <span>{formatDate(trip.target_date)}</span>
+            </div>
+          )}
+          {duration && (
+            <div className="flex items-center">
+              <span>{duration}</span>
+            </div>
+          )}
+        </div>
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+          trip.status === 'completed' 
+            ? 'bg-green-100 text-green-800'
+            : trip.status === 'paused'
+            ? 'bg-yellow-100 text-yellow-800'
+            : 'bg-blue-100 text-blue-800'
+        }`}>
+          {trip.status.charAt(0).toUpperCase() + trip.status.slice(1)}
+        </span>
+      </div>
+
+      <div className="flex space-x-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onViewDetails(trip)}
+          className="flex-1"
+        >
+          View Details
+        </Button>
+        {!isCompleted && !isFullyFunded && (
+          <Button
+            size="sm"
+            onClick={() => onAddFunds(trip)}
+            className="flex-1 bg-blue-600 hover:bg-blue-700"
+          >
+            <DollarSign className="w-4 h-4 mr-1" />
+            Add Funds
+          </Button>
+        )}
       </div>
     </Card>
   );
-};
+}

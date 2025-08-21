@@ -1,10 +1,8 @@
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
 
 interface FlightSearchRequest {
   origin: string
@@ -18,33 +16,52 @@ interface FlightSearchRequest {
   currency?: string
 }
 
-interface GoogleFlightOffer {
+interface FlightOffer {
   id: string
   price: {
-    total: string
+    total: number
     currency: string
+    originalPrice?: string
+    originalCurrency?: string
   }
-  itineraries: Array<{
-    duration: string
-    segments: Array<{
-      departure: {
-        iataCode: string
-        at: string
-      }
-      arrival: {
-        iataCode: string
-        at: string
-      }
-      carrierCode: string
-      number: string
-      duration: string
-    }>
-  }>
+  outbound: {
+    departure: {
+      airport: string
+      time: string
+      name: string
+    }
+    arrival: {
+      airport: string
+      time: string
+      name: string
+    }
+    duration: number
+    stops: number
+    airline: string
+  }
+  return?: {
+    departure: {
+      airport: string
+      time: string
+      name: string
+    }
+    arrival: {
+      airport: string
+      time: string
+      name: string
+    }
+    duration: number
+    stops: number
+    airline: string
+  }
 }
 
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, {
+      status: 200,
+      headers: corsHeaders,
+    });
   }
 
   try {
@@ -88,7 +105,7 @@ serve(async (req) => {
       )
     }
 
-    // Build Google Flights API request
+    // Search flights using Google Flights API
     const flightData = await searchGoogleFlights(searchRequest, GOOGLE_FLIGHT_KEY)
     
     console.log(`Successfully processed Google Flights search. Found ${flightData.flights.length} flights.`)
@@ -110,8 +127,8 @@ serve(async (req) => {
     console.error('Google Flights search error:', error)
     
     // Return fallback data on error
-    const { origin, destination, departureDate } = await req.json().catch(() => ({ origin: '', destination: '', departureDate: '' }))
-    const fallbackData = generateFallbackFlightData({ origin, destination, departureDate })
+    const searchRequest = await req.json().catch(() => ({ origin: '', destination: '', departureDate: '' }))
+    const fallbackData = generateFallbackFlightData(searchRequest)
     
     return new Response(
       JSON.stringify({ 
@@ -131,15 +148,15 @@ serve(async (req) => {
 
 async function searchGoogleFlights(searchParams: FlightSearchRequest, apiKey: string) {
   try {
-    // Google Flights API endpoint (Travel Partner API)
+    // Use Google Travel Partner API for flight search
     const url = `https://www.googleapis.com/travel/v1/trips/search?key=${apiKey}`
     
     const requestBody = {
       request: {
         slice: [
           {
-            origin: searchParams.origin,
-            destination: searchParams.destination,
+            origin: getAirportCode(searchParams.origin),
+            destination: getAirportCode(searchParams.destination),
             date: searchParams.departureDate
           }
         ],
@@ -156,13 +173,13 @@ async function searchGoogleFlights(searchParams: FlightSearchRequest, apiKey: st
     // Add return slice for round-trip
     if (searchParams.returnDate) {
       requestBody.request.slice.push({
-        origin: searchParams.destination,
-        destination: searchParams.origin,
+        origin: getAirportCode(searchParams.destination),
+        destination: getAirportCode(searchParams.origin),
         date: searchParams.returnDate
       })
     }
 
-    console.log('Calling Google Flights API...')
+    console.log('Calling Google Travel Partner API...')
     
     const response = await fetch(url, {
       method: 'POST',
@@ -173,8 +190,10 @@ async function searchGoogleFlights(searchParams: FlightSearchRequest, apiKey: st
     })
 
     if (!response.ok) {
-      console.error(`Google Flights API error: ${response.status}`)
-      throw new Error(`Google Flights API error: ${response.status}`)
+      console.error(`Google Travel Partner API error: ${response.status}`)
+      const errorText = await response.text()
+      console.error('API error details:', errorText)
+      throw new Error(`Google Travel Partner API error: ${response.status}`)
     }
 
     const data = await response.json()
@@ -203,12 +222,12 @@ async function searchGoogleFlights(searchParams: FlightSearchRequest, apiKey: st
       searchParams: searchParams
     }
   } catch (error) {
-    console.error('Google Flights API call failed:', error)
+    console.error('Google Travel Partner API call failed:', error)
     throw error
   }
 }
 
-function formatGoogleFlightResponse(flights: any[], targetCurrency: string) {
+function formatGoogleFlightResponse(flights: any[], targetCurrency: string): FlightOffer[] {
   return flights.map((flight, index) => {
     const pricing = flight.pricing?.[0] || {}
     const price = convertToTargetCurrency(
@@ -243,7 +262,13 @@ function formatGoogleFlightResponse(flights: any[], targetCurrency: string) {
         duration: outbound.duration || 0,
         stops: (outbound.segment?.length || 1) - 1,
         airline: outbound.segment?.[0]?.flight?.carrier || 'Unknown'
-      } : null,
+      } : {
+        departure: { airport: '', time: '', name: '' },
+        arrival: { airport: '', time: '', name: '' },
+        duration: 0,
+        stops: 0,
+        airline: 'Unknown'
+      },
       return: returnFlight ? {
         departure: {
           airport: returnFlight.segment?.[0]?.flight?.carrier + returnFlight.segment?.[0]?.flight?.number,
@@ -258,13 +283,54 @@ function formatGoogleFlightResponse(flights: any[], targetCurrency: string) {
         duration: returnFlight.duration || 0,
         stops: (returnFlight.segment?.length || 1) - 1,
         airline: returnFlight.segment?.[0]?.flight?.carrier || 'Unknown'
-      } : null
+      } : undefined
     }
   })
 }
 
+function getAirportCode(location: string): string {
+  const airportCodes: { [key: string]: string } = {
+    'London': 'LHR',
+    'Paris': 'CDG',
+    'Dubai': 'DXB',
+    'New York': 'JFK',
+    'Tokyo': 'NRT',
+    'Bangkok': 'BKK',
+    'Sydney': 'SYD',
+    'Rome': 'FCO',
+    'Barcelona': 'BCN',
+    'Amsterdam': 'AMS',
+    'Singapore': 'SIN',
+    'Istanbul': 'IST',
+    'Cairo': 'CAI',
+    'Mumbai': 'BOM',
+    'Cape Town': 'CPT',
+    'Nairobi': 'NBO',
+    'Accra': 'ACC',
+    'Lagos': 'LOS',
+    'Abuja': 'ABV',
+    'Kano': 'KAN',
+    'Port Harcourt': 'PHC',
+    'Johannesburg': 'JNB',
+    'Casablanca': 'CMN',
+    'Marrakech': 'RAK',
+    'Tunis': 'TUN',
+    'Algiers': 'ALG',
+    'Addis Ababa': 'ADD',
+    'Dar es Salaam': 'DAR',
+    'Kampala': 'EBB',
+    'Kigali': 'KGL'
+  }
+
+  const locationKey = Object.keys(airportCodes).find(key => 
+    location.toLowerCase().includes(key.toLowerCase())
+  )
+  
+  return airportCodes[locationKey || 'LOS'] || 'LOS'
+}
+
 function convertToTargetCurrency(amount: number, fromCurrency: string, toCurrency: string): number {
-  // Exchange rates to NGN (Nigerian Naira)
+  // Exchange rates to NGN (Nigerian Naira) - updated rates
   const exchangeRates: { [key: string]: number } = {
     'USD': 1520,
     'EUR': 1650,
@@ -273,7 +339,13 @@ function convertToTargetCurrency(amount: number, fromCurrency: string, toCurrenc
     'CAD': 1120,
     'AUD': 1050,
     'JPY': 10.5,
-    'CNY': 210
+    'CNY': 210,
+    'AED': 414, // UAE Dirham
+    'THB': 44,  // Thai Baht
+    'SGD': 1130, // Singapore Dollar
+    'ZAR': 85,  // South African Rand
+    'KES': 12,  // Kenyan Shilling
+    'GHS': 95   // Ghanaian Cedi
   }
 
   if (fromCurrency === toCurrency) {
@@ -287,10 +359,10 @@ function convertToTargetCurrency(amount: number, fromCurrency: string, toCurrenc
   return Math.round(finalAmount)
 }
 
-function generateFallbackFlightData(searchParams: any) {
+function generateFallbackFlightData(searchParams: FlightSearchRequest) {
   const { origin, destination } = searchParams
   
-  // Base prices in NGN
+  // Base prices in NGN based on route popularity and distance
   const basePrice = getBasePriceForRoute(origin, destination)
   
   return {
@@ -305,12 +377,12 @@ function generateFallbackFlightData(searchParams: any) {
         },
         outbound: {
           departure: {
-            airport: origin,
+            airport: getAirportCode(origin),
             time: '08:00',
             name: origin
           },
           arrival: {
-            airport: destination,
+            airport: getAirportCode(destination),
             time: '14:00',
             name: destination
           },
@@ -320,19 +392,19 @@ function generateFallbackFlightData(searchParams: any) {
         },
         return: searchParams.returnDate ? {
           departure: {
-            airport: destination,
+            airport: getAirportCode(destination),
             time: '16:00',
             name: destination
           },
           arrival: {
-            airport: origin,
+            airport: getAirportCode(origin),
             time: '22:00',
             name: origin
           },
           duration: 360,
           stops: 0,
           airline: 'Major Airline'
-        } : null
+        } : undefined
       },
       {
         id: 'fallback-2',
@@ -344,12 +416,12 @@ function generateFallbackFlightData(searchParams: any) {
         },
         outbound: {
           departure: {
-            airport: origin,
+            airport: getAirportCode(origin),
             time: '12:00',
             name: origin
           },
           arrival: {
-            airport: destination,
+            airport: getAirportCode(destination),
             time: '19:00',
             name: destination
           },
@@ -359,19 +431,19 @@ function generateFallbackFlightData(searchParams: any) {
         },
         return: searchParams.returnDate ? {
           departure: {
-            airport: destination,
+            airport: getAirportCode(destination),
             time: '10:00',
             name: destination
           },
           arrival: {
-            airport: origin,
+            airport: getAirportCode(origin),
             time: '17:00',
             name: origin
           },
           duration: 420,
           stops: 1,
           airline: 'Premium Airline'
-        } : null
+        } : undefined
       }
     ],
     summary: {
@@ -393,6 +465,13 @@ function getBasePriceForRoute(origin: string, destination: string): number {
       'JFK': 650000, // New York
       'NRT': 580000, // Tokyo
       'BKK': 420000, // Bangkok
+      'CPT': 380000, // Cape Town
+      'SYD': 720000, // Sydney
+      'CMN': 280000, // Casablanca
+      'CAI': 350000, // Cairo
+      'ADD': 300000, // Addis Ababa
+      'NBO': 250000, // Nairobi
+      'ACC': 120000, // Accra
       'default': 500000
     },
     'ABV': { // Abuja
@@ -400,13 +479,26 @@ function getBasePriceForRoute(origin: string, destination: string): number {
       'CDG': 500000,
       'DXB': 340000,
       'JFK': 670000,
+      'NRT': 600000,
+      'BKK': 440000,
       'default': 520000
+    },
+    'ACC': { // Accra
+      'LHR': 420000,
+      'CDG': 450000,
+      'DXB': 380000,
+      'JFK': 620000,
+      'LOS': 120000,
+      'default': 480000
     },
     'default': {
       'default': 500000
     }
   }
 
-  const originPrices = routePrices[origin] || routePrices['default']
-  return originPrices[destination] || originPrices['default']
+  const originCode = getAirportCode(origin)
+  const destinationCode = getAirportCode(destination)
+  
+  const originPrices = routePrices[originCode] || routePrices['default']
+  return originPrices[destinationCode] || originPrices['default']
 }
