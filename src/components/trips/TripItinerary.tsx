@@ -111,11 +111,11 @@ export const TripItinerary: React.FC<TripItineraryProps> = ({
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-xl font-bold text-gray-900 mb-2 flex items-center gap-2">
+        <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-2 flex items-center gap-2">
           <Calendar className="h-5 w-5 text-purple-600" />
           {trip.category} Activities & Experiences
         </h3>
-        <p className="text-gray-600">
+        <p className="text-sm sm:text-base text-gray-600">
           Discover amazing activities and experiences for your trip to {trip.category}
         </p>
       </div>

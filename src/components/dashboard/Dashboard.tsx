@@ -501,64 +501,6 @@ export const Dashboard: React.FC = () => {
                   {/* Desktop Snake Flow - 3 cards per row */}
                   {!isMobile ? (
                     <div className="relative">
-                      {/* SVG Path for Snake Flow */}
-                      {filteredTrips.length > 1 && (
-                        <svg className="absolute inset-0 w-full h-full pointer-events-none z-0" style={{ height: `${Math.ceil(filteredTrips.length / 3) * 400}px` }}>
-                          <defs>
-                            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-                              <polygon points="0 0, 10 3.5, 0 7" fill="#9333ea" />
-                            </marker>
-                          </defs>
-                          {filteredTrips.map((_, index) => {
-                            if (index === filteredTrips.length - 1) return null
-                            
-                            const currentRow = Math.floor(index / 3)
-                            const currentCol = index % 3
-                            const nextRow = Math.floor((index + 1) / 3)
-                            const nextCol = (index + 1) % 3
-                            
-                            // Calculate positions
-                            const cardWidth = 300
-                            const cardHeight = 350
-                            const gap = 24
-                            
-                            let startX, startY, endX, endY
-                            
-                            if (currentRow === nextRow) {
-                              // Same row - horizontal connection
-                              startX = (currentCol + 1) * cardWidth + currentCol * gap + cardWidth / 2
-                              startY = currentRow * cardHeight + currentRow * gap + cardHeight / 2
-                              endX = nextCol * cardWidth + nextCol * gap + cardWidth / 2
-                              endY = nextRow * cardHeight + nextRow * gap + cardHeight / 2
-                            } else {
-                              // Different row - vertical connection
-                              startX = currentCol * cardWidth + currentCol * gap + cardWidth / 2
-                              startY = (currentRow + 1) * cardHeight + currentRow * gap
-                              endX = nextCol * cardWidth + nextCol * gap + cardWidth / 2
-                              endY = nextRow * cardHeight + nextRow * gap
-                            }
-                            
-                            return (
-                              <g key={index}>
-                                <path
-                                  d={`M ${startX} ${startY} L ${endX} ${endY}`}
-                                  stroke="#9333ea"
-                                  strokeWidth="3"
-                                  strokeDasharray="5,5"
-                                  fill="none"
-                                  markerEnd="url(#arrowhead)"
-                                  className="animate-pulse"
-                                />
-                                <circle cx={endX} cy={endY} r="8" fill="#9333ea" />
-                                <text x={endX} y={endY + 4} textAnchor="middle" fill="white" fontSize="10" fontWeight="bold">
-                                  {index + 2}
-                                </text>
-                              </g>
-                            )
-                          })}
-                        </svg>
-                      )}
-                      
                       {/* Trip Cards in Snake Pattern */}
                       <div className="grid grid-cols-3 gap-6 relative z-10">
                         {filteredTrips.map((trip, index) => {
@@ -583,30 +525,28 @@ export const Dashboard: React.FC = () => {
                                 </div>
                               )}
                               
-                              <div>
-                                <TripCard
-                                  trip={trip}
-                                  onViewDetails={handleViewDetails}
-                                  onAddFunds={isFullyFunded ? () => handleCrossChecklist(trip) : () => handleAddFunds(trip)}
-                                  currency={currency}
-                                  isFullyFunded={isFullyFunded}
-                                  isCompleted={activeTripsTab === 'completed'}
-                                  duration={getDurationFromTrip(trip)}
-                                />
-                                
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    handleDeleteTrip(trip.id)
-                                  }}
-                                  disabled={deletingTripId === trip.id}
-                                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full shadow-lg"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </Button>
-                              </div>
+                              <TripCard
+                                trip={trip}
+                                onViewDetails={handleViewDetails}
+                                onAddFunds={isFullyFunded ? () => handleCrossChecklist(trip) : () => handleAddFunds(trip)}
+                                currency={currency}
+                                isFullyFunded={isFullyFunded}
+                                isCompleted={activeTripsTab === 'completed'}
+                                duration={getDurationFromTrip(trip)}
+                              />
+                              
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleDeleteTrip(trip.id)
+                                }}
+                                disabled={deletingTripId === trip.id}
+                                className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full shadow-lg"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
                             </motion.div>
                           )
                         })}

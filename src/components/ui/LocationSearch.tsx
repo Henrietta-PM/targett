@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Search, MapPin, Loader2 } from 'lucide-react'
+import { Search, MapPin, Loader2, AlertCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 interface LocationSearchProps {

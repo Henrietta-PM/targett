@@ -3,12 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { X, MapPin, Calendar, Users, DollarSign, Plane, Car, Home, Camera, Mountain, Utensils } from 'lucide-react'
 import { Card, CardContent } from '../ui/Card'
 import { Button } from '../ui/Button'
+import { LocationSearch } from '../ui/LocationSearch'
 import { useTrips } from '../../hooks/useTrips'
 
 interface CreateTripModalProps {
   isOpen: boolean
   onClose: () => void
-  onSuccess: () => void
+  onSuccess?: () => void
+  currency?: string
 }
 
 const tripTypes = [
@@ -27,7 +29,7 @@ const currencies = [
   { code: 'GBP', symbol: '£', name: 'British Pound' }
 ]
 
-export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalProps) {
+export function CreateTripModal({ isOpen, onClose, onSuccess, currency: propCurrency = 'NGN' }: CreateTripModalProps) {
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -40,7 +42,7 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
   const [targetAmount, setTargetAmount] = useState('')
   const [autoSaveAmount, setAutoSaveAmount] = useState('')
   const [autoSaveFrequency, setAutoSaveFrequency] = useState<'daily' | 'weekly' | 'monthly'>('monthly')
-  const [currency, setCurrency] = useState('NGN')
+  const [currency, setCurrency] = useState(propCurrency)
 
   const { createTrip } = useTrips()
 
@@ -127,6 +129,7 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
       })
       
       onSuccess()
+      if (onSuccess) onSuccess()
       onClose()
       resetForm()
     } catch (error) {
@@ -480,7 +483,7 @@ export function CreateTripModal({ isOpen, onClose, onSuccess }: CreateTripModalP
                       }
                     }}
                     isLoading={loading}
-                    className="text-xs sm:text-sm px-3 py-2 sm:px-4"
+                    className="text-xs sm:text-sm px-3 py-2 sm:px-4 bg-purple-600 hover:bg-purple-700 text-white"
                   >
                     {step === 4 ? 'Create Trip Plan' : 'Continue'}
                   </Button>
