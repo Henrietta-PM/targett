@@ -104,6 +104,31 @@ export const TripDetailPage: React.FC<TripDetailPageProps> = ({ trip, onBack, cu
 
   const daysUntilTrip = getDaysUntilTrip()
 
+  const getDurationFromTrip = (trip: Trip): number | undefined => {
+    // Try to extract duration from description
+    if (trip.description) {
+      const durationMatch = trip.description.match(/(\d+)\s*days?/i)
+      if (durationMatch) {
+        return parseInt(durationMatch[1])
+      }
+    }
+    
+    // Calculate from target date if available
+    if (trip.target_date) {
+      const today = new Date()
+      const targetDate = new Date(trip.target_date)
+      const diffTime = targetDate.getTime() - today.getTime()
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+      
+      // Assume a typical trip duration based on time until travel
+      if (diffDays > 0 && diffDays < 365) {
+        return Math.min(14, Math.max(3, Math.floor(diffDays / 30) + 3)) // 3-14 days based on planning time
+      }
+    }
+    
+    return undefined
+  }
+
   const handleDeleteTrip = async () => {
     const confirmed = window.confirm('Are you sure you want to delete this trip? This action cannot be undone.')
     if (!confirmed) return
@@ -211,13 +236,23 @@ export const TripDetailPage: React.FC<TripDetailPageProps> = ({ trip, onBack, cu
 
       <main className="max-w-7xl mx-auto px-4 py-8">
         {/* Trip Header */}
-        <div className="mb-8">
+        <div className="mb-6 sm:mb-8">
           <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3 mb-2">
             <Plane className="h-8 w-8 text-purple-600" />
             {trip.title}
           </h1>
           {trip.description && (
             <p className="text-gray-600 text-lg">{trip.description}</p>
+          )}
+          
+          {/* Trip Duration Display */}
+          {getDurationFromTrip(trip) && (
+            <div className="mt-3">
+              <div className="inline-flex items-center gap-2 bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-medium">
+                <Clock className="h-4 w-4" />
+                <span>{getDurationFromTrip(trip)} day{getDurationFromTrip(trip) !== 1 ? 's' : ''}</span>
+              </div>
+            </div>
           )}
         </div>
 
