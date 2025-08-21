@@ -208,7 +208,7 @@ export const TripCard: React.FC<TripCardProps> = ({
                   {formatAmount(safeCurrentAmount)} / {formatAmount(safeTargetAmount)}
                 </span>
               </div>
-              {remainingAmount > 0 && (
+                <div className="flex items-center gap-1 text-sm font-medium text-purple-600 bg-purple-50 px-2 py-1 rounded-full w-fit">
                 <span className="text-sm text-gray-500">
                   <span className="font-extrabold text-lg text-gray-900">{formatAmount(remainingAmount)}</span> to go
                 </span>
