@@ -232,10 +232,6 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ currency = 'NGN' }) =>
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         currency={currency}
-        onSuccess={() => {
-          setIsCreateModalOpen(false)
-          // Optionally refresh the page or show success message
-        }}
       />
     </div>
   )

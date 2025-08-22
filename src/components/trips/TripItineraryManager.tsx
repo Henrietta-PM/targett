@@ -279,12 +279,12 @@ export const TripItineraryManager: React.FC<TripItineraryManagerProps> = ({
                             onTouchStart={() => handleTouchStart(activity)}
                             onTouchMove={handleTouchMove}
                           >
-                            <div className="flex items-start gap-3">
+                            <div className="flex items-center gap-3">
                               <GripVertical className={`h-4 w-4 ${draggedItem?.id === activity.id ? 'text-purple-600' : 'text-gray-400'}`} />
                               <div className="flex-1">
-                                <div className="flex items-start justify-between mb-2">
+                                <div className="flex items-center justify-between">
                                   <h6 className="font-medium text-gray-900">{activity.name}</h6>
-                                  <div className="flex items-center gap-1 flex-shrink-0 ml-2">
+                                  <div className="flex items-center gap-2">
                                     <span className="text-purple-600 font-semibold text-sm">
                                       {formatAmount(activity.price)}
                                     </span>
@@ -292,7 +292,7 @@ export const TripItineraryManager: React.FC<TripItineraryManagerProps> = ({
                                       <select
                                         value={activity.day || 1}
                                         onChange={(e) => handleDayChange(activity.id, parseInt(e.target.value))}
-                                        className="text-xs border border-gray-300 rounded px-1 py-1 ml-1"
+                                        className="text-xs border border-gray-300 rounded px-2 py-1"
                                         onClick={(e) => e.stopPropagation()}
                                       >
                                         {days.map(day => (
@@ -302,14 +302,14 @@ export const TripItineraryManager: React.FC<TripItineraryManagerProps> = ({
                                     )}
                                     <button
                                       onClick={() => handleActivityRemove(activity.id)}
-                                      className="text-red-500 hover:text-red-700 p-1 ml-1"
+                                      className="text-red-500 hover:text-red-700 p-1"
                                     >
                                       <Trash2 className="h-3 w-3" />
                                     </button>
                                   </div>
                                 </div>
                                 <p className="text-gray-600 text-xs mb-2">{activity.description}</p>
-                                <div className="flex items-center justify-between flex-wrap gap-2">
+                                <div className="flex items-center justify-between">
                                   <div className="flex items-center gap-4 text-xs text-gray-500">
                                     <span className="flex items-center gap-1">
                                       <Clock className="h-3 w-3" />

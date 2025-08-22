@@ -3,11 +3,12 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useTrips } from '../../hooks/useTrips';
 import { TripCard } from '../trips/TripCard';
+import { CreateTripModal } from '../trips/CreateTripModal';
 import { TripDetailPage } from '../trips/TripDetailPage';
 import { SettingsPageFull } from '../settings/SettingsPageFull';
 import { ExplorePage } from './ExplorePage';
 import { AgencyDashboard } from './AgencyDashboard';
-import { Plus, Settings, Compass, User, CreditCard, Target, TrendingUp } from 'lucide-react';
+import { Plus, Settings, Compass, Building2, User, CreditCard, Target, TrendingUp } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 interface DashboardProps {
@@ -16,7 +17,7 @@ interface DashboardProps {
 
 export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) => {
   const { user, signOut } = useAuth();
-  const { trips, loading, updateTrip } = useTrips();
+  const { trips, loading, createTrip, updateTrip } = useTrips();
   const navigate = useNavigate();
   const location = useLocation();
   

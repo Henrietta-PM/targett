@@ -1,8 +1,10 @@
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
 
 interface VisaRequest {
   origin: string
@@ -21,15 +23,11 @@ interface VisaRequirement {
   notes?: string
   validityPeriod?: string
   maxStayDays?: number
-  applicationUrl?: string
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, {
-      status: 200,
-      headers: corsHeaders,
-    });
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
   }
 
   try {
@@ -116,12 +114,14 @@ Deno.serve(async (req: Request) => {
 
 async function searchVisaRequirements(visaRequest: VisaRequest, apiKey: string): Promise<VisaRequirement> {
   try {
-    // Use a visa requirements API service
-    const url = `https://api.passportindex.org/v1/visa-requirements?key=${apiKey}`
+    // Example API call to visa requirements service
+    // This would be replaced with actual visa API endpoint
+    const url = `https://api.visarequirements.com/v1/check?key=${apiKey}`
     
     const requestBody = {
-      from: getCountryCode(visaRequest.origin),
-      to: getCountryCode(visaRequest.destination),
+      from: visaRequest.origin,
+      to: visaRequest.destination,
+      nationality: visaRequest.nationality || visaRequest.origin,
       purpose: visaRequest.travelPurpose || 'tourism'
     }
 
@@ -138,8 +138,6 @@ async function searchVisaRequirements(visaRequest: VisaRequest, apiKey: string):
 
     if (!response.ok) {
       console.error(`Visa Requirements API error: ${response.status}`)
-      const errorText = await response.text()
-      console.error('API error details:', errorText)
       throw new Error(`Visa Requirements API error: ${response.status}`)
     }
 
@@ -155,94 +153,23 @@ async function searchVisaRequirements(visaRequest: VisaRequest, apiKey: string):
 
 function formatVisaResponse(apiData: any, request: VisaRequest): VisaRequirement {
   // Convert API response to our format
-  const visaRequired = apiData.visa_required || apiData.visaRequired || false
-  const cost = apiData.visa_cost || apiData.cost || 0
-  
   return {
-    required: visaRequired,
-    visaType: apiData.visa_type || apiData.visaType || (visaRequired ? 'Tourist Visa' : 'Visa Free'),
-    cost: convertToNGN(cost, apiData.currency || 'USD'),
+    required: apiData.visaRequired || false,
+    visaType: apiData.visaType || 'Tourist Visa',
+    cost: convertToNGN(apiData.cost || 0, apiData.currency || 'USD'),
     currency: 'NGN',
-    processingDays: apiData.processing_time || apiData.processingDays || (visaRequired ? 7 : 0),
-    requirements: apiData.requirements || (visaRequired ? [
+    processingDays: apiData.processingTime || 7,
+    requirements: apiData.requirements || [
       'Valid passport (6+ months validity)',
       'Completed visa application form',
       'Passport-sized photographs',
       'Proof of accommodation',
-      'Return flight ticket',
-      'Bank statement (last 3 months)'
-    ] : []),
-    notes: apiData.notes || apiData.additional_info,
-    validityPeriod: apiData.validity || apiData.validityPeriod || '90 days',
-    maxStayDays: apiData.max_stay || apiData.maxStayDays || 30,
-    applicationUrl: apiData.application_url || getVisaApplicationUrl(request.destination)
+      'Return flight ticket'
+    ],
+    notes: apiData.notes,
+    validityPeriod: apiData.validity || '90 days',
+    maxStayDays: apiData.maxStay || 30
   }
-}
-
-function getCountryCode(location: string): string {
-  const countryCodes: { [key: string]: string } = {
-    'Nigeria': 'NG',
-    'Lagos': 'NG',
-    'Abuja': 'NG',
-    'Kano': 'NG',
-    'Port Harcourt': 'NG',
-    'Ghana': 'GH',
-    'Accra': 'GH',
-    'Kumasi': 'GH',
-    'Kenya': 'KE',
-    'Nairobi': 'KE',
-    'Mombasa': 'KE',
-    'United Kingdom': 'GB',
-    'London': 'GB',
-    'France': 'FR',
-    'Paris': 'FR',
-    'United States': 'US',
-    'New York': 'US',
-    'Japan': 'JP',
-    'Tokyo': 'JP',
-    'UAE': 'AE',
-    'Dubai': 'AE',
-    'Thailand': 'TH',
-    'Bangkok': 'TH',
-    'Singapore': 'SG',
-    'Australia': 'AU',
-    'Sydney': 'AU',
-    'South Africa': 'ZA',
-    'Cape Town': 'ZA',
-    'Egypt': 'EG',
-    'Cairo': 'EG',
-    'Morocco': 'MA',
-    'Casablanca': 'MA',
-    'Marrakech': 'MA'
-  }
-
-  const locationKey = Object.keys(countryCodes).find(key => 
-    location.toLowerCase().includes(key.toLowerCase())
-  )
-  
-  return countryCodes[locationKey || 'NG'] || 'NG'
-}
-
-function getVisaApplicationUrl(destination: string): string {
-  const visaUrls: { [key: string]: string } = {
-    'UK': 'https://www.gov.uk/apply-uk-visa',
-    'London': 'https://www.gov.uk/apply-uk-visa',
-    'USA': 'https://travel.state.gov/content/travel/en/us-visas.html',
-    'New York': 'https://travel.state.gov/content/travel/en/us-visas.html',
-    'Canada': 'https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada.html',
-    'France': 'https://france-visas.gouv.fr/',
-    'Paris': 'https://france-visas.gouv.fr/',
-    'Germany': 'https://www.germany.travel/en/planning/visa-entry-requirements.html',
-    'Japan': 'https://www.mofa.go.jp/j_info/visit/visa/',
-    'Tokyo': 'https://www.mofa.go.jp/j_info/visit/visa/',
-    'default': 'https://www.embassy-finder.com/'
-  }
-
-  const destKey = Object.keys(visaUrls).find(key => 
-    destination.toLowerCase().includes(key.toLowerCase())
-  )
-  
-  return visaUrls[destKey || 'default']
 }
 
 function convertToNGN(amount: number, currency: string): number {
@@ -254,13 +181,7 @@ function convertToNGN(amount: number, currency: string): number {
     'CAD': 1120,
     'AUD': 1050,
     'JPY': 10.5,
-    'CNY': 210,
-    'AED': 414,
-    'THB': 44,
-    'SGD': 1130,
-    'ZAR': 85,
-    'KES': 12,
-    'GHS': 95
+    'CNY': 210
   }
 
   const rate = exchangeRates[currency] || exchangeRates['USD']
@@ -270,21 +191,25 @@ function convertToNGN(amount: number, currency: string): number {
 function generateFallbackVisaData(request: VisaRequest): VisaRequirement {
   const { origin, destination } = request
   
-  // Comprehensive visa requirements for Nigerian passport holders
+  // Visa requirements for Nigerian passport holders (common scenarios)
   const visaData: { [key: string]: Partial<VisaRequirement> } = {
-    // Visa-free destinations for Nigerian passport
-    'ghana': { required: false, cost: 0, maxStayDays: 90, notes: 'ECOWAS member - visa free' },
-    'benin': { required: false, cost: 0, maxStayDays: 90, notes: 'ECOWAS member - visa free' },
-    'togo': { required: false, cost: 0, maxStayDays: 90, notes: 'ECOWAS member - visa free' },
-    'liberia': { required: false, cost: 0, maxStayDays: 90, notes: 'ECOWAS member - visa free' },
-    'sierra leone': { required: false, cost: 0, maxStayDays: 90, notes: 'ECOWAS member - visa free' },
-    'gambia': { required: false, cost: 0, maxStayDays: 90, notes: 'ECOWAS member - visa free' },
-    'senegal': { required: false, cost: 0, maxStayDays: 90, notes: 'ECOWAS member - visa free' },
-    'mali': { required: false, cost: 0, maxStayDays: 90, notes: 'ECOWAS member - visa free' },
-    'burkina faso': { required: false, cost: 0, maxStayDays: 90, notes: 'ECOWAS member - visa free' },
-    'niger': { required: false, cost: 0, maxStayDays: 90, notes: 'ECOWAS member - visa free' },
-    'chad': { required: false, cost: 0, maxStayDays: 90, notes: 'ECOWAS member - visa free' },
-    'cameroon': { required: false, cost: 0, maxStayDays: 90, notes: 'ECOWAS member - visa free' },
+    // Visa-free destinations
+    'ghana': { required: false, cost: 0, maxStayDays: 90 },
+    'benin': { required: false, cost: 0, maxStayDays: 90 },
+    'togo': { required: false, cost: 0, maxStayDays: 90 },
+    'liberia': { required: false, cost: 0, maxStayDays: 90 },
+    'sierra leone': { required: false, cost: 0, maxStayDays: 90 },
+    'gambia': { required: false, cost: 0, maxStayDays: 90 },
+    'senegal': { required: false, cost: 0, maxStayDays: 90 },
+    'mali': { required: false, cost: 0, maxStayDays: 90 },
+    'burkina faso': { required: false, cost: 0, maxStayDays: 90 },
+    'niger': { required: false, cost: 0, maxStayDays: 90 },
+    'chad': { required: false, cost: 0, maxStayDays: 90 },
+    'cameroon': { required: false, cost: 0, maxStayDays: 90 },
+    'central african republic': { required: false, cost: 0, maxStayDays: 90 },
+    'equatorial guinea': { required: false, cost: 0, maxStayDays: 90 },
+    'gabon': { required: false, cost: 0, maxStayDays: 90 },
+    'sao tome and principe': { required: false, cost: 0, maxStayDays: 30 },
     
     // Visa on arrival
     'dubai': { required: true, cost: 0, processingDays: 0, visaType: 'Visa on Arrival', maxStayDays: 30 },
@@ -298,15 +223,15 @@ function generateFallbackVisaData(request: VisaRequest): VisaRequirement {
     
     // E-visa destinations
     'kenya': { required: true, cost: 76000, processingDays: 3, visaType: 'E-Visa', maxStayDays: 90 },
-    'nairobi': { required: true, cost: 76000, processingDays: 3, visaType: 'E-Visa', maxStayDays: 90 },
     'rwanda': { required: true, cost: 45600, processingDays: 3, visaType: 'E-Visa', maxStayDays: 30 },
     'ethiopia': { required: true, cost: 76000, processingDays: 3, visaType: 'E-Visa', maxStayDays: 30 },
     'zimbabwe': { required: true, cost: 45600, processingDays: 5, visaType: 'E-Visa', maxStayDays: 30 },
     'zambia': { required: true, cost: 76000, processingDays: 5, visaType: 'E-Visa', maxStayDays: 30 },
     'uganda': { required: true, cost: 76000, processingDays: 3, visaType: 'E-Visa', maxStayDays: 90 },
     'tanzania': { required: true, cost: 76000, processingDays: 5, visaType: 'E-Visa', maxStayDays: 90 },
+    'djibouti': { required: true, cost: 114000, processingDays: 7, visaType: 'E-Visa', maxStayDays: 30 },
     
-    // Embassy visa required - Major destinations
+    // Embassy visa required
     'uk': { required: true, cost: 144400, processingDays: 15, visaType: 'Standard Visitor Visa', maxStayDays: 180 },
     'london': { required: true, cost: 144400, processingDays: 15, visaType: 'Standard Visitor Visa', maxStayDays: 180 },
     'usa': { required: true, cost: 280800, processingDays: 30, visaType: 'B1/B2 Tourist Visa', maxStayDays: 180 },
@@ -318,6 +243,9 @@ function generateFallbackVisaData(request: VisaRequest): VisaRequirement {
     'spain': { required: true, cost: 129200, processingDays: 15, visaType: 'Schengen Visa', maxStayDays: 90 },
     'italy': { required: true, cost: 129200, processingDays: 15, visaType: 'Schengen Visa', maxStayDays: 90 },
     'netherlands': { required: true, cost: 129200, processingDays: 15, visaType: 'Schengen Visa', maxStayDays: 90 },
+    'belgium': { required: true, cost: 129200, processingDays: 15, visaType: 'Schengen Visa', maxStayDays: 90 },
+    'austria': { required: true, cost: 129200, processingDays: 15, visaType: 'Schengen Visa', maxStayDays: 90 },
+    'switzerland': { required: true, cost: 91200, processingDays: 15, visaType: 'Schengen Visa', maxStayDays: 90 },
     'japan': { required: true, cost: 0, processingDays: 7, visaType: 'Tourist Visa', maxStayDays: 90 },
     'tokyo': { required: true, cost: 0, processingDays: 7, visaType: 'Tourist Visa', maxStayDays: 90 },
     'south korea': { required: true, cost: 91200, processingDays: 7, visaType: 'Tourist Visa', maxStayDays: 90 },
@@ -326,17 +254,40 @@ function generateFallbackVisaData(request: VisaRequest): VisaRequirement {
     'thailand': { required: true, cost: 0, processingDays: 0, visaType: 'Visa on Arrival', maxStayDays: 15 },
     'bangkok': { required: true, cost: 0, processingDays: 0, visaType: 'Visa on Arrival', maxStayDays: 15 },
     'singapore': { required: true, cost: 45600, processingDays: 3, visaType: 'Tourist Visa', maxStayDays: 30 },
+    'malaysia': { required: true, cost: 0, processingDays: 0, visaType: 'Visa on Arrival', maxStayDays: 30 },
+    'indonesia': { required: true, cost: 53200, processingDays: 0, visaType: 'Visa on Arrival', maxStayDays: 30 },
+    'philippines': { required: true, cost: 0, processingDays: 0, visaType: 'Visa on Arrival', maxStayDays: 30 },
+    'vietnam': { required: true, cost: 38000, processingDays: 3, visaType: 'E-Visa', maxStayDays: 30 },
+    'cambodia': { required: true, cost: 45600, processingDays: 3, visaType: 'E-Visa', maxStayDays: 30 },
+    'laos': { required: true, cost: 53200, processingDays: 0, visaType: 'Visa on Arrival', maxStayDays: 30 },
+    'myanmar': { required: true, cost: 76000, processingDays: 3, visaType: 'E-Visa', maxStayDays: 28 },
     'australia': { required: true, cost: 205600, processingDays: 20, visaType: 'Visitor Visa (subclass 600)', maxStayDays: 90 },
+    'new zealand': { required: true, cost: 243200, processingDays: 20, visaType: 'Visitor Visa', maxStayDays: 90 },
     'brazil': { required: true, cost: 60800, processingDays: 10, visaType: 'Tourist Visa', maxStayDays: 90 },
+    'argentina': { required: true, cost: 228000, processingDays: 15, visaType: 'Tourist Visa', maxStayDays: 90 },
+    'chile': { required: true, cost: 205600, processingDays: 15, visaType: 'Tourist Visa', maxStayDays: 90 },
+    'mexico': { required: true, cost: 53200, processingDays: 10, visaType: 'Tourist Visa', maxStayDays: 180 },
     'russia': { required: true, cost: 152000, processingDays: 20, visaType: 'Tourist Visa', maxStayDays: 30 },
     'turkey': { required: true, cost: 91200, processingDays: 3, visaType: 'E-Visa', maxStayDays: 90 },
+    'israel': { required: true, cost: 0, processingDays: 0, visaType: 'Visa on Arrival', maxStayDays: 90 },
+    'jordan': { required: true, cost: 60800, processingDays: 0, visaType: 'Visa on Arrival', maxStayDays: 30 },
+    'lebanon': { required: true, cost: 0, processingDays: 0, visaType: 'Visa on Arrival', maxStayDays: 30 },
     'egypt': { required: true, cost: 38000, processingDays: 0, visaType: 'Visa on Arrival', maxStayDays: 30 },
     'cairo': { required: true, cost: 38000, processingDays: 0, visaType: 'Visa on Arrival', maxStayDays: 30 },
-    'morocco': { required: false, cost: 0, maxStayDays: 90, notes: 'Visa free for Nigerian passport holders' },
-    'casablanca': { required: false, cost: 0, maxStayDays: 90, notes: 'Visa free for Nigerian passport holders' },
-    'marrakech': { required: false, cost: 0, maxStayDays: 90, notes: 'Visa free for Nigerian passport holders' },
-    'south africa': { required: false, cost: 0, maxStayDays: 90, notes: 'Visa free for Nigerian passport holders' },
-    'cape town': { required: false, cost: 0, maxStayDays: 90, notes: 'Visa free for Nigerian passport holders' }
+    'morocco': { required: false, cost: 0, maxStayDays: 90 },
+    'tunisia': { required: false, cost: 0, maxStayDays: 90 },
+    'algeria': { required: true, cost: 152000, processingDays: 15, visaType: 'Tourist Visa', maxStayDays: 90 },
+    'libya': { required: true, cost: 152000, processingDays: 30, visaType: 'Tourist Visa', maxStayDays: 30 },
+    'sudan': { required: true, cost: 76000, processingDays: 7, visaType: 'Tourist Visa', maxStayDays: 30 },
+    'south africa': { required: false, cost: 0, maxStayDays: 90 },
+    'botswana': { required: false, cost: 0, maxStayDays: 90 },
+    'namibia': { required: false, cost: 0, maxStayDays: 90 },
+    'lesotho': { required: false, cost: 0, maxStayDays: 14 },
+    'swaziland': { required: false, cost: 0, maxStayDays: 30 },
+    'mozambique': { required: true, cost: 76000, processingDays: 0, visaType: 'Visa on Arrival', maxStayDays: 30 },
+    'angola': { required: true, cost: 152000, processingDays: 15, visaType: 'Tourist Visa', maxStayDays: 30 },
+    'democratic republic of congo': { required: true, cost: 152000, processingDays: 10, visaType: 'Tourist Visa', maxStayDays: 30 },
+    'republic of congo': { required: true, cost: 152000, processingDays: 10, visaType: 'Tourist Visa', maxStayDays: 90 },
   }
   
   const destKey = destination.toLowerCase()
@@ -363,7 +314,6 @@ function generateFallbackVisaData(request: VisaRequest): VisaRequirement {
     ],
     validityPeriod: baseData.validityPeriod || '90 days',
     maxStayDays: baseData.maxStayDays ?? 30,
-    notes: baseData.notes,
-    applicationUrl: getVisaApplicationUrl(destination)
+    notes: baseData.notes
   }
 }

@@ -1,8 +1,10 @@
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
 
 interface HotelSearchRequest {
   destination: string
@@ -35,12 +37,9 @@ interface HotelOffer {
   bookingUrl: string
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, {
-      status: 200,
-      headers: corsHeaders,
-    });
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
   }
 
   try {
@@ -127,47 +126,40 @@ Deno.serve(async (req: Request) => {
 
 async function searchHotels(searchRequest: HotelSearchRequest, apiKey: string) {
   try {
-    // Use Booking.com API or Hotels.com API for hotel search
-    const url = `https://booking-com.p.rapidapi.com/v1/hotels/search?key=${apiKey}`
+    // Example API call to hotel booking service (like Booking.com API or Hotels.com API)
+    const url = `https://api.booking.com/v1/hotels/search?key=${apiKey}`
     
     const requestBody = {
-      dest_id: await getDestinationId(searchRequest.destination),
-      dest_type: 'city',
-      checkin_date: searchRequest.checkIn,
-      checkout_date: searchRequest.checkOut,
-      adults_number: searchRequest.adults || 2,
-      children_number: searchRequest.children || 0,
-      room_number: searchRequest.rooms || 1,
+      destination: searchRequest.destination,
+      checkin: searchRequest.checkIn,
+      checkout: searchRequest.checkOut,
+      adults: searchRequest.adults || 2,
+      children: searchRequest.children || 0,
+      rooms: searchRequest.rooms || 1,
       currency: searchRequest.currency || 'NGN',
-      locale: 'en-gb',
-      order_by: 'popularity',
-      filter_by_currency: searchRequest.currency || 'NGN',
-      include_adjacency: true,
-      page_number: 0,
-      units: 'metric'
+      limit: 20
     }
 
     console.log('Calling Hotel Search API...')
     
     const response = await fetch(url, {
-      method: 'GET',
+      method: 'POST',
       headers: {
-        'X-RapidAPI-Key': apiKey,
-        'X-RapidAPI-Host': 'booking-com.p.rapidapi.com'
-      }
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify(requestBody)
     })
 
     if (!response.ok) {
       console.error(`Hotel Search API error: ${response.status}`)
-      const errorText = await response.text()
-      console.error('API error details:', errorText)
       throw new Error(`Hotel Search API error: ${response.status}`)
     }
 
     const data = await response.json()
     
     // Process and format the response
-    const hotels = data.result || []
+    const hotels = data.hotels || []
     const formattedHotels = formatHotelResponse(hotels, searchRequest)
     
     // Calculate summary
@@ -195,50 +187,15 @@ async function searchHotels(searchRequest: HotelSearchRequest, apiKey: string) {
   }
 }
 
-async function getDestinationId(destination: string): Promise<string> {
-  // In a real implementation, this would call Booking.com's destination API
-  // For now, return a mock destination ID
-  const destinationIds: { [key: string]: string } = {
-    'london': '-2601889',
-    'paris': '-1456928',
-    'dubai': '-782831',
-    'new york': '-2092174',
-    'tokyo': '-246227',
-    'bangkok': '-3414440',
-    'singapore': '-73635',
-    'sydney': '-1603135',
-    'rome': '-126693',
-    'barcelona': '-372490',
-    'amsterdam': '-2140479',
-    'istanbul': '-755070',
-    'cairo': '-290692',
-    'mumbai': '-2092174',
-    'lagos': '-394733',
-    'accra': '-394733',
-    'nairobi': '-1003668',
-    'cape town': '-1217916',
-    'casablanca': '-290692',
-    'marrakech': '-290692'
-  }
-
-  const destKey = Object.keys(destinationIds).find(key => 
-    destination.toLowerCase().includes(key.toLowerCase())
-  )
-  
-  return destinationIds[destKey || 'london'] || '-2601889'
-}
-
 function formatHotelResponse(hotels: any[], searchRequest: HotelSearchRequest): HotelOffer[] {
-  return hotels.slice(0, 20).map((hotel, index) => {
+  return hotels.map((hotel, index) => {
     const nights = calculateNights(searchRequest.checkIn, searchRequest.checkOut)
-    const pricePerNight = hotel.min_total_price ? 
-      convertToNGN(hotel.min_total_price / nights, hotel.currency_code || 'USD') :
-      convertToNGN(hotel.price_breakdown?.gross_price || 50, hotel.currency_code || 'USD')
+    const pricePerNight = convertToNGN(hotel.price?.amount || 50, hotel.price?.currency || 'USD')
     
     return {
-      id: hotel.hotel_id || `hotel-${index}`,
-      name: hotel.hotel_name || `Hotel ${index + 1}`,
-      rating: hotel.review_score || 4.0,
+      id: hotel.id || `hotel-${index}`,
+      name: hotel.name || `Hotel ${index + 1}`,
+      rating: hotel.rating || 4.0,
       price: {
         total: pricePerNight * nights,
         currency: 'NGN',
@@ -246,24 +203,20 @@ function formatHotelResponse(hotels: any[], searchRequest: HotelSearchRequest): 
       },
       location: {
         address: hotel.address || `${searchRequest.destination} City Center`,
-        distance: hotel.distance_to_cc ? `${hotel.distance_to_cc} km from city center` : '0.5 km from city center'
+        distance: hotel.distance || '0.5 km from city center'
       },
-      amenities: hotel.hotel_facilities?.slice(0, 6) || [
+      amenities: hotel.amenities || [
         'Free WiFi',
         'Air Conditioning',
         'Restaurant',
-        '24-hour Reception',
-        'Room Service',
-        'Parking'
+        '24-hour Reception'
       ],
-      images: hotel.max_photo_url ? [hotel.max_photo_url] : [
+      images: hotel.images || [
         'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg?auto=compress&cs=tinysrgb&w=400'
       ],
-      description: hotel.hotel_name_trans || hotel.hotel_name || 'Comfortable accommodation with modern amenities',
-      cancellationPolicy: hotel.is_free_cancellable ? 
-        'Free cancellation up to 24 hours before check-in' : 
-        'Non-refundable rate',
-      bookingUrl: hotel.url || `https://www.booking.com/hotel/${hotel.hotel_id || 'search'}.html`
+      description: hotel.description || 'Comfortable accommodation with modern amenities',
+      cancellationPolicy: hotel.cancellationPolicy || 'Free cancellation up to 24 hours before check-in',
+      bookingUrl: hotel.bookingUrl || `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(searchRequest.destination)}`
     }
   })
 }
@@ -285,15 +238,7 @@ function convertToNGN(amount: number, currency: string): number {
     'CAD': 1120,
     'AUD': 1050,
     'JPY': 10.5,
-    'CNY': 210,
-    'AED': 414,
-    'THB': 44,
-    'SGD': 1130,
-    'ZAR': 85,
-    'KES': 12,
-    'GHS': 95,
-    'MAD': 155, // Moroccan Dirham
-    'EGP': 48   // Egyptian Pound
+    'CNY': 210
   }
 
   const rate = exchangeRates[currency] || exchangeRates['USD']
@@ -323,7 +268,7 @@ function generateFallbackHotelData(searchRequest: HotelSearchRequest) {
         address: `${destination} City Center`,
         distance: '1.2 km from city center'
       },
-      amenities: ['Free WiFi', 'Air Conditioning', '24-hour Reception', 'Breakfast'],
+      amenities: ['Free WiFi', 'Air Conditioning', '24-hour Reception'],
       images: ['https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg?auto=compress&cs=tinysrgb&w=400'],
       description: 'Clean and comfortable budget accommodation with essential amenities',
       cancellationPolicy: 'Free cancellation up to 24 hours before check-in',
@@ -342,7 +287,7 @@ function generateFallbackHotelData(searchRequest: HotelSearchRequest) {
         address: `${destination} Business District`,
         distance: '0.8 km from city center'
       },
-      amenities: ['Free WiFi', 'Air Conditioning', 'Restaurant', 'Fitness Center', 'Room Service', 'Pool'],
+      amenities: ['Free WiFi', 'Air Conditioning', 'Restaurant', 'Fitness Center', 'Room Service'],
       images: ['https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=400'],
       description: 'Modern hotel with excellent service and convenient location',
       cancellationPolicy: 'Free cancellation up to 48 hours before check-in',
@@ -363,30 +308,11 @@ function generateFallbackHotelData(searchRequest: HotelSearchRequest) {
       },
       amenities: [
         'Free WiFi', 'Air Conditioning', 'Restaurant', 'Spa', 'Pool', 
-        'Concierge', 'Room Service', 'Valet Parking', 'Business Center', 'Gym'
+        'Concierge', 'Room Service', 'Valet Parking', 'Business Center'
       ],
       images: ['https://images.pexels.com/photos/338504/pexels-photo-338504.jpeg?auto=compress&cs=tinysrgb&w=400'],
       description: 'Luxury accommodation with world-class amenities and exceptional service',
       cancellationPolicy: 'Free cancellation up to 72 hours before check-in',
-      bookingUrl: `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(destination)}`
-    },
-    {
-      id: 'fallback-boutique-1',
-      name: `${destination} Boutique Hotel`,
-      rating: 4.5,
-      price: {
-        total: Math.round((basePrices.midrange + basePrices.luxury) / 2) * nights,
-        currency: 'NGN',
-        perNight: Math.round((basePrices.midrange + basePrices.luxury) / 2)
-      },
-      location: {
-        address: `${destination} Historic Quarter`,
-        distance: '0.6 km from city center'
-      },
-      amenities: ['Free WiFi', 'Air Conditioning', 'Restaurant', 'Bar', 'Concierge', 'Unique Design'],
-      images: ['https://images.pexels.com/photos/271639/pexels-photo-271639.jpeg?auto=compress&cs=tinysrgb&w=400'],
-      description: 'Stylish boutique hotel with personalized service and unique character',
-      cancellationPolicy: 'Free cancellation up to 48 hours before check-in',
       bookingUrl: `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(destination)}`
     }
   ]
@@ -408,95 +334,49 @@ function generateFallbackHotelData(searchRequest: HotelSearchRequest) {
 function getBasePricesForDestination(destination: string): { budget: number; midrange: number; luxury: number } {
   const destLower = destination.toLowerCase()
   
-  // Price multipliers based on destination cost of living and tourism level
+  // Price multipliers based on destination cost of living
   const priceMultipliers: { [key: string]: number } = {
-    // Very expensive destinations
-    'london': 3.0,
-    'paris': 2.8,
-    'new york': 3.5,
-    'tokyo': 3.2,
-    'sydney': 3.0,
-    'zurich': 4.0,
-    'singapore': 2.6,
-    'hong kong': 3.1,
-    'dubai': 2.4,
-    
     // Expensive destinations
-    'barcelona': 2.0,
-    'rome': 1.8,
-    'amsterdam': 2.5,
-    'berlin': 1.7,
-    'madrid': 1.6,
-    'vienna': 1.9,
-    'stockholm': 2.3,
-    'copenhagen': 2.7,
+    'london': 2.5,
+    'paris': 2.3,
+    'new york': 3.0,
+    'tokyo': 2.8,
+    'sydney': 2.6,
+    'zurich': 3.2,
+    'singapore': 2.4,
+    'hong kong': 2.7,
     
     // Moderate destinations
+    'dubai': 1.8,
+    'barcelona': 1.6,
+    'rome': 1.5,
+    'amsterdam': 2.0,
+    'berlin': 1.4,
     'prague': 1.2,
     'budapest': 1.0,
     'istanbul': 1.1,
-    'athens': 1.3,
-    'lisbon': 1.4,
-    'warsaw': 1.0,
-    'krakow': 0.9,
-    'bucharest': 0.8,
     
     // Budget-friendly destinations
     'bangkok': 0.6,
     'mumbai': 0.4,
     'cairo': 0.5,
     'marrakech': 0.7,
-    'tunis': 0.5,
-    'casablanca': 0.6,
-    'ho chi minh': 0.5,
-    'hanoi': 0.5,
-    'phnom penh': 0.4,
-    'vientiane': 0.4,
+    'budapest': 0.8,
+    'prague': 0.9,
+    'krakow': 0.7,
+    'lisbon': 1.1,
     
     // African destinations
     'lagos': 1.0,
-    'abuja': 1.1,
     'accra': 0.8,
     'nairobi': 0.7,
     'cape town': 0.9,
-    'johannesburg': 0.8,
+    'casablanca': 0.6,
+    'tunis': 0.5,
     'addis ababa': 0.4,
     'kampala': 0.5,
     'dar es salaam': 0.6,
-    'kigali': 0.7,
-    'lusaka': 0.6,
-    'harare': 0.5,
-    'maputo': 0.6,
-    'luanda': 1.5,
-    'kinshasa': 0.8,
-    'libreville': 1.2,
-    'douala': 0.9,
-    'yaounde': 0.8,
-    'bamako': 0.6,
-    'ouagadougou': 0.5,
-    'niamey': 0.6,
-    'ndjamena': 0.7,
-    'bangui': 0.8,
-    'malabo': 1.0,
-    'sao tome': 0.9,
-    'praia': 0.8,
-    'bissau': 0.5,
-    'conakry': 0.6,
-    'freetown': 0.5,
-    'monrovia': 0.6,
-    'banjul': 0.5,
-    'dakar': 0.8,
-    'nouakchott': 0.6,
-    'rabat': 0.7,
-    'algiers': 0.6,
-    'tripoli': 0.8,
-    'khartoum': 0.4,
-    'asmara': 0.5,
-    'djibouti': 0.9,
-    'mogadishu': 0.6,
-    'antananarivo': 0.5,
-    'port louis': 1.2,
-    'victoria': 2.0
+    'kigali': 0.7
   }
   
   const multiplier = Object.keys(priceMultipliers).find(key => 

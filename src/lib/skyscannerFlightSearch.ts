@@ -48,28 +48,7 @@ export class GoogleFlightSearch {
 
   static async getFlightPrices(origin: string, destination: string, departureDate: string, returnDate?: string): Promise<{ economy: number; business?: number; firstClass?: number; error?: string }> {
     try {
-      // Use Google Flights API through edge function
-      const { data, error } = await supabase.functions.invoke('google-flights', {
-        body: {
-          origin,
-          destination,
-          departureDate,
-          returnDate,
-          cabinClass: 'ECONOMY',
-          currency: 'NGN'
-        }
-      })
-
-      if (!error && data?.success && data?.data?.summary) {
-        const summary = data.data.summary
-        return {
-          economy: summary.cheapest,
-          business: summary.average * 2.5,
-          firstClass: summary.mostExpensive
-        }
-      }
-      
-      // Try direct search as fallback
+      // Search for economy flights
       const economyResult = await this.searchFlights({
         origin,
         destination,
@@ -136,8 +115,6 @@ export class GoogleFlightSearch {
       console.error('Flight price search error:', error)
       return { 
         economy: this.getFallbackPrice(origin, destination, 'ECONOMY'),
-        business: this.getFallbackPrice(origin, destination, 'BUSINESS'),
-        firstClass: this.getFallbackPrice(origin, destination, 'FIRST'),
         error: 'Search failed, using estimated pricing'
       }
     }
@@ -155,11 +132,6 @@ export class GoogleFlightSearch {
         'BKK': 420000, // Bangkok
         'CPT': 380000, // Cape Town
         'SYD': 720000, // Sydney
-        'CMN': 280000, // Casablanca
-        'CAI': 350000, // Cairo
-        'ADD': 300000, // Addis Ababa
-        'NBO': 250000, // Nairobi
-        'ACC': 120000, // Accra
         'default': 500000
       },
       'ABV': { // Abuja
@@ -167,18 +139,6 @@ export class GoogleFlightSearch {
         'CDG': 500000,
         'DXB': 340000,
         'JFK': 670000,
-        'NRT': 600000,
-        'BKK': 440000,
-        'ACC': 130000,
-        'default': 520000
-      },
-      'ACC': { // Accra
-        'LHR': 420000,
-        'CDG': 450000,
-        'DXB': 380000,
-        'JFK': 620000,
-        'LOS': 120000,
-        'ABV': 130000,
         'default': 520000
       },
       'default': {
@@ -191,9 +151,8 @@ export class GoogleFlightSearch {
 
     // Adjust for cabin class
     switch (cabinClass) {
-      case 'FIRST': return basePrice * 4
       case 'BUSINESS': return basePrice * 2.5
-      case 'PREMIUM_ECONOMY': return basePrice * 1.5
+      case 'FIRST': return basePrice * 4
       default: return basePrice
     }
   }
