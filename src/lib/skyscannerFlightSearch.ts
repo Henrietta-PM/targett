@@ -8,28 +8,79 @@ interface FlightSearchParams {
   adults?: number
   children?: number
   infants?: number
-  cabinClass?: 'ECONOMY' | 'PREMIUM_ECONOMY' | 'BUSINESS' | 'FIRST'
+  cabinClass?: 'economy' | 'premium_economy' | 'business' | 'first'
   currency?: string
 }
 
 interface FlightSearchResponse {
   success: boolean
-  data?: any
+  data?: {
+    flights: FlightOffer[]
+    summary: {
+      cheapest: number
+      average: number
+      mostExpensive: number
+      totalResults: number
+    }
+    searchParams: FlightSearchParams
+    timestamp: string
+  }
   error?: string
-  fallback?: any
 }
 
-export class GoogleFlightSearch {
+interface FlightOffer {
+  id: string
+  price: {
+    total: number
+    currency: string
+    originalPrice: number
+    originalCurrency: string
+  }
+  outbound: {
+    departure: {
+      airport: string
+      time: string
+      name: string
+    }
+    arrival: {
+      airport: string
+      time: string
+      name: string
+    }
+    duration: number
+    stops: number
+    airline: string
+    segments: any[]
+  }
+  return?: {
+    departure: {
+      airport: string
+      time: string
+      name: string
+    }
+    arrival: {
+      airport: string
+      time: string
+      name: string
+    }
+    duration: number
+    stops: number
+    airline: string
+    segments: any[]
+  }
+}
+
+export class SkyscannerFlightSearch {
   static async searchFlights(params: FlightSearchParams): Promise<FlightSearchResponse> {
     try {
-      console.log('Searching flights with Google Flights:', params)
+      console.log('Searching flights with Skyscanner:', params)
       
-      const { data, error } = await supabase.functions.invoke('google-flights', {
+      const { data, error } = await supabase.functions.invoke('skyscanner-flights', {
         body: params
       })
 
       if (error) {
-        console.error('Google Flights API error:', error)
+        console.error('Skyscanner API error:', error)
         return {
           success: false,
           error: error.message || 'Failed to search flights'
@@ -54,13 +105,13 @@ export class GoogleFlightSearch {
         destination,
         departureDate,
         returnDate,
-        cabinClass: 'ECONOMY',
+        cabinClass: 'economy',
         currency: 'NGN'
       })
 
-      if (!economyResult.success || !economyResult.data?.flights?.length) {
+      if (!economyResult.success || !economyResult.data?.flights.length) {
         return { 
-          economy: this.getFallbackPrice(origin, destination, 'ECONOMY'),
+          economy: this.getFallbackPrice(origin, destination, 'economy'),
           error: 'No flights found, using estimated pricing'
         }
       }
@@ -76,11 +127,11 @@ export class GoogleFlightSearch {
           destination,
           departureDate,
           returnDate,
-          cabinClass: 'BUSINESS',
+          cabinClass: 'business',
           currency: 'NGN'
         })
         
-        if (businessResult.success && businessResult.data?.flights?.length) {
+        if (businessResult.success && businessResult.data?.flights.length) {
           businessPrice = businessResult.data.summary.cheapest
         }
       } catch (error) {
@@ -95,11 +146,11 @@ export class GoogleFlightSearch {
           destination,
           departureDate,
           returnDate,
-          cabinClass: 'FIRST',
+          cabinClass: 'first',
           currency: 'NGN'
         })
         
-        if (firstResult.success && firstResult.data?.flights?.length) {
+        if (firstResult.success && firstResult.data?.flights.length) {
           firstClassPrice = firstResult.data.summary.cheapest
         }
       } catch (error) {
@@ -114,7 +165,7 @@ export class GoogleFlightSearch {
     } catch (error) {
       console.error('Flight price search error:', error)
       return { 
-        economy: this.getFallbackPrice(origin, destination, 'ECONOMY'),
+        economy: this.getFallbackPrice(origin, destination, 'economy'),
         error: 'Search failed, using estimated pricing'
       }
     }
@@ -151,8 +202,8 @@ export class GoogleFlightSearch {
 
     // Adjust for cabin class
     switch (cabinClass) {
-      case 'BUSINESS': return basePrice * 2.5
-      case 'FIRST': return basePrice * 4
+      case 'business': return basePrice * 2.5
+      case 'first': return basePrice * 4
       default: return basePrice
     }
   }
