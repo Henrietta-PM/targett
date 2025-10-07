@@ -8,10 +8,8 @@ import { TripDetailPage } from '../trips/TripDetailPage';
 import { SettingsPageFull } from '../settings/SettingsPageFull';
 import { ExplorePage } from './ExplorePage';
 import { AgencyDashboard } from './AgencyDashboard';
-import { Plus, Settings, Compass, Building2, User, CreditCard, Target, TrendingUp, Plane, MapPin, DollarSign, Calendar, Trash2 } from 'lucide-react';
+import { Plus, Settings, Compass, Building2, User, CreditCard, Target, TrendingUp } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { Card, CardContent } from '../ui/Card';
-import { Button } from '../ui/Button';
 
 interface DashboardProps {
   onOpenCreateTripModal: () => void;
@@ -19,58 +17,37 @@ interface DashboardProps {
 
 export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) => {
   const { user, signOut } = useAuth();
-  const { trips, loading, createTrip, updateTrip, deleteTrip } = useTrips();
+  const { trips, loading, createTrip, updateTrip } = useTrips();
   const navigate = useNavigate();
   const location = useLocation();
   
   const [activeTab, setActiveTab] = useState('overview');
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState('dashboard');
-  const [activeTripsTab, setActiveTripsTab] = useState('active');
-  const [tripFilter, setTripFilter] = useState('all');
-  const [deletingTripId, setDeletingTripId] = useState<string | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [currency, setCurrency] = useState('USD');
-
-  // Extract tripId from URL
-  const tripId = location.pathname.startsWith('/trip/') ? location.pathname.split('/trip/')[1] : null;
-
-  // Handle responsive design
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
 
   // Handle URL-based navigation
   useEffect(() => {
     if (tripId && trips.length > 0) {
-      const trip = trips.find(t => t.id === tripId);
+      const trip = trips.find(t => t.id === tripId)
       if (trip) {
-        setSelectedTripId(tripId);
+        setSelectedTripId(tripId)
       } else {
         // Trip not found, redirect to dashboard
-        navigate('/dashboard', { replace: true });
+        navigate('/dashboard', { replace: true })
       }
     } else if (location.pathname === '/settings') {
-      setIsSettingsOpen(true);
+      setIsSettingsOpen(true)
     } else if (location.pathname === '/explore') {
-      setActiveTab('explore');
+      setCurrentPage('explore')
     } else {
-      setActiveTab('overview');
-      setSelectedTripId(null);
-      setIsSettingsOpen(false);
+      setCurrentPage('dashboard')
+      setSelectedTripId(null)
+      setIsSettingsOpen(false)
     }
-  }, [tripId, trips, location.pathname, navigate]);
+  }, [tripId, trips, location.pathname, navigate])
 
   // Show agency dashboard for agency users - after all hooks are called
   if (user?.user_metadata?.user_type === 'agency') {
-    return <AgencyDashboard />;
+    return <AgencyDashboard />
   }
 
   const getCurrencySymbol = (curr: string) => {
@@ -83,104 +60,93 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
       'AUD': 'A$',
       'JPY': '¥',
       'CNY': '¥'
-    };
-    return symbols[curr] || '₦';
-  };
+    }
+    return symbols[curr] || '₦'
+  }
 
   const formatAmount = (amount: number) => {
-    const symbol = getCurrencySymbol(currency);
-    return `${symbol}${amount.toLocaleString()}`;
-  };
+    const symbol = getCurrencySymbol(currency)
+    return `${symbol}${amount.toLocaleString()}`
+  }
 
-  const totalSaved = trips.reduce((acc, trip) => acc + trip.current_amount, 0);
-  const totalTarget = trips.reduce((acc, trip) => acc + trip.target_amount, 0);
-  const completedTrips = trips.filter(trip => trip.current_amount >= trip.target_amount).length;
-  const activeTrips = trips.filter(trip => trip.status === 'active').length;
+  const totalSaved = trips.reduce((acc, trip) => acc + trip.current_amount, 0)
+  const totalTarget = trips.reduce((acc, trip) => acc + trip.target_amount, 0)
+  const completedTrips = trips.filter(trip => trip.current_amount >= trip.target_amount).length
+  const activeTrips = trips.filter(trip => trip.status === 'active').length
   const actionNeededTrips = trips.filter(trip => 
     trip.current_amount >= trip.target_amount && trip.status === 'active'
-  ).length;
+  ).length
   
   let filteredTrips = trips.filter(trip => {
     if (activeTripsTab === 'completed') {
       // Check if all checklist items are completed AND target date has passed
-      const targetDatePassed = trip.target_date ? new Date(trip.target_date) < new Date() : false;
-      return trip.status === 'completed' || (trip.current_amount >= trip.target_amount && targetDatePassed);
+      const targetDatePassed = trip.target_date ? new Date(trip.target_date) < new Date() : false
+      return trip.status === 'completed' || (trip.current_amount >= trip.target_amount && targetDatePassed)
     }
-    return trip.status === 'active';
-  });
+    return trip.status === 'active'
+  })
   
   // Apply action needed filter
   if (tripFilter === 'action-needed') {
-    filteredTrips = filteredTrips.filter(trip => trip.current_amount >= trip.target_amount);
+    filteredTrips = filteredTrips.filter(trip => trip.current_amount >= trip.target_amount)
   }
 
-  const handleTabChange = (tabId: string) => {
-    setActiveTab(tabId);
-    if (tabId === 'explore') {
-      navigate('/explore');
-    } else if (tabId === 'settings') {
-      navigate('/settings');
-    } else {
-      navigate('/dashboard');
-    }
-  };
-
   const handleDeleteTrip = async (tripId: string) => {
-    const confirmed = window.confirm('Are you sure you want to delete this trip? This action cannot be undone.');
-    if (!confirmed) return;
+    const confirmed = window.confirm('Are you sure you want to delete this trip? This action cannot be undone.')
+    if (!confirmed) return
 
-    setDeletingTripId(tripId);
+    setDeletingTripId(tripId)
     try {
-      const { error } = await deleteTrip(tripId);
-      if (error) throw error;
-      // toast.success('Trip deleted successfully');
+      const { error } = await deleteTrip(tripId)
+      if (error) throw error
+      toast.success('Trip deleted successfully')
     } catch (error: any) {
-      // toast.error('Failed to delete trip: ' + error.message);
+      toast.error('Failed to delete trip: ' + error.message)
     } finally {
-      setDeletingTripId(null);
+      setDeletingTripId(null)
     }
-  };
+  }
 
-  const handleTripCardClick = (trip: any) => {
-    setSelectedTripId(trip.id);
-  };
+  const handleTripCardClick = (trip: Trip) => {
+    setSelectedTrip(trip)
+  }
 
-  const handleViewDetails = (trip: any) => {
-    navigate(`/trip/${trip.id}`);
-  };
+  const handleViewDetails = (trip: Trip) => {
+    navigate(`/trip/${trip.id}`)
+  }
 
-  const handleAddFunds = (trip: any) => {
-    navigate(`/trip/${trip.id}`);
-  };
+  const handleAddFunds = (trip: Trip) => {
+    navigate(`/trip/${trip.id}`)
+  }
   
-  const handleCrossChecklist = (trip: any) => {
-    navigate(`/trip/${trip.id}`);
-  };
+  const handleCrossChecklist = (trip: Trip) => {
+    navigate(`/trip/${trip.id}`)
+  }
 
-  const getDurationFromTrip = (trip: any): number | undefined => {
+  const getDurationFromTrip = (trip: Trip): number | undefined => {
     // Try to extract duration from description
     if (trip.description) {
-      const durationMatch = trip.description.match(/(\d+)\s*days?/i);
+      const durationMatch = trip.description.match(/(\d+)\s*days?/i)
       if (durationMatch) {
-        return parseInt(durationMatch[1]);
+        return parseInt(durationMatch[1])
       }
     }
     
     // Calculate from target date if available
     if (trip.target_date) {
-      const today = new Date();
-      const targetDate = new Date(trip.target_date);
-      const diffTime = targetDate.getTime() - today.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      const today = new Date()
+      const targetDate = new Date(trip.target_date)
+      const diffTime = targetDate.getTime() - today.getTime()
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
       
       // Assume a typical trip duration based on time until travel
       if (diffDays > 0 && diffDays < 365) {
-        return Math.min(14, Math.max(3, Math.floor(diffDays / 30) + 3)); // 3-14 days based on planning time
+        return Math.min(14, Math.max(3, Math.floor(diffDays / 30) + 3)) // 3-14 days based on planning time
       }
     }
     
-    return undefined;
-  };
+    return undefined
+  }
 
   const stats = [
     {
@@ -199,7 +165,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
       textColor: 'text-orange-600',
       change: `${formatAmount(totalTarget - totalSaved)} to go`
     }
-  ];
+  ]
 
   if (loading) {
     return (
@@ -209,12 +175,21 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
           <p className="text-gray-600">Loading your trips...</p>
         </div>
       </div>
-    );
+    )
+  }
+
+  if (currentPage === 'create-trip') {
+    return (
+      <CreateTripPage 
+        onBack={() => setCurrentPage('dashboard')}
+        currency={currency}
+      />
+    )
   }
 
   // Show trip detail page if a trip is selected
   if (selectedTripId) {
-    const selectedTrip = trips.find(t => t.id === selectedTripId);
+    const selectedTrip = trips.find(t => t.id === selectedTripId)
     if (selectedTrip) {
       return (
         <TripDetailPage
@@ -222,7 +197,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
           onBack={() => navigate('/dashboard')}
           currency={currency}
         />
-      );
+      )
     }
   }
 
@@ -289,60 +264,58 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {activeTab === 'overview' ? (
-          <>
-            {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-              {stats.map((stat, index) => {
-                const Icon = stat.icon;
-                return (
-                  <motion.div
-                    key={stat.label}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                    className="bg-white rounded-lg shadow p-6"
-                  >
-                    <div className="flex items-center">
-                      <div className={`${stat.bgColor} p-3 rounded-lg`}>
-                        <Icon className={`w-6 h-6 ${stat.color}`} />
-                      </div>
-                      <div className="ml-4">
-                        <p className="text-sm font-medium text-gray-600">{stat.label}</p>
-                        <p className="text-2xl font-semibold text-gray-900">{stat.value}</p>
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          {stats.map((stat, index) => {
+            const Icon = stat.icon;
+            return (
+              <motion.div
+                key={stat.label}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+                className="bg-white rounded-lg shadow p-6"
+              >
+                <div className="flex items-center">
+                  <div className={`${stat.bgColor} p-3 rounded-lg`}>
+                    <Icon className={`w-6 h-6 ${stat.color}`} />
+                  </div>
+                  <div className="ml-4">
+                    <p className="text-sm font-medium text-gray-600">{stat.label}</p>
+                    <p className="text-2xl font-semibold text-gray-900">{stat.value}</p>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
 
             {/* Trip Plans Section */}
             <div>
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Your Trip Plans</h2>
                 <Button
-                  onClick={onOpenCreateTripModal}
+                  onClick={() => setCurrentPage('create-trip')}
                   className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white"
                 >
                   <Plus className="h-4 w-4" />
                   Create New Goal
                 </Button>
               </div>
+            ) : trips.length === 0 ? (
+              <div className="text-center py-8">
+                <Target className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No trips yet</h3>
+                <p className="text-gray-500 mb-4">Start planning your first trip to begin saving!</p>
+                <button
+                  onClick={onOpenCreateTripModal}
+                  className="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors"
+                >
+                  Create Your First Trip
+                </button>
+              </div>
 
-              {trips.length === 0 ? (
-                <div className="text-center py-8">
-                  <Target className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">No trips yet</h3>
-                  <p className="text-gray-500 mb-4">Start planning your first trip to begin saving!</p>
-                  <button
-                    onClick={onOpenCreateTripModal}
-                    className="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors"
-                  >
-                    Create Your First Trip
-                  </button>
-                </div>
-              ) : filteredTrips.length === 0 ? (
+              {filteredTrips.length === 0 ? (
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -364,40 +337,40 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
                       </p>
                       
                       {activeTripsTab === 'active' && (
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8 max-w-2xl mx-auto">
-                          <div className="text-center">
-                            <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-violet-600 rounded-xl flex items-center justify-center mx-auto mb-3">
-                              <MapPin className="h-6 w-6 text-white" />
-                            </div>
-                            <h4 className="font-semibold text-gray-900">Choose Destination</h4>
-                            <p className="text-sm text-gray-600">Pick where you want to go</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8 max-w-2xl mx-auto">
+                        <div className="text-center">
+                          <div className="w-12 h-12 bg-gradient-to-r from-purple-500 to-violet-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+                            <MapPin className="h-6 w-6 text-white" />
                           </div>
-                          <div className="text-center">
-                            <div className="w-12 h-12 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center mx-auto mb-3">
-                              <DollarSign className="h-6 w-6 text-white" />
-                            </div>
-                            <h4 className="font-semibold text-gray-900">Set Budget</h4>
-                            <p className="text-sm text-gray-600">Plan your trip costs</p>
-                          </div>
-                          <div className="text-center">
-                            <div className="w-12 h-12 bg-gradient-to-r from-orange-500 to-red-600 rounded-xl flex items-center justify-center mx-auto mb-3">
-                              <Calendar className="h-6 w-6 text-white" />
-                            </div>
-                            <h4 className="font-semibold text-gray-900">Save & Go</h4>
-                            <p className="text-sm text-gray-600">Reach your goal and travel</p>
-                          </div>
+                          <h4 className="font-semibold text-gray-900">Choose Destination</h4>
+                          <p className="text-sm text-gray-600">Pick where you want to go</p>
                         </div>
+                        <div className="text-center">
+                          <div className="w-12 h-12 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+                            <DollarSign className="h-6 w-6 text-white" />
+                          </div>
+                          <h4 className="font-semibold text-gray-900">Set Budget</h4>
+                          <p className="text-sm text-gray-600">Plan your trip costs</p>
+                        </div>
+                        <div className="text-center">
+                          <div className="w-12 h-12 bg-gradient-to-r from-orange-500 to-red-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+                            <Calendar className="h-6 w-6 text-white" />
+                          </div>
+                          <h4 className="font-semibold text-gray-900">Save & Go</h4>
+                          <p className="text-sm text-gray-600">Reach your goal and travel</p>
+                        </div>
+                      </div>
                       )}
 
                       {activeTripsTab === 'active' && (
                         <Button
-                          onClick={onOpenCreateTripModal}
-                          size="lg"
-                          className="bg-black hover:bg-gray-800 text-white"
-                        >
-                          <Plus className="h-5 w-5 mr-2" />
-                          Plan Your First Trip
-                        </Button>
+                        onClick={() => setCurrentPage('create-trip')}
+                        size="lg"
+                        className="bg-black hover:bg-gray-800 text-white"
+                      >
+                        <Plus className="h-5 w-5 mr-2" />
+                        Plan Your First Trip
+                      </Button>
                       )}
                     </CardContent>
                   </Card>
@@ -416,32 +389,32 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
                             </marker>
                           </defs>
                           {filteredTrips.map((_, index) => {
-                            if (index === filteredTrips.length - 1) return null;
+                            if (index === filteredTrips.length - 1) return null
                             
-                            const currentRow = Math.floor(index / 3);
-                            const currentCol = index % 3;
-                            const nextRow = Math.floor((index + 1) / 3);
-                            const nextCol = (index + 1) % 3;
+                            const currentRow = Math.floor(index / 3)
+                            const currentCol = index % 3
+                            const nextRow = Math.floor((index + 1) / 3)
+                            const nextCol = (index + 1) % 3
                             
                             // Calculate positions
-                            const cardWidth = 300;
-                            const cardHeight = 350;
-                            const gap = 24;
+                            const cardWidth = 300
+                            const cardHeight = 350
+                            const gap = 24
                             
-                            let startX, startY, endX, endY;
+                            let startX, startY, endX, endY
                             
                             if (currentRow === nextRow) {
                               // Same row - horizontal connection
-                              startX = (currentCol + 1) * cardWidth + currentCol * gap + cardWidth / 2;
-                              startY = currentRow * cardHeight + currentRow * gap + cardHeight / 2;
-                              endX = nextCol * cardWidth + nextCol * gap + cardWidth / 2;
-                              endY = nextRow * cardHeight + nextRow * gap + cardHeight / 2;
+                              startX = (currentCol + 1) * cardWidth + currentCol * gap + cardWidth / 2
+                              startY = currentRow * cardHeight + currentRow * gap + cardHeight / 2
+                              endX = nextCol * cardWidth + nextCol * gap + cardWidth / 2
+                              endY = nextRow * cardHeight + nextRow * gap + cardHeight / 2
                             } else {
                               // Different row - vertical connection
-                              startX = currentCol * cardWidth + currentCol * gap + cardWidth / 2;
-                              startY = (currentRow + 1) * cardHeight + currentRow * gap;
-                              endX = nextCol * cardWidth + nextCol * gap + cardWidth / 2;
-                              endY = nextRow * cardHeight + nextRow * gap;
+                              startX = currentCol * cardWidth + currentCol * gap + cardWidth / 2
+                              startY = (currentRow + 1) * cardHeight + currentRow * gap
+                              endX = nextCol * cardWidth + nextCol * gap + cardWidth / 2
+                              endY = nextRow * cardHeight + nextRow * gap
                             }
                             
                             return (
@@ -460,7 +433,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
                                   {index + 2}
                                 </text>
                               </g>
-                            );
+                            )
                           })}
                         </svg>
                       )}
@@ -468,7 +441,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
                       {/* Trip Cards in Snake Pattern */}
                       <div className="grid grid-cols-3 gap-6 relative z-10">
                         {filteredTrips.map((trip, index) => {
-                          const isFullyFunded = trip.current_amount >= trip.target_amount;
+                          const isFullyFunded = trip.current_amount >= trip.target_amount
                           
                           return (
                             <motion.div
@@ -504,8 +477,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
                                   variant="ghost"
                                   size="sm"
                                   onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteTrip(trip.id);
+                                    e.stopPropagation()
+                                    handleDeleteTrip(trip.id)
                                   }}
                                   disabled={deletingTripId === trip.id}
                                   className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full shadow-lg"
@@ -514,7 +487,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
                                 </Button>
                               </div>
                             </motion.div>
-                          );
+                          )
                         })}
                       </div>
                     </div>
@@ -522,7 +495,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
                     /* Mobile/Tablet Vertical Flow */
                     <div className="space-y-6">
                       {filteredTrips.map((trip, index) => {
-                        const isFullyFunded = trip.current_amount >= trip.target_amount;
+                        const isFullyFunded = trip.current_amount >= trip.target_amount
                         
                         return (
                           <motion.div
@@ -552,8 +525,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
                               variant="ghost"
                               size="sm"
                               onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteTrip(trip.id);
+                                e.stopPropagation()
+                                handleDeleteTrip(trip.id)
                               }}
                               disabled={deletingTripId === trip.id}
                               className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white p-2 rounded-full shadow-lg"
@@ -561,7 +534,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
                               <Trash2 className="h-3 w-3" />
                             </Button>
                           </motion.div>
-                        );
+                        )
                       })}
                     </div>
                   )}
@@ -569,9 +542,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
               )}
             </div>
           </>
-        ) : activeTab === 'explore' ? (
+        ) : (
           <ExplorePage currency={currency} />
-        ) : null}
+        )}
       </main>
 
       {isSettingsOpen && (
