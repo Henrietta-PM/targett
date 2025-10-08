@@ -5,11 +5,15 @@ import { useTrips } from '../../hooks/useTrips';
 import { TripCard } from '../trips/TripCard';
 import { CreateTripModal } from '../trips/CreateTripModal';
 import { TripDetailPage } from '../trips/TripDetailPage';
+import { CreateTripPage } from '../trips/CreateTripPage';
 import { SettingsPageFull } from '../settings/SettingsPageFull';
 import { ExplorePage } from './ExplorePage';
 import { AgencyDashboard } from './AgencyDashboard';
-import { Plus, Settings, Compass, Building2, User, CreditCard, Target, TrendingUp } from 'lucide-react';
+import { Plus, Settings, Compass, Building2, User, CreditCard, Target, TrendingUp, Plane, MapPin, DollarSign, Calendar, Trash2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { Button } from '../ui/Button';
+import { Card, CardContent } from '../ui/Card';
+import toast from 'react-hot-toast';
 
 interface DashboardProps {
   onOpenCreateTripModal: () => void;
@@ -17,33 +21,62 @@ interface DashboardProps {
 
 export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) => {
   const { user, signOut } = useAuth();
-  const { trips, loading, createTrip, updateTrip } = useTrips();
+  const { trips, loading, createTrip, updateTrip, deleteTrip } = useTrips();
   const navigate = useNavigate();
   const location = useLocation();
-  
+
   const [activeTab, setActiveTab] = useState('overview');
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState('dashboard');
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [currency, setCurrency] = useState('NGN');
+  const [activeTripsTab, setActiveTripsTab] = useState('active');
+  const [tripFilter, setTripFilter] = useState('all');
+  const [deletingTripId, setDeletingTripId] = useState<string | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
 
-  // Handle URL-based navigation
+  const handleTabChange = (tabId: string) => {
+    setActiveTab(tabId);
+    if (tabId === 'explore') {
+      setCurrentPage('explore');
+    } else if (tabId === 'settings') {
+      setIsSettingsOpen(true);
+    } else {
+      setCurrentPage('dashboard');
+      setIsSettingsOpen(false);
+    }
+  };
+
   useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 1024);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const tripId = searchParams.get('trip');
+
     if (tripId && trips.length > 0) {
-      const trip = trips.find(t => t.id === tripId)
+      const trip = trips.find(t => t.id === tripId);
       if (trip) {
-        setSelectedTripId(tripId)
+        setSelectedTripId(tripId);
       } else {
-        // Trip not found, redirect to dashboard
-        navigate('/dashboard', { replace: true })
+        navigate('/dashboard', { replace: true });
       }
     } else if (location.pathname === '/settings') {
-      setIsSettingsOpen(true)
+      setIsSettingsOpen(true);
     } else if (location.pathname === '/explore') {
-      setCurrentPage('explore')
+      setCurrentPage('explore');
     } else {
-      setCurrentPage('dashboard')
-      setSelectedTripId(null)
-      setIsSettingsOpen(false)
+      setCurrentPage('dashboard');
+      setSelectedTripId(null);
+      setIsSettingsOpen(false);
     }
-  }, [tripId, trips, location.pathname, navigate])
+  }, [trips, location.pathname, location.search, navigate])
 
   // Show agency dashboard for agency users - after all hooks are called
   if (user?.user_metadata?.user_type === 'agency') {
@@ -264,58 +297,49 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          {stats.map((stat, index) => {
-            const Icon = stat.icon;
-            return (
-              <motion.div
-                key={stat.label}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="bg-white rounded-lg shadow p-6"
-              >
-                <div className="flex items-center">
-                  <div className={`${stat.bgColor} p-3 rounded-lg`}>
-                    <Icon className={`w-6 h-6 ${stat.color}`} />
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">{stat.label}</p>
-                    <p className="text-2xl font-semibold text-gray-900">{stat.value}</p>
-                  </div>
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
+        {activeTab === 'overview' && (
+          <>
+            {/* Stats Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+              {stats.map((stat, index) => {
+                const Icon = stat.icon;
+                return (
+                  <motion.div
+                    key={stat.label}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                    className="bg-white rounded-lg shadow p-6"
+                  >
+                    <div className="flex items-center">
+                      <div className={`${stat.bgColor} p-3 rounded-lg`}>
+                        <Icon className={`w-6 h-6 ${stat.color}`} />
+                      </div>
+                      <div className="ml-4">
+                        <p className="text-sm font-medium text-gray-600">{stat.label}</p>
+                        <p className="text-2xl font-semibold text-gray-900">{stat.value}</p>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
 
             {/* Trip Plans Section */}
             <div>
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Your Trip Plans</h2>
-                <Button
-                  onClick={() => setCurrentPage('create-trip')}
-                  className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white"
-                >
-                  <Plus className="h-4 w-4" />
-                  Create New Goal
-                </Button>
-              </div>
-            ) : trips.length === 0 ? (
-              <div className="text-center py-8">
-                <Target className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No trips yet</h3>
-                <p className="text-gray-500 mb-4">Start planning your first trip to begin saving!</p>
-                <button
-                  onClick={onOpenCreateTripModal}
-                  className="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors"
-                >
-                  Create Your First Trip
-                </button>
-              </div>
-
-              {filteredTrips.length === 0 ? (
+              {trips.length === 0 ? (
+                <div className="text-center py-8">
+                  <Target className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No trips yet</h3>
+                  <p className="text-gray-500 mb-4">Start planning your first trip to begin saving!</p>
+                  <button
+                    onClick={onOpenCreateTripModal}
+                    className="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors"
+                  >
+                    Create Your First Trip
+                  </button>
+                </div>
+              ) : filteredTrips.length === 0 ? (
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -542,7 +566,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onOpenCreateTripModal }) =
               )}
             </div>
           </>
-        ) : (
+        )}
+
+        {activeTab === 'explore' && (
           <ExplorePage currency={currency} />
         )}
       </main>
