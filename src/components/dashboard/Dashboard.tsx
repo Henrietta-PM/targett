@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Plus, Plane, MapPin, Calendar, DollarSign, Target, TrendingUp, User, LogOut, Trash2, Menu, X, ChevronDown } from 'lucide-react'
 import { Button } from '../ui/Button'
@@ -21,6 +22,9 @@ type Trip = Database['public']['Tables']['goals']['Row']
 export const Dashboard: React.FC = () => {
   const { user, signOut } = useAuth()
   const { trips, loading, deleteTrip } = useTrips()
+  const { tripId } = useParams()
+  const navigate = useNavigate()
+  const location = useLocation()
   
   const [selectedTrip, setSelectedTrip] = useState<Trip | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
@@ -32,6 +36,7 @@ export const Dashboard: React.FC = () => {
   const [activeTripsTab, setActiveTripsTab] = useState<'active' | 'completed'>('active')
   const [tripFilter, setTripFilter] = useState<'all' | 'action-needed'>('all')
   const [isMobile, setIsMobile] = useState(false)
+  const [selectedTripId, setSelectedTripId] = useState<string | null>(null)
 
   useEffect(() => {
     // Check if mobile
@@ -45,6 +50,26 @@ export const Dashboard: React.FC = () => {
     }
   }, [])
 
+  // Handle URL-based navigation
+  useEffect(() => {
+    if (tripId && trips.length > 0) {
+      const trip = trips.find(t => t.id === tripId)
+      if (trip) {
+        setSelectedTripId(tripId)
+      } else {
+        // Trip not found, redirect to dashboard
+        navigate('/dashboard', { replace: true })
+      }
+    } else if (location.pathname === '/settings') {
+      setIsSettingsOpen(true)
+    } else if (location.pathname === '/explore') {
+      setCurrentPage('explore')
+    } else {
+      setCurrentPage('dashboard')
+      setSelectedTripId(null)
+      setIsSettingsOpen(false)
+    }
+  }, [tripId, trips, location.pathname, navigate])
   // Show agency dashboard for agency users - after all hooks are called
   if (user?.user_metadata?.user_type === 'agency') {
     return <AgencyDashboard />
@@ -112,18 +137,15 @@ export const Dashboard: React.FC = () => {
   }
 
   const handleViewDetails = (trip: Trip) => {
-    setSelectedTrip(trip)
-    setCurrentModalTab('overview')
+    navigate(`/trip/${trip.id}`)
   }
 
   const handleAddFunds = (trip: Trip) => {
-    setSelectedTrip(trip)
-    setCurrentModalTab('banking')
+    navigate(`/trip/${trip.id}`)
   }
   
   const handleCrossChecklist = (trip: Trip) => {
-    setSelectedTrip(trip)
-    setCurrentModalTab('checklist')
+    navigate(`/trip/${trip.id}`)
   }
 
   const getDurationFromTrip = (trip: Trip): number | undefined => {
@@ -210,6 +232,19 @@ export const Dashboard: React.FC = () => {
     )
   }
 
+  // Show trip detail page if a trip is selected
+  if (selectedTripId) {
+    const selectedTrip = trips.find(t => t.id === selectedTripId)
+    if (selectedTrip) {
+      return (
+        <TripDetailPage
+          trip={selectedTrip}
+          onBack={() => navigate('/dashboard')}
+          currency={currency}
+        />
+      )
+    }
+  }
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
@@ -252,7 +287,7 @@ export const Dashboard: React.FC = () => {
                   <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
                     <button
                       onClick={() => {
-                        setIsSettingsOpen(true)
+                        navigate('/settings')
                         setShowProfileMenu(false)
                       }}
                       className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
@@ -636,17 +671,10 @@ export const Dashboard: React.FC = () => {
         )}
       </main>
 
-      {selectedTrip && (
-        <TripDetailPage
-          trip={selectedTrip}
-          onBack={() => setSelectedTrip(null)}
-          currency={currency}
-        />
-      )}
 
       {isSettingsOpen && (
         <SettingsPageFull
-          onBack={() => setIsSettingsOpen(false)}
+          onBack={() => navigate('/dashboard')}
           currency={currency}
           onCurrencyChange={setCurrency}
         />

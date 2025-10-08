@@ -38,8 +38,17 @@ export const TripItineraryManager: React.FC<TripItineraryManagerProps> = ({
   const [loadingMore, setLoadingMore] = useState(false)
   const [draggedItem, setDraggedItem] = useState<Activity | null>(null)
   const [dragOverDay, setDragOverDay] = useState<number | null>(null)
+  const [isMobile, setIsMobile] = useState(false)
   const { updateTrip } = useTrips()
 
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768)
+    }
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
   const getCurrencySymbol = (curr: string) => {
     const symbols: { [key: string]: string } = {
       'NGN': '₦', 'USD': '$', 'EUR': '€', 'GBP': '£', 'CAD': 'C$', 'AUD': 'A$', 'JPY': '¥', 'CNY': '¥'
@@ -132,11 +141,19 @@ export const TripItineraryManager: React.FC<TripItineraryManagerProps> = ({
     setDraggedItem(activity)
   }
 
+  const handleTouchStart = (activity: Activity) => {
+    if (isMobile) {
+      setDraggedItem(activity)
+    }
+  }
   const handleDragOver = (e: React.DragEvent, day: number) => {
     e.preventDefault()
     setDragOverDay(day)
   }
 
+  const handleTouchMove = (e: React.TouchEvent) => {
+    e.preventDefault()
+  }
   const handleDrop = (e: React.DragEvent, day: number) => {
     e.preventDefault()
     if (draggedItem) {
@@ -146,6 +163,13 @@ export const TripItineraryManager: React.FC<TripItineraryManagerProps> = ({
     }
   }
 
+  const handleTouchEnd = (day: number) => {
+    if (draggedItem && isMobile) {
+      handleDayChange(draggedItem.id, day)
+      setDraggedItem(null)
+      setDragOverDay(null)
+    }
+  }
   const getDaysArray = () => {
     // Get trip duration from description or default to 7 days
     const durationMatch = trip.description?.match(/(\d+)\s*days?/i)
@@ -213,6 +237,15 @@ export const TripItineraryManager: React.FC<TripItineraryManagerProps> = ({
             </Button>
           </div>
           
+          {isMobile && (
+            <div className="bg-blue-50 p-3 rounded-lg border border-blue-200 mb-4">
+              <p className="text-blue-800 text-sm">
+                📱 <strong>Mobile Tip:</strong> Tap an activity to select it, then tap a day card to move it there. 
+                Or use the dropdown menu next to each activity to change its day.
+              </p>
+            </div>
+          )}
+          
           <div className="grid gap-4">
             {days.map(day => {
               const dayActivities = getActivitiesForDay(day)
@@ -225,10 +258,11 @@ export const TripItineraryManager: React.FC<TripItineraryManagerProps> = ({
                     className={`min-h-[100px] p-4 ${dragOverDay === day ? 'bg-purple-50 border-purple-300' : ''}`}
                     onDragOver={(e) => handleDragOver(e, day)}
                     onDrop={(e) => handleDrop(e, day)}
+                    onTouchEnd={() => handleTouchEnd(day)}
                   >
                     {dayActivities.length === 0 ? (
                       <div className="flex items-center justify-center h-16 text-gray-500 text-sm border-2 border-dashed border-gray-300 rounded-lg">
-                        Drop activities here or click "Add More" to plan this day
+                        {isMobile ? 'Tap an activity below, then tap here to add it to this day' : 'Drop activities here or click "Add More" to plan this day'}
                       </div>
                     ) : (
                       <div className="space-y-3">
@@ -237,12 +271,16 @@ export const TripItineraryManager: React.FC<TripItineraryManagerProps> = ({
                             key={activity.id}
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="bg-white border border-gray-200 rounded-lg p-3 cursor-move hover:shadow-md transition-shadow"
+                            className={`bg-white border border-gray-200 rounded-lg p-3 hover:shadow-md transition-shadow ${
+                              isMobile ? 'cursor-pointer' : 'cursor-move'
+                            } ${draggedItem?.id === activity.id ? 'ring-2 ring-purple-500 bg-purple-50' : ''}`}
                             draggable
                             onDragStart={() => handleDragStart(activity)}
+                            onTouchStart={() => handleTouchStart(activity)}
+                            onTouchMove={handleTouchMove}
                           >
                             <div className="flex items-center gap-3">
-                              <GripVertical className="h-4 w-4 text-gray-400" />
+                              <GripVertical className={`h-4 w-4 ${draggedItem?.id === activity.id ? 'text-purple-600' : 'text-gray-400'}`} />
                               <div className="flex-1">
                                 <div className="flex items-center justify-between">
                                   <h6 className="font-medium text-gray-900">{activity.name}</h6>
@@ -250,6 +288,18 @@ export const TripItineraryManager: React.FC<TripItineraryManagerProps> = ({
                                     <span className="text-purple-600 font-semibold text-sm">
                                       {formatAmount(activity.price)}
                                     </span>
+                                    {isMobile && (
+                                      <select
+                                        value={activity.day || 1}
+                                        onChange={(e) => handleDayChange(activity.id, parseInt(e.target.value))}
+                                        className="text-xs border border-gray-300 rounded px-2 py-1"
+                                        onClick={(e) => e.stopPropagation()}
+                                      >
+                                        {days.map(day => (
+                                          <option key={day} value={day}>Day {day}</option>
+                                        ))}
+                                      </select>
+                                    )}
                                     <button
                                       onClick={() => handleActivityRemove(activity.id)}
                                       className="text-red-500 hover:text-red-700 p-1"

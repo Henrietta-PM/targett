@@ -243,13 +243,6 @@ export const TripCard: React.FC<TripCardProps> = ({
                 <span>{memberCount} member{memberCount !== 1 ? 's' : ''}</span>
               </div>
             )}
-
-            {duration && (
-              <div className="flex items-center gap-1 text-sm text-gray-600">
-                <Clock className="w-4 h-4" />
-                <span>{duration} day{duration !== 1 ? 's' : ''} trip</span>
-              </div>
-            )}
           </div>
           
           <div className="flex items-center gap-2 pt-2">
