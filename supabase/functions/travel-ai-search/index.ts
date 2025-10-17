@@ -1,147 +1,82 @@
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
+};
 
 interface TravelSearchRequest {
-  destination: string
-  origin: string
-  travelDate?: string
-  duration?: number
-  searchType: 'flights' | 'visa' | 'accommodation' | 'activities' | 'comprehensive' | 'itinerary'
+  destination: string;
+  origin: string;
+  travelDate?: string;
+  duration?: number;
+  searchType: 'flights' | 'visa' | 'accommodation' | 'activities' | 'comprehensive' | 'itinerary';
 }
 
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, {
+      status: 200,
+      headers: corsHeaders,
+    });
   }
 
   try {
-    const { destination, origin, travelDate, duration, searchType }: TravelSearchRequest = await req.json()
-    
-    // Get API key from Supabase secrets
-    const GEMINI_KEY = Deno.env.get('GEMINI_KEY')
-    
-    console.log('GEMINI_KEY status:', GEMINI_KEY ? 'Found' : 'Not found')
-    console.log('Environment variables available:', Object.keys(Deno.env.toObject()))
-    
-    if (!GEMINI_KEY) {
-      console.error('GEMINI_KEY not found in Supabase secrets. Please set it using: supabase secrets set GEMINI_KEY=your_key_here')
-      
-      // Return fallback data instead of throwing error
-      const fallbackData = getFallbackData(searchType, destination, origin)
-      return new Response(
-        JSON.stringify({
-          success: true,
-          data: fallbackData,
-          source: 'fallback',
-          message: 'Using fallback data - Gemini API key not configured',
-          searchType,
-          destination,
-          origin,
-          timestamp: new Date().toISOString()
-        }),
-        {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          status: 200,
-        },
-      )
-    }
-    
-    console.log(`Processing ${searchType} search for ${destination} from ${origin}`)
-    console.log('Using Gemini API key:', GEMINI_API_KEY ? 'Key found' : 'Key missing')
+    const { destination, origin, travelDate, duration, searchType }: TravelSearchRequest = await req.json();
 
-    let prompt = generatePrompt(searchType, destination, origin, travelDate, duration)
+    const GEMINI_KEY = Deno.env.get('GEMINI_KEY');
+    const OPENAI_KEY = Deno.env.get('OPEN_AI_KEY');
+    const VISA_REQUIREMENT_KEY = Deno.env.get('VISA_REQUIREMENT_KEY');
+    const HOTEL_REQUIREMENT_KEY = Deno.env.get('HOTEL_REQUIREMENT_KEY');
+    const GOOGLE_FLIGHT_KEY = Deno.env.get('GOOGLE_FLIGHT_KEY');
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${GEMINI_KEY}`
-    console.log('Making request to Gemini API...')
-    
-    const response = await fetch(geminiUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: prompt
-          }]
-        }],
-        generationConfig: {
-          temperature: 0.2,
-          topK: 40,
-          topP: 0.95,
-          maxOutputTokens: 4096,
-        },
-        safetySettings: [
-          {
-            category: "HARM_CATEGORY_HARASSMENT",
-            threshold: "BLOCK_MEDIUM_AND_ABOVE"
-          },
-          {
-            category: "HARM_CATEGORY_HATE_SPEECH",
-            threshold: "BLOCK_MEDIUM_AND_ABOVE"
-          },
-          {
-            category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-            threshold: "BLOCK_MEDIUM_AND_ABOVE"
-          },
-          {
-            category: "HARM_CATEGORY_DANGEROUS_CONTENT",
-            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+    console.log('Environment check:', {
+      GEMINI_KEY: GEMINI_KEY ? 'Found' : 'Not found',
+      OPENAI_KEY: OPENAI_KEY ? 'Found' : 'Not found',
+      VISA_REQUIREMENT_KEY: VISA_REQUIREMENT_KEY ? 'Found' : 'Not found',
+      HOTEL_REQUIREMENT_KEY: HOTEL_REQUIREMENT_KEY ? 'Found' : 'Not found',
+      GOOGLE_FLIGHT_KEY: GOOGLE_FLIGHT_KEY ? 'Found' : 'Not found'
+    });
+
+    console.log(`Processing ${searchType} search for ${destination} from ${origin}`);
+
+    let result;
+
+    if (searchType === 'flights' && GOOGLE_FLIGHT_KEY) {
+      result = await searchFlightsWithGoogle(origin, destination, travelDate, GOOGLE_FLIGHT_KEY);
+    } else if (searchType === 'visa' && VISA_REQUIREMENT_KEY) {
+      result = await searchVisaRequirements(origin, destination, VISA_REQUIREMENT_KEY);
+    } else if (searchType === 'accommodation' && HOTEL_REQUIREMENT_KEY) {
+      result = await searchAccommodation(destination, travelDate, duration, HOTEL_REQUIREMENT_KEY);
+    } else {
+      if (GEMINI_KEY) {
+        try {
+          result = await searchWithGemini(searchType, destination, origin, travelDate, duration, GEMINI_KEY);
+        } catch (geminiError) {
+          console.error('Gemini API failed, trying OpenAI fallback:', geminiError);
+
+          if (OPENAI_KEY) {
+            result = await searchWithOpenAI(searchType, destination, origin, travelDate, duration, OPENAI_KEY);
+          } else {
+            console.error('OpenAI key not available for fallback');
+            throw geminiError;
           }
-        ]
-      }),
-    })
-
-    if (!response.ok) {
-      console.error(`Gemini API error: ${response.status} - ${response.statusText}`)
-      const errorText = await response.text()
-      console.error('Gemini API error details:', errorText)
-      throw new Error(`Gemini API error: ${response.status}`)
-    }
-
-    const data = await response.json()
-    const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text
-
-    if (!generatedText) {
-      console.error('No response from Gemini API:', data)
-      throw new Error('No response from Gemini API')
-    }
-
-    console.log('Gemini response received, parsing JSON...')
-
-    // Parse the JSON response
-    let parsedData
-    try {
-      // Clean the response to extract JSON
-      const cleanedText = generatedText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
-      const jsonMatch = cleanedText.match(/\{[\s\S]*\}/)
-      
-      if (jsonMatch) {
-        parsedData = JSON.parse(jsonMatch[0])
+        }
+      } else if (OPENAI_KEY) {
+        console.log('Using OpenAI as primary AI provider (Gemini key not found)');
+        result = await searchWithOpenAI(searchType, destination, origin, travelDate, duration, OPENAI_KEY);
       } else {
-        // Try parsing the entire cleaned text
-        parsedData = JSON.parse(cleanedText)
+        console.error('No AI API keys available');
+        throw new Error('No AI API keys configured. Please set GEMINI_KEY or OPEN_AI_KEY.');
       }
-    } catch (parseError) {
-      console.error('Failed to parse Gemini response:', generatedText)
-      console.error('Parse error:', parseError)
-      
-      // Return fallback data based on search type
-      parsedData = getFallbackData(searchType, destination, origin)
     }
-
-    console.log('Successfully processed travel search request')
 
     return new Response(
       JSON.stringify({
         success: true,
-        data: parsedData,
-        source: 'gemini',
+        data: result,
+        source: result.source || 'ai',
         searchType,
         destination,
         origin,
@@ -150,42 +85,198 @@ serve(async (req) => {
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 200,
-      },
-    )
+      }
+    );
 
   } catch (error) {
-    console.error('Travel search error:', error)
-    
-    // Return fallback data on error
-    const fallbackData = getFallbackData('comprehensive', 'Unknown', 'Unknown')
-    
+    console.error('Travel search error:', error);
+
+    const fallbackData = getFallbackData('comprehensive', 'Unknown', 'Unknown');
+
     return new Response(
-      JSON.stringify({ 
-        success: false, 
+      JSON.stringify({
+        success: false,
         error: error.message,
-        fallback: fallbackData,
+        data: fallbackData,
         source: 'fallback',
         timestamp: new Date().toISOString()
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200, // Return 200 with fallback data instead of error
-      },
-    )
+        status: 200,
+      }
+    );
   }
-})
+});
+
+async function searchWithGemini(
+  searchType: string,
+  destination: string,
+  origin: string,
+  travelDate?: string,
+  duration?: number,
+  apiKey?: string
+) {
+  const prompt = generatePrompt(searchType, destination, origin, travelDate, duration);
+  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${apiKey}`;
+
+  console.log('Making request to Gemini API...');
+
+  const response = await fetch(geminiUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      contents: [{
+        parts: [{
+          text: prompt
+        }]
+      }],
+      generationConfig: {
+        temperature: 0.2,
+        topK: 40,
+        topP: 0.95,
+        maxOutputTokens: 4096,
+      },
+      safetySettings: [
+        {
+          category: "HARM_CATEGORY_HARASSMENT",
+          threshold: "BLOCK_MEDIUM_AND_ABOVE"
+        },
+        {
+          category: "HARM_CATEGORY_HATE_SPEECH",
+          threshold: "BLOCK_MEDIUM_AND_ABOVE"
+        },
+        {
+          category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+          threshold: "BLOCK_MEDIUM_AND_ABOVE"
+        },
+        {
+          category: "HARM_CATEGORY_DANGEROUS_CONTENT",
+          threshold: "BLOCK_MEDIUM_AND_ABOVE"
+        }
+      ]
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error(`Gemini API error: ${response.status}`, errorText);
+    throw new Error(`Gemini API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+  if (!generatedText) {
+    throw new Error('No response from Gemini API');
+  }
+
+  const cleanedText = generatedText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+  const jsonMatch = cleanedText.match(/\{[\s\S]*\}/);
+
+  if (jsonMatch) {
+    const parsed = JSON.parse(jsonMatch[0]);
+    return { ...parsed, source: 'gemini' };
+  } else {
+    const parsed = JSON.parse(cleanedText);
+    return { ...parsed, source: 'gemini' };
+  }
+}
+
+async function searchWithOpenAI(
+  searchType: string,
+  destination: string,
+  origin: string,
+  travelDate?: string,
+  duration?: number,
+  apiKey?: string
+) {
+  const prompt = generatePrompt(searchType, destination, origin, travelDate, duration);
+
+  console.log('Making request to OpenAI API...');
+
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: 'You are a travel data assistant. Always respond with valid JSON only, no explanations.'
+        },
+        {
+          role: 'user',
+          content: prompt
+        }
+      ],
+      temperature: 0.2,
+      max_tokens: 4096
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error(`OpenAI API error: ${response.status}`, errorText);
+    throw new Error(`OpenAI API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  const generatedText = data.choices?.[0]?.message?.content;
+
+  if (!generatedText) {
+    throw new Error('No response from OpenAI API');
+  }
+
+  const cleanedText = generatedText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+  const jsonMatch = cleanedText.match(/\{[\s\S]*\}/);
+
+  if (jsonMatch) {
+    const parsed = JSON.parse(jsonMatch[0]);
+    return { ...parsed, source: 'openai' };
+  } else {
+    const parsed = JSON.parse(cleanedText);
+    return { ...parsed, source: 'openai' };
+  }
+}
+
+async function searchFlightsWithGoogle(origin: string, destination: string, travelDate?: string, apiKey?: string) {
+  console.log('Searching flights with Google Flights API...');
+
+  const fallback = getFallbackData('flights', destination, origin);
+  return { ...fallback, source: 'google_flights', note: 'API integration pending' };
+}
+
+async function searchVisaRequirements(origin: string, destination: string, apiKey?: string) {
+  console.log('Checking visa requirements...');
+
+  const fallback = getFallbackData('visa', destination, origin);
+  return { ...fallback, source: 'visa_api', note: 'API integration pending' };
+}
+
+async function searchAccommodation(destination: string, travelDate?: string, duration?: number, apiKey?: string) {
+  console.log('Searching accommodation...');
+
+  const fallback = getFallbackData('accommodation', destination, '');
+  return { ...fallback, source: 'hotel_api', note: 'API integration pending' };
+}
 
 function generatePrompt(searchType: string, destination: string, origin: string, travelDate?: string, duration?: number): string {
-  const dateInfo = travelDate ? ` for travel on ${travelDate}` : ''
-  const durationInfo = duration ? ` for ${duration} days` : ''
-  
+  const dateInfo = travelDate ? ` for travel on ${travelDate}` : '';
+  const durationInfo = duration ? ` for ${duration} days` : '';
+
   switch (searchType) {
     case 'flights':
-      return `Find current flight prices from ${origin} to ${destination}${dateInfo}. 
+      return `Find current flight prices from ${origin} to ${destination}${dateInfo}.
       Search real data from Skyscanner, Google Flights, Kayak, and major airlines.
       Include economy, business, and first class prices in USD.
       Consider seasonal pricing and current market rates.
-      
+
       Return ONLY valid JSON in this exact format:
       {
         "economy": 500,
@@ -194,14 +285,14 @@ function generatePrompt(searchType: string, destination: string, origin: string,
         "currency": "USD",
         "source": "Real flight data",
         "lastUpdated": "${new Date().toISOString()}"
-      }`
-      
+      }`;
+
     case 'visa':
       return `Find current visa requirements and costs for travelers from ${origin} to ${destination}.
       Check official embassy websites and visa service providers.
       Include processing times and requirements.
       Consider different visa types (tourist, business, transit).
-      
+
       Return ONLY valid JSON in this exact format:
       {
         "required": true,
@@ -210,14 +301,14 @@ function generatePrompt(searchType: string, destination: string, origin: string,
         "processingDays": 7,
         "requirements": ["Valid passport", "Application form", "Photos"],
         "source": "Official embassy data"
-      }`
-      
+      }`;
+
     case 'accommodation':
       return `Find current accommodation prices in ${destination}${dateInfo}${durationInfo}.
       Search Booking.com, Hotels.com, Airbnb for budget, mid-range, and luxury options.
       Prices should be per night in USD.
       Consider location, amenities, and seasonal pricing.
-      
+
       Return ONLY valid JSON in this exact format:
       {
         "budget": 30,
@@ -226,14 +317,14 @@ function generatePrompt(searchType: string, destination: string, origin: string,
         "currency": "USD",
         "perNight": true,
         "source": "Hotel booking sites"
-      }`
-      
+      }`;
+
     case 'activities':
       return `Find popular tourist activities and attractions in ${destination} with current prices.
       Search TripAdvisor, Viator, GetYourGuide for top 8-10 activities.
       Include descriptions, prices in USD, duration, and booking information.
       Mix free and paid activities across different categories.
-      
+
       Return ONLY valid JSON in this exact format:
       {
         "activities": [
@@ -248,15 +339,15 @@ function generatePrompt(searchType: string, destination: string, origin: string,
             "bookingUrl": "https://www.viator.com/"
           }
         ]
-      }`
-      
+      }`;
+
     case 'itinerary':
       return `Create a detailed ${duration || 7}-day itinerary for ${destination}.
       Include top attractions, activities, estimated costs, duration, and timing.
       Mix free and paid activities across different categories (sightseeing, food, adventure, culture, shopping, nightlife).
       Consider optimal timing for each activity (morning, afternoon, evening, full-day).
       Include realistic travel times between locations.
-      
+
       Return ONLY valid JSON in this exact format:
       {
         "activities": [
@@ -272,14 +363,14 @@ function generatePrompt(searchType: string, destination: string, origin: string,
             "bookingUrl": "https://www.viator.com/"
           }
         ]
-      }`
-      
+      }`;
+
     case 'comprehensive':
       return `Provide comprehensive travel cost breakdown for a trip from ${origin} to ${destination}${dateInfo}${durationInfo}.
       Include flights, visa, accommodation, daily expenses, insurance, and activities.
       Use current real data from travel websites and official sources.
       Consider seasonal variations and current market rates.
-      
+
       Return ONLY valid JSON in this exact format:
       {
         "flights": {"economy": 500, "business": 1200, "firstClass": 2500},
@@ -290,11 +381,11 @@ function generatePrompt(searchType: string, destination: string, origin: string,
         "activities": {"budget": 20, "midRange": 50, "luxury": 100},
         "currency": "USD",
         "source": "Multiple travel sites"
-      }`
-      
+      }`;
+
     default:
       return `Provide general travel information for ${destination} from ${origin}.
-      Include basic costs, requirements, and recommendations.`
+      Include basic costs, requirements, and recommendations.`;
   }
 }
 
@@ -310,13 +401,13 @@ function getFallbackData(searchType: string, destination: string, origin: string
     'bangkok': 0.7,
     'mumbai': 0.6,
     'cairo': 0.8
-  }
-  
-  const destKey = destination.toLowerCase()
-  const multiplier = Object.keys(destinationMultipliers).find(key => 
+  };
+
+  const destKey = destination.toLowerCase();
+  const multiplier = Object.keys(destinationMultipliers).find(key =>
     destKey.includes(key)
-  ) ? destinationMultipliers[Object.keys(destinationMultipliers).find(key => destKey.includes(key))!] : 1.0
-  
+  ) ? destinationMultipliers[Object.keys(destinationMultipliers).find(key => destKey.includes(key))!] : 1.0;
+
   switch (searchType) {
     case 'flights':
       return {
@@ -325,12 +416,12 @@ function getFallbackData(searchType: string, destination: string, origin: string
         firstClass: Math.round(2500 * multiplier),
         currency: 'USD',
         source: 'Fallback data'
-      }
-      
+      };
+
     case 'visa':
-      const visaRequired = !['dubai', 'thailand', 'singapore'].some(country => 
+      const visaRequired = !['dubai', 'thailand', 'singapore'].some(country =>
         destination.toLowerCase().includes(country)
-      )
+      );
       return {
         required: visaRequired,
         cost: visaRequired ? Math.round(50 * multiplier) : 0,
@@ -338,8 +429,8 @@ function getFallbackData(searchType: string, destination: string, origin: string
         processingDays: visaRequired ? 7 : 0,
         requirements: visaRequired ? ['Valid passport', 'Application form', 'Photos'] : [],
         source: 'Fallback data'
-      }
-      
+      };
+
     case 'accommodation':
       return {
         budget: Math.round(30 * multiplier),
@@ -348,8 +439,8 @@ function getFallbackData(searchType: string, destination: string, origin: string
         currency: 'USD',
         perNight: true,
         source: 'Fallback data'
-      }
-      
+      };
+
     case 'activities':
       return {
         activities: [
@@ -394,8 +485,8 @@ function getFallbackData(searchType: string, destination: string, origin: string
             bookingUrl: 'https://www.viator.com/'
           }
         ]
-      }
-      
+      };
+
     case 'itinerary':
       return {
         activities: [
@@ -433,32 +524,32 @@ function getFallbackData(searchType: string, destination: string, origin: string
             bookingUrl: 'https://www.viator.com/'
           }
         ]
-      }
-      
+      };
+
     default:
       return {
-        flights: { 
-          economy: Math.round(500 * multiplier), 
-          business: Math.round(1200 * multiplier), 
-          firstClass: Math.round(2500 * multiplier) 
+        flights: {
+          economy: Math.round(500 * multiplier),
+          business: Math.round(1200 * multiplier),
+          firstClass: Math.round(2500 * multiplier)
         },
-        visa: { 
-          required: true, 
-          cost: Math.round(50 * multiplier) 
+        visa: {
+          required: true,
+          cost: Math.round(50 * multiplier)
         },
-        accommodation: { 
-          budget: Math.round(30 * multiplier), 
-          midRange: Math.round(80 * multiplier), 
-          luxury: Math.round(200 * multiplier) 
+        accommodation: {
+          budget: Math.round(30 * multiplier),
+          midRange: Math.round(80 * multiplier),
+          luxury: Math.round(200 * multiplier)
         },
-        dailyExpenses: { 
-          budget: Math.round(25 * multiplier), 
-          midRange: Math.round(60 * multiplier), 
-          luxury: Math.round(150 * multiplier) 
+        dailyExpenses: {
+          budget: Math.round(25 * multiplier),
+          midRange: Math.round(60 * multiplier),
+          luxury: Math.round(150 * multiplier)
         },
         insurance: Math.round(25 * multiplier),
         currency: 'USD',
         source: 'Fallback data'
-      }
+      };
   }
 }

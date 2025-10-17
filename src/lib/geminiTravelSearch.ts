@@ -18,15 +18,32 @@ interface TravelSearchResponse {
 export class GeminiTravelSearch {
   static async searchTravelData(params: TravelSearchParams): Promise<TravelSearchResponse> {
     try {
-      // Always use fallback data for now to avoid loading issues
-      console.log('Using fallback data for travel search:', params)
+      const { data, error } = await supabase.functions.invoke('travel-ai-search', {
+        body: {
+          destination: params.destination,
+          origin: params.origin,
+          travelDate: params.travelDate,
+          duration: params.duration,
+          searchType: params.searchType
+        }
+      })
+
+      if (error) {
+        console.error('Travel AI search error:', error)
+        return {
+          success: false,
+          error: error.message || 'Failed to fetch travel data',
+          fallback: this.getFallbackData(params.searchType)
+        }
+      }
+
       return {
-        success: true,
-        data: this.getFallbackData(params.searchType),
-        source: 'fallback'
+        success: data.success,
+        data: data.data,
+        source: data.source
       }
     } catch (error) {
-      console.warn('Travel AI search error (using fallback):', error)
+      console.error('Travel AI search error:', error)
       return {
         success: false,
         error: 'Failed to fetch travel data',
@@ -131,8 +148,18 @@ export class GeminiTravelSearch {
   }
 
   static async getComprehensiveTravelData(origin: string, destination: string, travelDate?: string, duration?: number) {
-    // Use fallback data directly to avoid loading issues
-    console.log('Getting comprehensive travel data for:', { origin, destination, travelDate, duration })
+    const result = await this.searchTravelData({
+      origin,
+      destination,
+      travelDate,
+      duration,
+      searchType: 'comprehensive'
+    })
+
+    if (result.success && result.data) {
+      return result.data
+    }
+
     return {
       flights: { economy: 500, business: 1200, firstClass: 2500 },
       visa: { required: true, cost: 50 },
