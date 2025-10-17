@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, ArrowRight, MapPin, Calendar, DollarSign, Users, Plane, Globe, Clock, AlertTriangle, Lightbulb, Search, CreditCard, Star, ExternalLink, GripVertical, Trash2 } from 'lucide-react'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { Button } from '../ui/Button'
-import { KudaBankIntegration } from './KudaBankIntegration'
+import { PaystackWallet } from './PaystackWallet'
 import { LocationSearch } from '../ui/LocationSearch'
 import { useAuth } from '../../hooks/useAuth'
 import { useTrips } from '../../hooks/useTrips'
@@ -1293,11 +1293,10 @@ export function CreateTripPage({ onBack, currency }: CreateTripPageProps) {
             </p>
           </CardHeader>
           <CardContent>
-            <KudaBankIntegration
+            <PaystackWallet
               onBalanceUpdate={() => {}}
-              onTransaction={() => {}}
               currency={currency}
-              showAddFunds={false}
+              showTopUp={true}
             />
             <div className="mt-4 flex gap-2">
               <Button

@@ -5,7 +5,7 @@ import { Button } from '../ui/Button'
 import { Card, CardContent, CardHeader } from '../ui/Card'
 import { ProgressRing } from '../ui/ProgressRing'
 import { TripChecklist } from './TripChecklist'
-import { KudaBankIntegration } from './KudaBankIntegration'
+import { PaystackWallet } from './PaystackWallet'
 import { GroupTripManager } from './GroupTripManager'
 import { TripItineraryManager } from './TripItineraryManager'
 import { EmailNotificationService } from './EmailNotificationService'
@@ -413,11 +413,10 @@ export const TripDetailPage: React.FC<TripDetailPageProps> = ({ trip, onBack, cu
           )}
 
           {activeTab === 'banking' && (
-            <KudaBankIntegration
+            <PaystackWallet
               onBalanceUpdate={handleKudaBalanceUpdate}
-              onTransaction={handleKudaTransaction}
               currency={currency}
-              showAddFunds={false}
+              showTopUp={true}
             />
           )}
 
